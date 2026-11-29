@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.1](https://github.com/bhagavan44/LogLens/compare/v1.2.0...v1.2.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* outline the selected tab in the accent colour ([#24](https://github.com/bhagavan44/LogLens/issues/24)) ([f08579d](https://github.com/bhagavan44/LogLens/commit/f08579dfb222a1c07905806ae6e6213088f8eec5))
+* reduce gap between menu bar and filter bar ([#23](https://github.com/bhagavan44/LogLens/issues/23)) ([8303811](https://github.com/bhagavan44/LogLens/commit/83038112c16b5c5a1c4f32b84afb9f70e0d250d2))
+
 ## [1.2.0](https://github.com/bhagavan44/LogLens/compare/v1.1.0...v1.2.0) (2026-11-25)
 
 
