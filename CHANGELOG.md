@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.2.2](https://github.com/bhagavan44/LogLens/compare/v1.2.1...v1.2.2) (2026-12-03)
+
+
+### Bug Fixes
+
+* end an open that fails unexpectedly instead of hanging ([#26](https://github.com/bhagavan44/LogLens/issues/26)) ([35ae472](https://github.com/bhagavan44/LogLens/commit/35ae472f7f55e0ffd243a01fea2c19029a7e0b7f))
+* stop slow regular expressions from stalling a log ([#25](https://github.com/bhagavan44/LogLens/issues/25)) ([8204f17](https://github.com/bhagavan44/LogLens/commit/8204f173bf0c85ce5f56c51a482c3b1f543dfc8d))
+
+
+### Documentation
+
+* describe the released state instead of early development ([#28](https://github.com/bhagavan44/LogLens/issues/28)) ([4d58860](https://github.com/bhagavan44/LogLens/commit/4d58860f40a9eda5e49446eecb76628ccc138f09))
+
 ## [1.2.1](https://github.com/bhagavan44/LogLens/compare/v1.2.0...v1.2.1) (2026-11-29)
 
 
