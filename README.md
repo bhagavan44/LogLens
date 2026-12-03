@@ -3,20 +3,22 @@
 A fast, offline log viewer for Windows. LogLens turns a text log into a filterable, searchable
 grid, follows logs while they are being written, and never changes the files it opens.
 
-> **Status: early development.** LogLens reads the files written by [Serilog](https://serilog.net):
-> text with the default template
-> (`{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Message:lj}{NewLine}{Exception}`) or your
-> own output template, compact JSON (CLEF) and classic JSON. It also reads text logs written by
-> [NLog](https://nlog-project.org) and [log4net](https://logging.apache.org/log4net/), and any text log
-> you can describe with a regular expression, on this PC, a Windows share or an SSH server. See the
-> [roadmap](SPEC.md#8-roadmap) for what comes next.
+LogLens reads the files written by [Serilog](https://serilog.net): text with the default template
+(`{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Message:lj}{NewLine}{Exception}`) or your own
+output template, compact JSON (CLEF) and classic JSON. It also reads text logs written by
+[NLog](https://nlog-project.org) and [log4net](https://logging.apache.org/log4net/), and any text log you
+can describe with a regular expression, on this PC, a Windows share or an SSH server. See the
+[changelog](CHANGELOG.md) for what each release added and the [roadmap](SPEC.md#8-roadmap) for what comes
+next.
 
 ## Install
 
-LogLens will ship as a single portable exe: no installer, no administrator rights, and no .NET or
-Windows App SDK to install first. Download `LogLens-<version>-win-x64.exe` (or `-win-arm64.exe`)
-from the [releases page](https://github.com/bhagavan44/LogLens/releases) once the first version is
-out.
+LogLens is a single portable exe: no installer, no administrator rights, and no .NET or Windows App
+SDK to install first. Download `LogLens-<version>-win-x64.exe` (or `-win-arm64.exe`) from the
+[releases page](https://github.com/bhagavan44/LogLens/releases) and run it from any folder.
+
+The exe is not code-signed yet, so Windows SmartScreen may warn the first time you start it: choose
+*More info ▸ Run anyway*.
 
 Requires Windows 10 version 1809 or later, or Windows 11.
 
@@ -128,6 +130,11 @@ events are left (*120 of 5,000 events*), and *Clear filters* removes them all at
 The **find bar** (Ctrl+F) highlights matches in the list and counts them (*3 of 120*). Options: match
 case, whole word, regular expression, and whether to search exception text too. *Only matches*
 narrows the list to the matching events, with *Context ±* showing that many events around each.
+
+Regular expressions (in the find bar, `matches` and `like` in the query bar, hide rules and custom
+formats) never hang a log: most run on a linear-time engine. One that needs lookarounds or
+backreferences and keeps timing out on a log is reported as *too slow* and isn't applied, like a
+mistake; a hide rule that is too slow is skipped with a message.
 
 **Find all events containing** (Ctrl+Shift+F, or right-click an event) follows an order number,
 request id or user name through a log: it lists only the events whose message or exception contains
