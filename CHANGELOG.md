@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.3](https://github.com/bhagavan44/LogLens/compare/v1.2.2...v1.2.3) (2026-12-05)
+
+
+### Performance
+
+* reduce the memory a loaded log takes ([#27](https://github.com/bhagavan44/LogLens/issues/27)) ([b4d617a](https://github.com/bhagavan44/LogLens/commit/b4d617a16d1cb71cea95d284b4b19277b92297a3))
+
 ## [1.2.2](https://github.com/bhagavan44/LogLens/compare/v1.2.1...v1.2.2) (2026-12-03)
 
 
