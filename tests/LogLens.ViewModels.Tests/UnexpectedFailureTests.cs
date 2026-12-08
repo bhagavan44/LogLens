@@ -18,7 +18,7 @@ public class UnexpectedFailureTests
         var streams = new FakeStreams();
         streams.Returns(Path2);
         streams.Throws(Path1, failure);
-        var vm = TestSupport.Main(streams);
+        var vm = TestSupport.CreateMain(streams);
         var logged = new List<Exception>();
         vm.BackgroundError += (_, ex) => logged.Add(ex);
         await vm.OpenAsync([Path2]);
@@ -39,7 +39,7 @@ public class UnexpectedFailureTests
     {
         var streams = new FakeStreams();
         var stream = streams.Waits(Path1);
-        var vm = TestSupport.Main(streams);
+        var vm = TestSupport.CreateMain(streams);
         var logged = new List<Exception>();
         vm.BackgroundError += (_, ex) => logged.Add(ex);
         var open = vm.OpenAsync([Path1]);
@@ -65,7 +65,7 @@ public class UnexpectedFailureTests
     {
         var streams = new FakeStreams();
         streams.Throws(Path1, new IOException("The device is not ready."));
-        var vm = TestSupport.Main(streams);
+        var vm = TestSupport.CreateMain(streams);
         var logged = new List<Exception>();
         vm.BackgroundError += (_, ex) => logged.Add(ex);
 
