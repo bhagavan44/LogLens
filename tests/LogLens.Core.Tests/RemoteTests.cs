@@ -81,13 +81,39 @@ public sealed class RemoteLocationTests
     }
 
     [Fact]
-    public void Recent_files_keep_remote_locations_as_they_are()
+    public void Recent_files_distinguish_remote_path_and_login_case_but_ignore_host_case_and_default_port()
     {
-        var recent = new RecentFilesService(new InMemoryStateStore());
-        recent.Add("sftp://deploy@web01/var/log/a.txt");
-        recent.Add("sftp://deploy@WEB01/var/log/a.txt"); // same file (case-insensitive like local paths)
+        const string upperFile = "sftp://deploy@web01/var/log/App.log";
+        const string lowerFile = "sftp://deploy@web01/var/log/app.log";
+        const string upperLogin = "sftp://Deploy@web01/var/log/app.log";
+        const string alternate = "SFTP://deploy@WEB01:22/var/log/app.log";
+        var store = new InMemoryStateStore();
+        var recent = new RecentFilesService(store);
+        recent.Add(upperFile);
+        recent.Add(lowerFile);
+        recent.Add(upperLogin);
+        recent.Add(alternate);
 
-        Assert.Equal(["sftp://deploy@WEB01/var/log/a.txt"], recent.Files);
+        Assert.Equal([alternate, upperLogin, upperFile], new RecentFilesService(store).Files);
+        recent.Remove(lowerFile);
+        Assert.Equal([upperLogin, upperFile], recent.Files);
+    }
+
+    [Fact]
+    public void A_remote_path_case_change_is_saved_in_single_and_merged_tabs()
+    {
+        const string oldFile = "sftp://deploy@web01/var/log/App.log";
+        const string newFile = "sftp://deploy@web01/var/log/app.log";
+        const string otherFile = "sftp://deploy@web01/var/log/other.log";
+        var store = new InMemoryStateStore();
+        var session = new SessionService(store);
+        session.Save(new SessionState { Tabs = [new SessionTab { Path = oldFile }] });
+        session.Save(new SessionState { Tabs = [new SessionTab { Path = newFile }] });
+        Assert.Equal(newFile, Assert.Single(store.Load().Session.Tabs).Path);
+
+        session.Save(new SessionState { Tabs = [new SessionTab { MergedFiles = [oldFile, otherFile] }] });
+        session.Save(new SessionState { Tabs = [new SessionTab { MergedFiles = [newFile, otherFile] }] });
+        Assert.Equal([newFile, otherFile], Assert.Single(store.Load().Session.Tabs).MergedFiles);
     }
 }
 

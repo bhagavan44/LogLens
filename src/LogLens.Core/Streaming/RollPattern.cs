@@ -61,26 +61,28 @@ public static class RollPattern
     }
 
     /// <summary>Case-insensitive match supporting <c>*</c> (any run of characters) and <c>?</c> (one character).</summary>
-    public static bool Matches(string pattern, string fileName) => Match(pattern, 0, fileName, 0);
+    public static bool Matches(string pattern, string fileName) => Match(pattern, 0, fileName, 0, caseSensitive: false);
 
     /// <summary>
     /// The file to switch to, or null to stay. A candidate must match the pattern and sort after the current name (date-stamped rolls
     /// sort ascending); the greatest such name wins. If none sorts later, a file created after the current one wins instead.
     /// </summary>
-    public static string? PickSuccessor(string pattern, string currentName, DateTime currentCreatedUtc, IEnumerable<RollCandidate> candidates)
+    public static string? PickSuccessor(string pattern, string currentName, DateTime currentCreatedUtc, IEnumerable<RollCandidate> candidates,
+        bool caseSensitive = false)
     {
+        var comparison = caseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
         string? byName = null;
         RollCandidate? byAge = null;
         foreach (var c in candidates)
         {
-            if (string.Equals(c.Name, currentName, StringComparison.OrdinalIgnoreCase) || !Matches(pattern, c.Name))
+            if (string.Equals(c.Name, currentName, comparison) || !Match(pattern, 0, c.Name, 0, caseSensitive))
             {
                 continue;
             }
 
-            if (string.Compare(c.Name, currentName, StringComparison.OrdinalIgnoreCase) > 0)
+            if (string.Compare(c.Name, currentName, comparison) > 0)
             {
-                if (byName is null || string.Compare(c.Name, byName, StringComparison.OrdinalIgnoreCase) > 0)
+                if (byName is null || string.Compare(c.Name, byName, comparison) > 0)
                 {
                     byName = c.Name;
                 }
@@ -94,7 +96,7 @@ public static class RollPattern
         return byName ?? byAge?.Name;
     }
 
-    private static bool Match(string pattern, int p, string text, int t)
+    private static bool Match(string pattern, int p, string text, int t, bool caseSensitive)
     {
         while (p < pattern.Length)
         {
@@ -113,7 +115,7 @@ public static class RollPattern
 
                 for (var i = t; i <= text.Length; i++)
                 {
-                    if (Match(pattern, p, text, i))
+                    if (Match(pattern, p, text, i, caseSensitive))
                     {
                         return true;
                     }
@@ -122,7 +124,7 @@ public static class RollPattern
                 return false;
             }
 
-            if (t >= text.Length || (c != '?' && char.ToUpperInvariant(c) != char.ToUpperInvariant(text[t])))
+            if (t >= text.Length || (c != '?' && !SameCharacter(c, text[t], caseSensitive)))
             {
                 return false;
             }
@@ -133,4 +135,7 @@ public static class RollPattern
 
         return t == text.Length;
     }
+
+    private static bool SameCharacter(char left, char right, bool caseSensitive)
+        => left == right || (!caseSensitive && char.ToUpperInvariant(left) == char.ToUpperInvariant(right));
 }

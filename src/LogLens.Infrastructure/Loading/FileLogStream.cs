@@ -613,8 +613,9 @@ public sealed class FileLogStream : ILogStream
             try
             {
                 var directory = _fs.GetFolder(Path)!;
-                var candidates = _fs.ListFiles(directory).Where(c => RollPattern.Matches(_pattern, c.Name)).ToList();
-                var next = RollPattern.PickSuccessor(_pattern, FileName(Path), _fs.GetCreatedUtc(Path), candidates);
+                var candidates = _fs.ListFiles(directory).ToList();
+                var next = RollPattern.PickSuccessor(_pattern, FileName(Path), _fs.GetCreatedUtc(Path), candidates,
+                    caseSensitive: RemoteLocation.IsRemote(Path));
                 if (next is null)
                 {
                     return false;

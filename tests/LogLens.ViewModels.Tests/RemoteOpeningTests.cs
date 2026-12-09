@@ -10,6 +10,8 @@ public sealed class RemoteOpeningTests
 {
     private const string Remote1 = "sftp://deploy@web01/var/log/a.txt";
     private const string Remote2 = "sftp://deploy@web01/var/log/b.txt";
+    private const string Remote1Upper = "sftp://deploy@web01/var/log/A.txt";
+    private const string Remote1Alias = "SFTP://deploy@WEB01:22/var/log/a.txt";
     private const string Local = @"C:\logs\app.txt";
 
     /// <summary>Answers every connect with <see cref="Result"/> and records which paths it was asked about.</summary>
@@ -92,6 +94,47 @@ public sealed class RemoteOpeningTests
         Assert.Equal([Remote1], connector.Asked); // same login: one connection
         Assert.Single(streams.MergeRequests);
         Assert.Equal(6, vm.Tabs.Single().Document.Events.Count);
+    });
+
+    [Fact]
+    public Task Case_distinct_remote_files_open_in_separate_tabs() => UiThread.Run(async () =>
+    {
+        var streams = new FakeStreams();
+        streams.Returns(Remote1);
+        streams.Returns(Remote1Upper);
+        var vm = NewMain(streams, new FakeConnector());
+
+        await vm.OpenAsync([Remote1, Remote1Upper]);
+        await vm.OpenAsync([Remote1Alias]);
+
+        Assert.Equal([Remote1, Remote1Upper], streams.Requested);
+        Assert.Equal([Remote1, Remote1Upper], vm.Tabs.Select(t => t.Document.FilePath));
+        Assert.Same(vm.Tabs[0], vm.CurrentLog);
+    });
+
+    [Fact]
+    public Task Case_distinct_remote_files_survive_merge_and_tab_reuse() => UiThread.Run(async () =>
+    {
+        var streams = new FakeStreams();
+        streams.Returns(Remote1, TestSupport.Line(1));
+        streams.Returns(Remote1Upper, TestSupport.Line(2));
+        streams.Returns(Remote2, TestSupport.Line(3));
+        var connector = new FakeConnector();
+        var vm = NewMain(streams, connector);
+
+        await vm.OpenMergedAsync([Remote1, Remote1Upper, Remote1Alias]);
+
+        var first = Assert.Single(vm.Tabs);
+        Assert.Equal([Remote1, Remote1Upper], first.Document.Events.Select(e => e.SourceFile));
+        Assert.Equal([Remote1], connector.Asked);
+
+        await vm.OpenMergedAsync([Remote1Upper, Remote2]);
+        await vm.OpenMergedAsync([Remote1, Remote2]);
+        await vm.OpenMergedAsync([Remote1Upper, Remote1Alias]);
+
+        Assert.Equal(3, vm.Tabs.Count);
+        Assert.Equal(3, streams.MergeRequests.Count);
+        Assert.Same(first, vm.CurrentLog);
     });
 
     [Fact]

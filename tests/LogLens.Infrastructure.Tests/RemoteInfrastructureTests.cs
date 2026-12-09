@@ -435,6 +435,23 @@ public sealed class RemoteStreamTests
     }
 
     [Fact]
+    public async Task Remote_tail_follows_only_the_current_cased_log_family()
+    {
+        const string first = "sftp://deploy@web01/var/log/App-001.log";
+        const string successor = "sftp://deploy@web01/var/log/App-002.log";
+        var fs = new FakeRemoteFileSystem();
+        fs.Write(first, Line(1));
+        fs.Write("sftp://deploy@web01/var/log/app-003.log", Line(99));
+        fs.Write(successor, Line(2));
+        await using var h = new StreamHarness(first, Options(), fs).Start();
+        h.Stream.Follow = true;
+
+        await h.WaitFor(() => h.Doc.Events.Count >= 2, "the next file");
+        Assert.Equal(successor, h.Read(() => h.Doc.CurrentFilePath));
+        Assert.Equal(["Event 1", "Event 2"], h.Messages());
+    }
+
+    [Fact]
     public async Task A_missing_remote_file_fails_like_a_local_one()
     {
         var fs = new FakeRemoteFileSystem();
@@ -459,6 +476,27 @@ public sealed class RemoteStreamTests
 
         Assert.Equal(["Event 1", "Event 2", "Event 3"], events.Select(e => e.Message));
         Assert.Equal(File1, events[0].SourceFile);
+    }
+
+    [Fact]
+    public async Task A_remote_merge_reads_both_case_distinct_files_once()
+    {
+        const string upper = "sftp://deploy@web01/var/log/App.log";
+        const string lower = "sftp://deploy@web01/var/log/app.log";
+        var fs = new FakeRemoteFileSystem();
+        fs.Write(upper, Line(1));
+        fs.Write(lower, Line(2));
+
+        await using var merged = new MergedLogStream([upper, lower, "SFTP://deploy@WEB01:22/var/log/App.log"], fileSystemFor: _ => fs);
+        var batches = new List<StreamBatch>();
+        await foreach (var batch in merged.ReadAsync(CancellationToken.None))
+        {
+            batches.Add(batch);
+        }
+
+        var chunk = Assert.IsType<ChunkBatch>(Assert.Single(batches));
+        Assert.Equal([upper, lower], chunk.Delta.Events.Select(e => e.SourceFile));
+        Assert.Equal(["Event 1", "Event 2"], chunk.Delta.Events.Select(e => e.Message));
     }
 
     [Fact]

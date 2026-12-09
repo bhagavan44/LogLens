@@ -128,7 +128,7 @@ public sealed partial class MainViewModel : ObservableObject
     public async Task OpenAsync(IReadOnlyList<string> paths, bool follow = false)
     {
         ArgumentNullException.ThrowIfNull(paths);
-        var files = paths.Where(p => !string.IsNullOrWhiteSpace(p)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var files = paths.Where(p => !string.IsNullOrWhiteSpace(p)).Distinct(RemoteLocation.FilePathComparer).ToList();
         if (files.Count == 0)
         {
             return;
@@ -169,7 +169,7 @@ public sealed partial class MainViewModel : ObservableObject
     public async Task OpenMergedAsync(IReadOnlyList<string> paths)
     {
         ArgumentNullException.ThrowIfNull(paths);
-        var files = paths.Where(p => !string.IsNullOrWhiteSpace(p)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var files = paths.Where(p => !string.IsNullOrWhiteSpace(p)).Distinct(RemoteLocation.FilePathComparer).ToList();
         if (files.Count < 2)
         {
             await OpenAsync(files);
@@ -427,12 +427,13 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>The tab showing <paramref name="path"/> on its own, if any.</summary>
     public LogViewModel? FindTab(string path)
-        => Tabs.FirstOrDefault(t => !t.Document.IsMerged && string.Equals(t.Document.FilePath, path, StringComparison.OrdinalIgnoreCase));
+        => Tabs.FirstOrDefault(t => !t.Document.IsMerged && RemoteLocation.FilePathComparer.Equals(t.Document.FilePath, path));
 
     private LogViewModel? FindMergedTab(IReadOnlyList<string> files)
-        => Tabs.FirstOrDefault(t => t.Document.MergedFiles is { } merged
-                                    && merged.Count == files.Count
-                                    && merged.Order(StringComparer.OrdinalIgnoreCase).SequenceEqual(files.Order(StringComparer.OrdinalIgnoreCase), StringComparer.OrdinalIgnoreCase));
+    {
+        var requested = files.ToHashSet(RemoteLocation.FilePathComparer);
+        return Tabs.FirstOrDefault(t => t.Document.MergedFiles is { } merged && requested.SetEquals(merged));
+    }
 
     /// <summary>Closes <paramref name="log"/>'s tab and stops reading its file; the tab next to it comes to the front.</summary>
     public void CloseTab(LogViewModel log)

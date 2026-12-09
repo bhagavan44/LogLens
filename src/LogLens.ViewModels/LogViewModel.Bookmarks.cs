@@ -3,6 +3,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using LogLens.Core.Filtering;
 using LogLens.Core.Models;
+using LogLens.Core.Remote;
 using LogLens.Core.State;
 
 namespace LogLens.ViewModels;
@@ -154,7 +155,7 @@ public sealed partial class LogViewModel
         var events = Document.Events;
         if (_bookmarkService.Count > 0 && events.Count > firstIndex)
         {
-            var byFile = new Dictionary<string, Dictionary<long, Bookmark>>(StringComparer.OrdinalIgnoreCase);
+            var byFile = new Dictionary<string, Dictionary<long, Bookmark>>(RemoteLocation.FilePathComparer);
             foreach (var b in _bookmarkService.All)
             {
                 if (!byFile.TryGetValue(b.File, out var map))
