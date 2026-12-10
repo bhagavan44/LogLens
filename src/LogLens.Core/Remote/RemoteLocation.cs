@@ -11,6 +11,9 @@ public readonly record struct RemoteLocation(string UserName, string Host, int P
 {
     public const string Scheme = "sftp://";
 
+    /// <summary>Compares Windows file paths ignoring case, and SFTP file paths by login, host, port and the case-sensitive server path.</summary>
+    public static IEqualityComparer<string?> FilePathComparer { get; } = new LogFilePathComparer();
+
     /// <summary>True for an <c>sftp://</c> location (which is never a local path).</summary>
     public static bool IsRemote(string? path) => path is not null && path.StartsWith(Scheme, StringComparison.OrdinalIgnoreCase);
 
@@ -23,6 +26,19 @@ public readonly record struct RemoteLocation(string UserName, string Host, int P
     public static bool TryParse(string? text, out RemoteLocation location)
     {
         location = default;
+        if (!TryParseParts(text, out var user, out var host, out var port, out var path))
+        {
+            return false;
+        }
+
+        location = new RemoteLocation(user.ToString(), host.ToString(), port, path.ToString());
+        return true;
+    }
+
+    private static bool TryParseParts(string? text, out ReadOnlySpan<char> user, out ReadOnlySpan<char> host, out int port, out ReadOnlySpan<char> path)
+    {
+        user = host = path = default;
+        port = RemoteHost.DefaultSshPort;
         if (!IsRemote(text))
         {
             return false;
@@ -36,17 +52,15 @@ public readonly record struct RemoteLocation(string UserName, string Host, int P
         }
 
         var authority = rest[..slash];
-        var path = rest[slash..].ToString();
+        path = rest[slash..];
         var at = authority.LastIndexOf('@');
         if (at <= 0)
         {
             return false;
         }
 
-        var user = authority[..at].ToString();
+        user = authority[..at];
         var hostPort = authority[(at + 1)..];
-        string host;
-        var port = RemoteHost.DefaultSshPort;
 
         if (hostPort.StartsWith("["))
         {
@@ -57,7 +71,7 @@ public readonly record struct RemoteLocation(string UserName, string Host, int P
                 return false;
             }
 
-            host = hostPort[1..close].ToString();
+            host = hostPort[1..close];
             var after = hostPort[(close + 1)..];
             if (after.Length > 0 && (after[0] != ':' || !TryPort(after[1..], out port)))
             {
@@ -77,16 +91,44 @@ public readonly record struct RemoteLocation(string UserName, string Host, int P
                 hostPort = hostPort[..colon];
             }
 
-            host = hostPort.ToString();
+            host = hostPort;
         }
 
-        if (host.Length == 0 || user.Length == 0)
+        return !host.IsEmpty;
+    }
+
+    private sealed class LogFilePathComparer : IEqualityComparer<string?>
+    {
+        public bool Equals(string? x, string? y)
         {
-            return false;
+            if (string.Equals(x, y, StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            if (!IsRemote(x) && !IsRemote(y))
+            {
+                return StringComparer.OrdinalIgnoreCase.Equals(x, y);
+            }
+
+            return TryParseParts(x, out var xUser, out var xHost, out var xPort, out var xPath)
+                && TryParseParts(y, out var yUser, out var yHost, out var yPort, out var yPath)
+                && xPort == yPort
+                && xUser.SequenceEqual(yUser)
+                && xHost.Equals(yHost, StringComparison.OrdinalIgnoreCase)
+                && xPath.SequenceEqual(yPath);
         }
 
-        location = new RemoteLocation(user, host, port, path);
-        return true;
+        public int GetHashCode(string? path)
+        {
+            if (TryParseParts(path, out var user, out var host, out var port, out var serverPath))
+            {
+                return HashCode.Combine(string.GetHashCode(user), string.GetHashCode(host, StringComparison.OrdinalIgnoreCase),
+                    port, string.GetHashCode(serverPath));
+            }
+
+            return path is null ? 0 : path.GetHashCode(IsRemote(path) ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     private static bool TryPort(ReadOnlySpan<char> text, out int port)

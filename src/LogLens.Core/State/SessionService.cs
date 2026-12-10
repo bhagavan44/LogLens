@@ -1,3 +1,5 @@
+using LogLens.Core.Remote;
+
 namespace LogLens.Core.State;
 
 /// <summary>
@@ -61,9 +63,9 @@ public sealed class SessionService
         public bool Equals(SessionTab? x, SessionTab? y)
             => x is not null
                && y is not null
-               && string.Equals(x.Path, y.Path, StringComparison.OrdinalIgnoreCase)
+               && RemoteLocation.FilePathComparer.Equals(x.Path, y.Path)
                && x.Follow == y.Follow
-               && (x.MergedFiles ?? []).SequenceEqual(y.MergedFiles ?? [], StringComparer.OrdinalIgnoreCase);
+               && (x.MergedFiles ?? []).SequenceEqual(y.MergedFiles ?? [], RemoteLocation.FilePathComparer);
 
         public int GetHashCode(SessionTab obj) => 0;
     }

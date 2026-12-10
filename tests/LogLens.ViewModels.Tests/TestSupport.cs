@@ -4,6 +4,7 @@ using System.Threading.Channels;
 using LogLens.Core.Formats;
 using LogLens.Core.Merging;
 using LogLens.Core.Models;
+using LogLens.Core.Remote;
 using LogLens.Core.State;
 using LogLens.Core.Streaming;
 
@@ -183,8 +184,8 @@ internal sealed class FakeStream(string path, ILogFormat? parseAs = null) : ILog
 /// <summary>Hands out <see cref="FakeStream"/>s: one prepared per path, or a missing file.</summary>
 internal sealed class FakeStreams : ILogStreamFactory
 {
-    private readonly Dictionary<string, Func<ILogFormat?, FakeStream>> _streams = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, string> _texts = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Func<ILogFormat?, FakeStream>> _streams = new(RemoteLocation.FilePathComparer);
+    private readonly Dictionary<string, string> _texts = new(RemoteLocation.FilePathComparer);
 
     public List<string> Requested { get; } = [];
 

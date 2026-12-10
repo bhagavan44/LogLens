@@ -1,3 +1,5 @@
+using LogLens.Core.Remote;
+
 namespace LogLens.Core.State;
 
 /// <summary>
@@ -21,7 +23,7 @@ public sealed record Bookmark
     public bool IsSameEvent(Bookmark other)
     {
         ArgumentNullException.ThrowIfNull(other);
-        return Offset == other.Offset && string.Equals(File, other.File, StringComparison.OrdinalIgnoreCase);
+        return Offset == other.Offset && RemoteLocation.FilePathComparer.Equals(File, other.File);
     }
 }
 
@@ -87,7 +89,7 @@ public sealed class BookmarkService
     public void Clear(IEnumerable<string> files)
     {
         ArgumentNullException.ThrowIfNull(files);
-        var set = new HashSet<string>(files, StringComparer.OrdinalIgnoreCase);
+        var set = new HashSet<string>(files, RemoteLocation.FilePathComparer);
         var next = _bookmarks.Where(b => !set.Contains(b.File)).ToList();
         if (next.Count != _bookmarks.Count)
         {

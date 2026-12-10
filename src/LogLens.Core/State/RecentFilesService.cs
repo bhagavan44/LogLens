@@ -1,6 +1,8 @@
+using LogLens.Core.Remote;
+
 namespace LogLens.Core.State;
 
-/// <summary>The recent files list (FR-O1): newest first, one entry per path (ignoring case), capped, saved on every change.</summary>
+/// <summary>The recent files list (FR-O1): newest first, one entry per file, capped, saved on every change.</summary>
 public sealed class RecentFilesService
 {
     public const int DefaultMax = 10;
@@ -36,7 +38,7 @@ public sealed class RecentFilesService
 
     public void Remove(string path)
     {
-        var next = _files.Where(p => !string.Equals(p, path, StringComparison.OrdinalIgnoreCase)).ToList();
+        var next = _files.Where(p => !RemoteLocation.FilePathComparer.Equals(p, path)).ToList();
         if (next.Count != _files.Count)
         {
             Commit(next);
@@ -52,7 +54,7 @@ public sealed class RecentFilesService
     }
 
     private static IEnumerable<string> Distinct(IEnumerable<string?> paths)
-        => paths.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p!).Distinct(StringComparer.OrdinalIgnoreCase);
+        => paths.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p!).Distinct(RemoteLocation.FilePathComparer);
 
     private void Commit(List<string> next)
     {

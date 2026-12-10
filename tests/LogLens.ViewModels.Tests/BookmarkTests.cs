@@ -61,6 +61,26 @@ public class BookmarkTests
     }
 
     [Fact]
+    public void Bookmarks_at_the_same_offset_in_case_distinct_remote_files_stay_separate()
+    {
+        var service = new BookmarkService(new MemoryStateStore());
+        var upper = Vm(service, path: "sftp://deploy@web01/var/log/App.log");
+        var lower = Vm(service, path: "SFTP://deploy@WEB01:22/var/log/app.log");
+        var lowerAgain = Vm(service, path: "sftp://deploy@web01/var/log/app.log");
+
+        Assert.True(upper.ToggleBookmark(upper.Document.Events[0]));
+        Assert.Empty(lower.Bookmarks);
+        Assert.True(lower.ToggleBookmark(lower.Document.Events[0]));
+        Assert.Single(lowerAgain.Bookmarks);
+
+        upper.ClearBookmarks();
+
+        Assert.Empty(upper.Bookmarks);
+        Assert.Single(lower.Bookmarks);
+        Assert.Single(lowerAgain.Bookmarks);
+    }
+
+    [Fact]
     public void A_bookmark_whose_event_changed_is_not_put_on_another_event()
     {
         var store = new MemoryStateStore();

@@ -26,7 +26,7 @@ public sealed class MergedLogStream : ILogStream
     {
         ArgumentNullException.ThrowIfNull(paths);
         _fileSystemFor = fileSystemFor ?? (_ => LocalLogFileSystem.Instance);
-        _paths = paths.Where(p => !string.IsNullOrWhiteSpace(p)).Select(RemoteLocation.Normalise).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        _paths = paths.Where(p => !string.IsNullOrWhiteSpace(p)).Select(RemoteLocation.Normalise).Distinct(RemoteLocation.FilePathComparer).ToList();
         if (_paths.Count == 0)
         {
             throw new ArgumentException("Choose at least one file to merge.", nameof(paths));
