@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.4](https://github.com/bhagavan44/LogLens/compare/v1.2.3...v1.2.4) (2026-12-10)
+
+
+### Bug Fixes
+
+* compare SFTP file paths case-sensitively ([#38](https://github.com/bhagavan44/LogLens/issues/38)) ([347aa35](https://github.com/bhagavan44/LogLens/commit/347aa3546a2ddeb25245331bac6641cbc45b3b0b))
+* stop the remote host filter from clearing itself while typing ([#30](https://github.com/bhagavan44/LogLens/issues/30)) ([90af69e](https://github.com/bhagavan44/LogLens/commit/90af69e87380dc6d477548fb45b7dfdeeae07239))
+
 ## [1.2.3](https://github.com/bhagavan44/LogLens/compare/v1.2.2...v1.2.3) (2026-12-05)
 
 
