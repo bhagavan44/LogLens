@@ -27,6 +27,7 @@ public sealed partial class LogGrid : UserControl
     private readonly List<LogRow> _pool = [];
     private readonly GridViewport _viewport = new();
     private readonly SelectionModel _selection = new();
+    private readonly WheelAccumulator _wheel = new();
     private IReadOnlyList<LogEvent>? _source;
     private GridMetrics _metrics = GridMetrics.Default;
     private Windows.Foundation.Size _hostSize;
@@ -429,20 +430,27 @@ public sealed partial class LogGrid : UserControl
 
     private void OnPointerWheelChanged(object sender, PointerRoutedEventArgs e)
     {
-        var delta = e.GetCurrentPoint(RowsHost).Properties.MouseWheelDelta;
-        if (delta == 0)
+        var properties = e.GetCurrentPoint(RowsHost).Properties;
+
+        // A tilt wheel or a sideways touchpad swipe has nothing to scroll here (rows never extend sideways): leave it unhandled for
+        // whatever sits around the grid, rather than turning it into vertical movement.
+        if (properties.IsHorizontalMouseWheel || properties.MouseWheelDelta == 0)
         {
             return;
         }
 
-        // 120 units per notch; three rows per notch, like a text editor.
-        var rows = (int)Math.Round(-delta / 120.0 * 3);
-        if (rows == 0)
+        // Precision wheels and touchpads send many small deltas; the accumulator keeps the part of a row that has not yet been scrolled.
+        var rows = _wheel.Add(properties.MouseWheelDelta);
+        if (rows != 0)
         {
-            rows = delta > 0 ? -1 : 1;
+            var before = _viewport.First;
+            ScrollRows(rows);
+            if (_viewport.First == before)
+            {
+                _wheel.Reset(); // already at the first or last row: do not store up movement the other way would have to work off
+            }
         }
 
-        ScrollRows(rows);
         e.Handled = true;
     }
 
