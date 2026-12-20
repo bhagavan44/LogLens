@@ -29,6 +29,14 @@ public sealed partial class LogRow : UserControl
 
         // Inter is proportional: tabular numerals keep the timestamps lined up in a column.
         Typography.SetNumeralAlignment(TimeText, FontNumeralAlignment.Tabular);
+
+        // The text of an event is evidence: Inter's contextual alternates would draw "1920x1080" as "1920×1080" and "->" as "→". The time cell
+        // keeps them, because all it has is digits and colons, and the colon sits better between digits.
+        foreach (var text in new[] { ContextText, MessageText, SourceText })
+        {
+            Typography.SetContextualAlternates(text, false);
+        }
+
         SetFont(LogFormat.DefaultTextFont);
         Apply(GridMetrics.Default);
     }
