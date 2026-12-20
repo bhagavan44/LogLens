@@ -28,6 +28,7 @@ public sealed partial class LogGrid : UserControl
     private readonly GridViewport _viewport = new();
     private readonly SelectionModel _selection = new();
     private readonly WheelAccumulator _wheel = new();
+    private readonly PanAccumulator _pan = new();
     private IReadOnlyList<LogEvent>? _source;
     private GridMetrics _metrics = GridMetrics.Default;
     private Windows.Foundation.Size _hostSize;
@@ -457,21 +458,38 @@ public sealed partial class LogGrid : UserControl
     private void OnPointerPressed(object sender, PointerRoutedEventArgs e)
     {
         Focus(FocusState.Pointer);
-        if (_source is null)
+
+        // A finger or pen that lands may be the start of a drag that scrolls the list, so it selects when it is lifted as a tap
+        // (OnTapped), not on contact. Only the mouse selects on press.
+        if (e.Pointer.PointerDeviceType != PointerDeviceType.Mouse)
         {
             return;
         }
 
         var point = e.GetCurrentPoint(RowsHost);
-        var index = _viewport.First + (int)(point.Position.Y / _metrics.RowHeight);
-        if (index < 0 || index >= _source.Count)
+        var rightButton = point.Properties.IsRightButtonPressed;
+        if (SelectAt(point.Position, rightButton))
         {
-            return;
+            // A right-click selects the row but stays unhandled, or the context menu would never open.
+            e.Handled = !rightButton;
+        }
+    }
+
+    /// <summary>
+    /// Selects the row at <paramref name="position"/> (Shift extends the selection, Ctrl toggles the row). Returns false when no row is
+    /// there, or when a right-click landed on a selected row, which keeps a multi-row selection for the context menu.
+    /// </summary>
+    private bool SelectAt(Windows.Foundation.Point position, bool rightButton)
+    {
+        if (_source is null)
+        {
+            return false;
         }
 
-        if (point.Properties.IsRightButtonPressed && _selection.IsSelected(index))
+        var index = _viewport.First + (int)(position.Y / _metrics.RowHeight);
+        if (index < 0 || index >= _source.Count || (rightButton && _selection.IsSelected(index)))
         {
-            return; // keep a multi-row selection for the context menu
+            return false;
         }
 
         if (IsDown(VirtualKey.Shift))
@@ -489,9 +507,61 @@ public sealed partial class LogGrid : UserControl
 
         Render();
         RaiseSelectionChanged();
+        return true;
+    }
 
-        // A right-click selects the row but stays unhandled, or the context menu would never open.
-        e.Handled = !point.Properties.IsRightButtonPressed;
+    /// <summary>A tap of a finger or pen selects the row. (The mouse selected on press; a drag that scrolled the list is not a tap.)</summary>
+    private void OnTapped(object sender, TappedRoutedEventArgs e)
+    {
+        if (e.PointerDeviceType != PointerDeviceType.Mouse)
+        {
+            SelectAt(e.GetPosition(RowsHost), rightButton: false);
+        }
+    }
+
+    /// <summary>
+    /// Press and hold with a finger opens the row menu without any press having selected a row: select the row under the finger first, so
+    /// the menu acts on it. A selection that already contains the row stays as it is. The menu key has no position and changes nothing.
+    /// </summary>
+    private void OnContextRequested(UIElement sender, ContextRequestedEventArgs e)
+    {
+        if (_source is null || !e.TryGetPosition(RowsHost, out var position))
+        {
+            return;
+        }
+
+        var index = _viewport.First + (int)(position.Y / _metrics.RowHeight);
+        if (index >= 0 && index < _source.Count && !_selection.IsSelected(index))
+        {
+            _selection.SelectSingle(index);
+            Render();
+            RaiseSelectionChanged();
+        }
+    }
+
+    // ------------------------------------------------------------------ touch panning
+
+    private void OnManipulationStarted(object sender, ManipulationStartedRoutedEventArgs e) => _pan.Reset();
+
+    /// <summary>A finger or pen drags the list: the rows follow it, and keep moving a little after it lifts (inertia).</summary>
+    private void OnManipulationDelta(object sender, ManipulationDeltaRoutedEventArgs e)
+    {
+        var rows = _pan.Add(e.Delta.Translation.Y, _metrics.RowHeight);
+        if (rows == 0)
+        {
+            return;
+        }
+
+        var before = _viewport.First;
+        ScrollRows(rows);
+        if (_viewport.First == before)
+        {
+            _pan.Reset(); // at the first or last row: do not store up movement the other way would have to work off
+            if (e.IsInertial)
+            {
+                e.Complete(); // the coasting list has run out of rows
+            }
+        }
     }
 
     private void OnKeyDown(object sender, KeyRoutedEventArgs e)
