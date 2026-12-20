@@ -23,10 +23,15 @@ typography:
     fontSize: "12px"
     fontWeight: 400
     lineHeight: "16px"
+  column-header:
+    fontFamily: "Inter, Segoe UI"
+    fontSize: "12px"
+    fontWeight: 600
   badge-label:
     fontFamily: "Inter, Segoe UI"
     fontSize: "11px"
     fontWeight: 600
+    letterSpacing: "0.04em"
   code:
     fontFamily: "Cascadia Mono, Consolas"
     fontSize: "12px"
@@ -147,7 +152,8 @@ A severity ramp from neutral grey through blue to amber, red and plum, set again
 
 ### Hierarchy
 - **Row text** (400, 12 px by default, 9–20 px by setting, 16 px line): time, message, context and source cells. The time uses tabular numerals.
-- **Badge label** (600, 11 px, fixed): the three-letter level (VRB, DBG, INF, WRN, ERR, FTL).
+- **Column header** (600, the row text size and font): Time, Level, Message, Context and Source. A header never outsizes the cells under it.
+- **Badge label** (600, 11 px, fixed, +0.04 em tracking): the three-letter level (VRB, DBG, INF, WRN, ERR, FTL).
 - **Detail header** (Fluent Body Strong): level name and full timestamp above the detail pane.
 - **Caption** (Fluent Caption, 12 px): status bar, hints, metadata lines, in secondary text.
 - **Code** (400, 12 px mono): exception stack traces and raw event text.
@@ -156,6 +162,8 @@ A severity ramp from neutral grey through blue to amber, red and plum, set again
 **The Key, Not Content Rule.** The time column is the key to a row, not its content: it is set in secondary text so the message leads.
 
 **The Tabular Rule.** Anything that aligns in a column (timestamps, counts) uses tabular numerals.
+
+**The Verbatim Rule.** The text of an event is shown as written. Contextual alternates are off for message, context and source text, so Inter does not draw `1920x1080` as `1920×1080` or `->` as `→`. The time cell keeps them, because it holds only digits and colons. Known gap: the detail pane's message is a `TextBox`, which ignores the typography properties, so it still shows the substitutions.
 
 ## Layout
 
