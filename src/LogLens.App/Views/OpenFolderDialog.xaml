@@ -12,7 +12,7 @@
     IsSecondaryButtonEnabled="False">
 
     <!-- FR-O3: the log files of a folder, filtered by a pattern; open the chosen ones in tabs or merge them (FR-O4). -->
-    <StackPanel Spacing="10" Width="560">
+    <StackPanel x:Name="ContentPanel" Spacing="10" Width="560">
         <TextBlock x:Name="FolderText" TextTrimming="CharacterEllipsis" Style="{StaticResource CaptionTextBlockStyle}"
                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" IsTextSelectionEnabled="True" />
 

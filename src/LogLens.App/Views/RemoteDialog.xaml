@@ -33,7 +33,7 @@
         </Style>
     </ContentDialog.Resources>
 
-    <!-- 430 high, or less in a small window: the lists shrink so the buttons below them stay in view (see OnRootLoaded) -->
+    <!-- 720 wide and 430 high, or less in a small window (see DialogFit): the lists shrink so the buttons below them stay in view (see OnRootLoaded) -->
     <Grid x:Name="Root" Width="720" MaxHeight="430" Loaded="OnRootLoaded">
         <Border Width="0" Height="430" IsHitTestVisible="False" />
 
@@ -227,7 +227,7 @@
 
             <Grid Grid.Row="1" ColumnSpacing="8">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="230" />
+                    <ColumnDefinition x:Name="FolderColumn" Width="230" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <ListView
@@ -318,7 +318,7 @@
 
             <Grid Grid.Row="2" ColumnSpacing="8">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="230" />
+                    <ColumnDefinition x:Name="PatternFolderColumn" Width="230" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>

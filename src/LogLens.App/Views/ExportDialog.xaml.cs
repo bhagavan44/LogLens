@@ -12,6 +12,7 @@ public sealed partial class ExportDialog : ContentDialog
     public ExportDialog(int listedCount, int selectedCount, ExportFormat initial)
     {
         InitializeComponent();
+        DialogFit.Attach(this, room => ContentPanel.MinWidth = room.FitWidth(380));
         foreach (var format in Formats)
         {
             FormatBox.Items.Add(LogExporter.DisplayName(format));

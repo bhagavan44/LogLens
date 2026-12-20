@@ -1,4 +1,5 @@
 using System.Globalization;
+using LogLens.Core.Layout;
 using LogLens.Infrastructure.Loading;
 using LogLens.ViewModels;
 using Microsoft.UI.Xaml;
@@ -12,10 +13,19 @@ public sealed partial class OpenFolderDialog : ContentDialog
 {
     private readonly string _folder;
 
+    /// <summary>What the dialog holds besides the file list (the folder, the pattern, the counts, the hints), in DIPs.</summary>
+    private const double OtherContentHeight = 250;
+
     public OpenFolderDialog(string folder, string patterns)
     {
         _folder = folder;
         InitializeComponent();
+        DialogFit.Attach(this, room =>
+        {
+            ContentPanel.Width = room.FitWidth(560);
+            // The list gives way first, down to a few rows; below that the dialog scrolls.
+            FileList.Height = DialogSizing.Fit(280, room.Height - OtherContentHeight, 120);
+        });
         FolderText.Text = folder;
         PatternBox.Text = patterns;
         Loaded += (_, _) => Refresh();
