@@ -4,7 +4,7 @@
 
 ## Platform
 
-windows
+web
 
 Native Windows 10 (1809+) / Windows 11 desktop app: WinUI 3 on the Windows App SDK, Fluent controls, unpackaged single-file exe. Not web, not mobile.
 
