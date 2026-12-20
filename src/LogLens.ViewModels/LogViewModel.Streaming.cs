@@ -86,31 +86,43 @@ public sealed partial class LogViewModel : IDisposable
     public int BufferedNewEvents => _queue.Count == 0 ? 0 : Math.Max(0, _queuedHighWater - Document.Events.Count);
 
     /// <summary>Short live state next to the Tail button: "Loading 45 %", "● Live", "Paused — 12 new", "Waiting for app.log…", "Reconnecting…".</summary>
-    public string TailStatus
+    public string TailStatus => DescribeTail().Text;
+
+    /// <summary>The colour cue for <see cref="TailStatus"/>: green while live, amber while following but held back.</summary>
+    public TailTone TailTone => DescribeTail().Tone;
+
+    private (string Text, TailTone Tone) DescribeTail()
     {
-        get
+        if (_streamState == StreamState.Reconnecting && !IsStopped)
         {
-            if (_streamState == StreamState.Reconnecting && !IsStopped)
-            {
-                return "Reconnecting…"; // a remote host stopped answering (FR-O7); reading resumes where it was
-            }
+            return ("Reconnecting…", TailTone.Attention); // a remote host stopped answering (FR-O7); reading resumes where it was
+        }
 
-            if (IsLoading)
-            {
-                return string.Create(CultureInfo.InvariantCulture, $"Loading {LoadProgress:P0}");
-            }
+        if (IsLoading)
+        {
+            return (string.Create(CultureInfo.InvariantCulture, $"Loading {LoadProgress:P0}"), TailTone.None);
+        }
 
-            if (_streamState == StreamState.WaitingForFile && !IsStopped)
-            {
-                return $"Waiting for {Document.FileName}…";
-            }
+        if (_streamState == StreamState.WaitingForFile && !IsStopped)
+        {
+            return ($"Waiting for {Document.FileName}…", TailTone.Attention);
+        }
 
-            if (IsPaused)
-            {
-                return string.Create(CultureInfo.InvariantCulture, $"Paused — {BufferedNewEvents:N0} new");
-            }
+        if (IsPaused)
+        {
+            return (string.Create(CultureInfo.InvariantCulture, $"Paused — {BufferedNewEvents:N0} new"), TailTone.Attention);
+        }
 
-            return IsFollowing ? "● Live" : string.Empty;
+        return IsFollowing ? ("● Live", TailTone.Live) : (string.Empty, TailTone.None);
+    }
+
+    /// <summary>The tone changes whenever the status text does, so one override covers every place that raises <see cref="TailStatus"/>.</summary>
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName == nameof(TailStatus))
+        {
+            base.OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(nameof(TailTone)));
         }
     }
 

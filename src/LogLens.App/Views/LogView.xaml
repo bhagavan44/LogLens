@@ -8,6 +8,11 @@
     xmlns:vm="using:LogLens.ViewModels">
 
     <UserControl.Resources>
+        <!-- Live state in the status bar: green while following, amber while held back (paused, waiting, reconnecting). -->
+        <SolidColorBrush x:Key="TailLiveBrush" Color="{ThemeResource SystemFillColorSuccess}" />
+        <SolidColorBrush x:Key="TailAttentionBrush" Color="{ThemeResource SystemFillColorCaution}" />
+        <SolidColorBrush x:Key="TailQuietBrush" Color="{ThemeResource TextFillColorPrimary}" />
+
         <!-- One row of the statistics lists (FR-X1): the group's most severe level, its count and its normalised text. -->
         <DataTemplate x:Key="StatGroupTemplate" x:DataType="analysis:StatGroup">
             <Grid ColumnSpacing="8" Padding="2,4" ToolTipService.ToolTip="{x:Bind Sample}" AutomationProperties.Name="{x:Bind local:LogView.DescribeGroup(Count, Key)}">
@@ -490,11 +495,23 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <TextBlock
-                Text="{x:Bind ViewModel.DetailHeader, Mode=OneWay}"
-                Style="{StaticResource BodyStrongTextBlockStyle}"
-                TextTrimming="CharacterEllipsis"
-                IsTextSelectionEnabled="True" />
+            <!-- The same level stripe as the filter buttons and the statistics rows, so the detail pane says which row it belongs to. -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <!-- The gap is the stripe's own margin, not column spacing, so the "Select an event" text stays aligned when there is no stripe. -->
+                <Border Width="4" Margin="0,0,8,0" CornerRadius="2"
+                        Background="{x:Bind local:LogFormat.BadgeBackground(ViewModel.SelectedLevel), Mode=OneWay}"
+                        Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasSelection), Mode=OneWay}" />
+                <TextBlock
+                    Grid.Column="1"
+                    Text="{x:Bind ViewModel.DetailHeader, Mode=OneWay}"
+                    Style="{StaticResource BodyStrongTextBlockStyle}"
+                    TextTrimming="CharacterEllipsis"
+                    IsTextSelectionEnabled="True" />
+            </Grid>
             <TextBlock
                 Grid.Row="1"
                 Text="{x:Bind ViewModel.MetadataText, Mode=OneWay}"
@@ -814,6 +831,7 @@
                 <TextBlock
                     Grid.Column="2"
                     Text="{x:Bind ViewModel.TailStatus, Mode=OneWay}"
+                    Foreground="{x:Bind TailBrush(ViewModel.TailTone), Mode=OneWay}"
                     Style="{StaticResource CaptionTextBlockStyle}"
                     VerticalAlignment="Center"
                     AutomationProperties.LiveSetting="Polite"

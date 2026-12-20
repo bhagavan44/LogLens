@@ -9,6 +9,11 @@
 
     <!-- Height, widths and message lines come from GridMetrics (LogRow.Apply); they must match the header in LogView.xaml. -->
     <Grid x:Name="RowRoot">
+        <!-- Level tint of warnings, errors and fatals, under the state overlays; only one is shown, and none on a selected row. -->
+        <Border x:Name="WarningTint" Background="{ThemeResource LogRowWarningTintBrush}" Visibility="Collapsed" />
+        <Border x:Name="ErrorTint" Background="{ThemeResource LogRowErrorTintBrush}" Visibility="Collapsed" />
+        <Border x:Name="FatalTint" Background="{ThemeResource LogRowFatalTintBrush}" Visibility="Collapsed" />
+
         <!-- Theme-aware state overlays: brushes come from theme resources, opacity does the tinting. -->
         <Border x:Name="HoverBg" Background="{ThemeResource TextFillColorPrimaryBrush}" Opacity="0.06" Visibility="Collapsed" />
         <Border x:Name="SelectedBg" Background="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0.30" Visibility="Collapsed" />
@@ -23,7 +28,8 @@
                 <ColumnDefinition x:Name="SourceColumn" Width="0" />
             </Grid.ColumnDefinitions>
 
-            <TextBlock x:Name="TimeText" VerticalAlignment="Center" />
+            <!-- The time is the key to the row, not its content: secondary text lets the message lead. -->
+            <TextBlock x:Name="TimeText" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             <!-- In high contrast (UX-6) the fill is dropped and the theme brush below (a system colour there) draws the outline and the text. -->
             <Border x:Name="LevelBadge" Grid.Column="1" CornerRadius="3" Height="18" VerticalAlignment="Center"
                     BorderBrush="{ThemeResource TextFillColorPrimaryBrush}" BorderThickness="0">
