@@ -1,0 +1,279 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-20T15:05:42Z",
+  "title": "Design System: LogLens",
+  "extensions": {
+    "colorMeta": {
+      "level-unknown": {
+        "role": "tertiary",
+        "displayName": "Pale Grey Unknown",
+        "canonical": "oklch(63% 0.000 90)",
+        "tonalRamp": [
+          "#161616",
+          "#2E2E2E",
+          "#484848",
+          "#636363",
+          "#808080",
+          "#9E9E9E",
+          "#C4C4C4",
+          "#EBEBEB"
+        ]
+      },
+      "level-verbose": {
+        "role": "tertiary",
+        "displayName": "Graphite Verbose",
+        "canonical": "oklch(53% 0.000 90)",
+        "tonalRamp": [
+          "#161616",
+          "#2E2E2E",
+          "#484848",
+          "#636363",
+          "#808080",
+          "#9E9E9E",
+          "#C4C4C4",
+          "#EBEBEB"
+        ]
+      },
+      "level-debug": {
+        "role": "tertiary",
+        "displayName": "Slate Debug",
+        "canonical": "oklch(51% 0.039 231)",
+        "tonalRamp": [
+          "#061821",
+          "#18313E",
+          "#324C59",
+          "#4D6876",
+          "#698593",
+          "#87A3B2",
+          "#B2C8D4",
+          "#DFEEF6"
+        ]
+      },
+      "level-information": {
+        "role": "primary",
+        "displayName": "Information Blue",
+        "canonical": "oklch(51% 0.160 256)",
+        "tonalRamp": [
+          "#000A4D",
+          "#00237B",
+          "#00439B",
+          "#0E61BC",
+          "#3580DD",
+          "#549FFF",
+          "#8FC7FF",
+          "#C9EEFF"
+        ]
+      },
+      "level-warning": {
+        "role": "secondary",
+        "displayName": "Warning Amber",
+        "canonical": "oklch(80% 0.165 82)",
+        "tonalRamp": [
+          "#310400",
+          "#541900",
+          "#723700",
+          "#905400",
+          "#B07200",
+          "#D19100",
+          "#ECBC60",
+          "#FFE7AF"
+        ]
+      },
+      "level-error": {
+        "role": "secondary",
+        "displayName": "Error Red",
+        "canonical": "oklch(54% 0.194 27)",
+        "tonalRamp": [
+          "#450000",
+          "#720000",
+          "#950000",
+          "#B8141B",
+          "#DC403B",
+          "#FF6359",
+          "#FF9D91",
+          "#FFD4CA"
+        ]
+      },
+      "level-fatal": {
+        "role": "secondary",
+        "displayName": "Fatal Plum",
+        "canonical": "oklch(39% 0.144 359)",
+        "tonalRamp": [
+          "#380015",
+          "#5F002D",
+          "#7F1546",
+          "#A03762",
+          "#C2567F",
+          "#E4759D",
+          "#FEA7C3",
+          "#FFD9EA"
+        ]
+      },
+      "on-badge-light": {
+        "role": "neutral",
+        "displayName": "Badge White",
+        "canonical": "oklch(100% 0.000 90)"
+      },
+      "on-badge-dark": {
+        "role": "neutral",
+        "displayName": "Badge Ink",
+        "canonical": "oklch(19% 0.000 90)"
+      }
+    },
+    "typographyMeta": {
+      "row-text": {
+        "displayName": "Row text",
+        "purpose": "Time, message, context and source cells; user-sized 9-20 px, 12 px default."
+      },
+      "badge-label": {
+        "displayName": "Badge label",
+        "purpose": "Three-letter level inside the level badge."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Exception stack traces and raw event text."
+      }
+    },
+    "shadows": [],
+    "motion": [],
+    "breakpoints": []
+  },
+  "components": [
+    {
+      "name": "Level Badge: Information",
+      "kind": "chip",
+      "refersTo": "level-badge-information",
+      "description": "The most common level; white text on blue.",
+      "html": "<span class=\"ds-badge ds-badge-inf\">INF</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:18px;padding:0 6px;border-radius:3px;font:600 11px/1 Inter,'Segoe UI',sans-serif;box-sizing:border-box}.ds-badge-inf{background:#1565C0;color:#fff}"
+    },
+    {
+      "name": "Level Badge: Warning",
+      "kind": "chip",
+      "refersTo": "level-badge-warning",
+      "description": "Near-black text on amber, 10.5:1.",
+      "html": "<span class=\"ds-badge ds-badge-wrn\">WRN</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:18px;padding:0 6px;border-radius:3px;font:600 11px/1 Inter,'Segoe UI',sans-serif;box-sizing:border-box}.ds-badge-wrn{background:#F2B100;color:#141414}"
+    },
+    {
+      "name": "Level Badge: Error",
+      "kind": "chip",
+      "refersTo": "level-badge-error",
+      "description": "White text on red; the level says ERR in words.",
+      "html": "<span class=\"ds-badge ds-badge-err\">ERR</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:18px;padding:0 6px;border-radius:3px;font:600 11px/1 Inter,'Segoe UI',sans-serif;box-sizing:border-box}.ds-badge-err{background:#C62828;color:#fff}"
+    },
+    {
+      "name": "Level Badge: Fatal",
+      "kind": "chip",
+      "refersTo": "level-badge-fatal",
+      "description": "White text on plum, distinct in hue from Error.",
+      "html": "<span class=\"ds-badge ds-badge-ftl\">FTL</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:18px;padding:0 6px;border-radius:3px;font:600 11px/1 Inter,'Segoe UI',sans-serif;box-sizing:border-box}.ds-badge-ftl{background:#7B1043;color:#fff}"
+    },
+    {
+      "name": "Log Row (Error, dark theme)",
+      "kind": "custom",
+      "refersTo": "log-row",
+      "description": "One 24 px row: secondary-text time, level badge, exception marker, message; Error tint under hover.",
+      "html": "<div class=\"ds-row\"><span class=\"ds-time\">2026-11-13 08:00:05.301</span><span class=\"ds-badge ds-badge-err\">ERR</span><svg class=\"ds-exc\" viewBox=\"0 0 16 16\" width=\"12\" height=\"12\" aria-hidden=\"true\"><path d=\"M8 1.5 15 14H1z\" fill=\"none\" stroke=\"#FCE100\" stroke-width=\"1.3\" stroke-linejoin=\"round\"/><path d=\"M8 6v4M8 11.6v.4\" stroke=\"#FCE100\" stroke-width=\"1.3\" stroke-linecap=\"round\"/></svg><span class=\"ds-msg\">Payment failed for order 67204</span></div>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:18px;padding:0 6px;border-radius:3px;font:600 11px/1 Inter,'Segoe UI',sans-serif;box-sizing:border-box}.ds-badge-err{background:#C62828;color:#fff}.ds-row{display:grid;grid-template-columns:160px 40px 16px 1fr;column-gap:8px;align-items:center;height:24px;padding:0 8px;background:#EF535030;color:#fff;font-family:Inter,'Segoe UI',sans-serif;font-size:12px}.ds-row:hover{background:linear-gradient(#FFFFFF0F,#FFFFFF0F),#EF535030}.ds-time{color:#ffffffc5;font-variant-numeric:tabular-nums}.ds-msg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
+    },
+    {
+      "name": "Log Row (Warning, light theme)",
+      "kind": "custom",
+      "refersTo": "log-row-warning-light",
+      "description": "The light-theme Warning tint: the badge hue at about 19%, text stays near 11:1.",
+      "html": "<div class=\"ds-row ds-row-light\"><span class=\"ds-time\">2026-11-13 08:00:04.888</span><span class=\"ds-badge ds-badge-wrn\">WRN</span><span class=\"ds-gap\"></span><span class=\"ds-msg\">Retry 2/3 for payment gateway after timeout of 664 ms</span></div>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:18px;padding:0 6px;border-radius:3px;font:600 11px/1 Inter,'Segoe UI',sans-serif;box-sizing:border-box}.ds-badge-wrn{background:#F2B100;color:#141414}.ds-row{display:grid;grid-template-columns:160px 40px 16px 1fr;column-gap:8px;align-items:center;height:24px;padding:0 8px;background:#F2B10030;color:#1a1a1a;font-family:Inter,'Segoe UI',sans-serif;font-size:12px}.ds-row:hover{background:linear-gradient(#0000000F,#0000000F),#F2B10030}.ds-time{color:#5d5d5d;font-variant-numeric:tabular-nums}.ds-msg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
+    },
+    {
+      "name": "Level Filter Chip",
+      "kind": "chip",
+      "refersTo": "level-stripe",
+      "description": "A level toggle: a 4 px level stripe, the abbreviation and the count. The stripe is decoration; the text says the level.",
+      "html": "<button class=\"ds-chip\" type=\"button\"><span class=\"ds-stripe\"></span>ERR <span class=\"ds-count\">2</span></button>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 8px;border:1px solid #ffffff1a;border-radius:4px;background:#ffffff0f;color:#fff;font-family:Inter,'Segoe UI',sans-serif;font-size:12px;cursor:pointer}.ds-chip:hover{background:#ffffff1a}.ds-chip:focus-visible{outline:2px solid #ffffffb3;outline-offset:1px}.ds-stripe{width:4px;height:14px;border-radius:2px;background:#C62828}.ds-count{opacity:.75}"
+    },
+    {
+      "name": "Detail Header",
+      "kind": "custom",
+      "refersTo": "level-stripe",
+      "description": "Level stripe, level name and full timestamp above the detail pane; the placeholder text carries no stripe and no indent.",
+      "html": "<div class=\"ds-dh\"><span class=\"ds-dh-stripe\"></span><span class=\"ds-dh-text\">Error  ·  2026-11-13 08:00:05.301 +00:00</span></div>",
+      "css": ".ds-dh{display:flex;align-items:stretch;color:#fff;font-family:Inter,'Segoe UI',sans-serif;font-size:14px;font-weight:600;line-height:20px}.ds-dh-stripe{width:4px;margin-right:8px;border-radius:2px;background:#C62828}.ds-dh-text{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
+    },
+    {
+      "name": "Live Status",
+      "kind": "custom",
+      "refersTo": "log-row",
+      "description": "Status-bar text: green while following, amber while held back; always spelled out.",
+      "html": "<span class=\"ds-live\">● Live</span> <span class=\"ds-held\">Paused — 12 new</span>",
+      "css": ".ds-live,.ds-held{font-family:Inter,'Segoe UI',sans-serif;font-size:12px}.ds-live{color:#6CCB5F}.ds-held{color:#FCE100;margin-left:12px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Read-Only Lens",
+    "overview": "**Creative North Star: \"The Read-Only Lens\"**\n\nLogLens is a clear, neutral window onto someone else's evidence. The chrome is stock Windows 11 Fluent (Mica, the system tab strip, standard buttons) and stays out of the way, so the log is the only thing with a point of view. Colour is rationed: it appears where an event's severity needs a second look, where a live state is held back, and where the selection is. Everything else is the system's own neutrals.\n\nThe density is a working tool's: 24 px rows at 12 px Inter, a 40 px level column, a time column in secondary text so the message leads. The look is deliberately not branded. Identity lives in the precision of the details: tabular numerals so timestamps align, one row height everywhere, a severity palette that holds its contrast in light and dark.\n\nThe reference scene is a developer or support engineer with a customer's log open next to an editor, in either theme, possibly on a high-contrast desktop, scanning hundreds of rows for the one that went wrong.",
+    "keyCharacteristics": [
+      "Native Fluent chrome on Mica (solid themed background on Windows 10); no custom controls where Fluent has one.",
+      "One severity palette, reused by badges, filter stripes, statistics stripes, the timeline and the detail header.",
+      "Colour supports words, never replaces them: the level is always written in the badge.",
+      "Flat and tonal; state is shown by tint and outline, not by shadow.",
+      "Follows the user's theme, font, font size and row density; in high contrast the user's palette wins."
+    ],
+    "rules": [
+      {
+        "name": "The Word Comes First Rule",
+        "body": "Level is never conveyed by colour alone. Every colour here sits beside text that says the same thing (badge letters, \"Live\", \"Paused — 12 new\").",
+        "section": "colors"
+      },
+      {
+        "name": "The Tint Ceiling Rule",
+        "body": "Row tints only add to the badge and only for Warning, Error and Fatal. Text on a tinted row must keep well over 4.5:1 (about 11:1 today in both themes). Selected rows are not tinted; high contrast has no tint at all.",
+        "section": "colors"
+      },
+      {
+        "name": "The Rationed Colour Rule",
+        "body": "Colour marks severity, live state and selection. It is never used to decorate, group or brand.",
+        "section": "colors"
+      },
+      {
+        "name": "The Key, Not Content Rule",
+        "body": "The time column is the key to a row, not its content: it is set in secondary text so the message leads.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Anything that aligns in a column (timestamps, counts) uses tabular numerals.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Row Height Rule",
+        "body": "No per-row heights, ever. The viewport counts rows, not pixels; a taller row is a whole-grid change.",
+        "section": "layout"
+      },
+      {
+        "name": "The Overlay, Not Shadow Rule",
+        "body": "Row state is a translucent overlay in a theme brush, so it works in light, dark and high contrast. Do not add custom shadows or glows.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** write the level in words wherever you show its colour.",
+      "**Do** reuse the one severity palette for any new level mark, including the timeline and any future chart.",
+      "**Do** use Fluent theme resources (`TextFillColor*`, `SystemFillColor*`, `AccentFillColor*`) for everything that is not severity, so light, dark and high contrast work without extra code.",
+      "**Do** set brushes through `{ThemeResource …}` or styles, and give any new tint or state colour a Light, Dark and HighContrast entry.",
+      "**Do** check contrast on the real combination (text over tint over surface) in both themes before adding a tint.",
+      "**Do** keep every row the same height and keep header and row widths coming from the same metrics."
+    ],
+    "donts": [
+      "**Don't** use colour for decoration, grouping or branding; colour is for severity, live state and selection.",
+      "**Don't** tint more levels than Warning, Error and Fatal, or tint a selected row.",
+      "**Don't** restyle Fluent controls, tabs or dialogs beyond the existing Mica tab outline.",
+      "**Don't** use cards, per-row heights or `ListView` for the event list.",
+      "**Don't** add custom drop shadows, glows or gradients.",
+      "**Don't** rely on a coloured mark alone to say something; pair it with text."
+    ]
+  }
+}

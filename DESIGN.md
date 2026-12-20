@@ -1,0 +1,225 @@
+---
+name: LogLens
+description: A quiet, native Windows log grid where colour appears only to say how severe an event is.
+colors:
+  level-unknown: "#8A8A8A"
+  level-verbose: "#6B6B6B"
+  level-debug: "#4F6A78"
+  level-information: "#1565C0"
+  level-warning: "#F2B100"
+  level-error: "#C62828"
+  level-fatal: "#7B1043"
+  on-badge-light: "#FFFFFF"
+  on-badge-dark: "#141414"
+  tint-warning-light: "#F2B10030"
+  tint-error-light: "#C628281E"
+  tint-fatal-light: "#7B10432E"
+  tint-warning-dark: "#F2B10028"
+  tint-error-dark: "#EF535030"
+  tint-fatal-dark: "#A3237A4A"
+typography:
+  row-text:
+    fontFamily: "Inter, Segoe UI"
+    fontSize: "12px"
+    fontWeight: 400
+    lineHeight: "16px"
+  badge-label:
+    fontFamily: "Inter, Segoe UI"
+    fontSize: "11px"
+    fontWeight: 600
+  code:
+    fontFamily: "Cascadia Mono, Consolas"
+    fontSize: "12px"
+    fontWeight: 400
+rounded:
+  stripe-sm: "1.5px"
+  stripe: "2px"
+  badge: "3px"
+  panel: "8px"
+spacing:
+  xs: "2px"
+  sm: "4px"
+  md: "6px"
+  lg: "8px"
+  xl: "12px"
+components:
+  level-badge-information:
+    backgroundColor: "{colors.level-information}"
+    textColor: "{colors.on-badge-light}"
+    typography: "{typography.badge-label}"
+    rounded: "{rounded.badge}"
+    height: "18px"
+  level-badge-warning:
+    backgroundColor: "{colors.level-warning}"
+    textColor: "{colors.on-badge-dark}"
+    typography: "{typography.badge-label}"
+    rounded: "{rounded.badge}"
+    height: "18px"
+  level-badge-error:
+    backgroundColor: "{colors.level-error}"
+    textColor: "{colors.on-badge-light}"
+    typography: "{typography.badge-label}"
+    rounded: "{rounded.badge}"
+    height: "18px"
+  level-badge-fatal:
+    backgroundColor: "{colors.level-fatal}"
+    textColor: "{colors.on-badge-light}"
+    typography: "{typography.badge-label}"
+    rounded: "{rounded.badge}"
+    height: "18px"
+  log-row:
+    typography: "{typography.row-text}"
+    padding: "0 8px"
+    height: "24px"
+  log-row-warning-light:
+    backgroundColor: "{colors.tint-warning-light}"
+  log-row-error-light:
+    backgroundColor: "{colors.tint-error-light}"
+  log-row-fatal-light:
+    backgroundColor: "{colors.tint-fatal-light}"
+  log-row-warning-dark:
+    backgroundColor: "{colors.tint-warning-dark}"
+  log-row-error-dark:
+    backgroundColor: "{colors.tint-error-dark}"
+  log-row-fatal-dark:
+    backgroundColor: "{colors.tint-fatal-dark}"
+  level-stripe:
+    backgroundColor: "{colors.level-error}"
+    rounded: "{rounded.stripe}"
+    width: "4px"
+---
+
+# Design System: LogLens
+
+## Overview
+
+**Creative North Star: "The Read-Only Lens"**
+
+LogLens is a clear, neutral window onto someone else's evidence. The chrome is stock Windows 11 Fluent (Mica, the system tab strip, standard buttons) and stays out of the way, so the log is the only thing with a point of view. Colour is rationed: it appears where an event's severity needs a second look, where a live state is held back, and where the selection is. Everything else is the system's own neutrals.
+
+The density is a working tool's: 24 px rows at 12 px Inter, a 40 px level column, a time column in secondary text so the message leads. The look is deliberately not branded. Identity lives in the precision of the details: tabular numerals so timestamps align, one row height everywhere, a severity palette that holds its contrast in light and dark.
+
+The reference scene is a developer or support engineer with a customer's log open next to an editor, in either theme, possibly on a high-contrast desktop, scanning hundreds of rows for the one that went wrong.
+
+**Key Characteristics:**
+- Native Fluent chrome on Mica (solid themed background on Windows 10); no custom controls where Fluent has one.
+- One severity palette, reused by badges, filter stripes, statistics stripes, the timeline and the detail header.
+- Colour supports words, never replaces them: the level is always written in the badge.
+- Flat and tonal; state is shown by tint and outline, not by shadow.
+- Follows the user's theme, font, font size and row density; in high contrast the user's palette wins.
+
+## Colors
+
+A severity ramp from neutral grey through blue to amber, red and plum, set against the system's own surfaces. The accent is the user's Windows accent colour, used only for selection and bookmarks.
+
+### Primary
+- **Information Blue** (#1565C0): the badge for Information, the most common level. White text, 5.8:1.
+
+### Secondary
+- **Warning Amber** (#F2B100): the Warning badge, with near-black text (10.5:1).
+- **Error Red** (#C62828): the Error badge, white text (5.6:1).
+- **Fatal Plum** (#7B1043): the Fatal badge, white text (10.9:1). Distinct from red by hue as well as depth, so Fatal never reads as "a stronger Error" at a glance.
+
+### Tertiary
+- **Slate Debug** (#4F6A78): Debug, white text (5.9:1).
+- **Graphite Verbose** (#6B6B6B): Verbose, white text (5.3:1).
+- **Pale Grey Unknown** (#8A8A8A): events with a level the parser could not map; near-black text (6.2:1). Unparsed lines get no badge at all.
+
+### Neutral
+- **System surfaces and text** (theme resources): all backgrounds, dividers and text come from the Fluent theme (`TextFillColorPrimary` / `Secondary`, Mica or the solid layer). Secondary text carries the time column, the Context and Source columns, and captions.
+- **Row tints** (translucent, per theme): a wash of the badge hue under Warning, Error and Fatal rows. Light uses the badge hues at about 12–18% (#F2B10030, #C628281E, #7B10432E). Dark uses lighter hues, because the badge shades are too deep to show on a dark surface (#F2B10028, #EF535030, #A3237A4A).
+- **Live state** (system fills): green (`SystemFillColorSuccess`) for "● Live", amber (`SystemFillColorCaution`) for paused, waiting or reconnecting. The words are always shown too.
+
+### Named Rules
+**The Word Comes First Rule.** Level is never conveyed by colour alone. Every colour here sits beside text that says the same thing (badge letters, "Live", "Paused — 12 new").
+
+**The Tint Ceiling Rule.** Row tints only add to the badge and only for Warning, Error and Fatal. Text on a tinted row must keep well over 4.5:1 (about 11:1 today in both themes). Selected rows are not tinted; high contrast has no tint at all.
+
+**The Rationed Colour Rule.** Colour marks severity, live state and selection. It is never used to decorate, group or brand.
+
+## Typography
+
+**Log Font:** Inter (shipped inside the app, SIL OFL), falling back to Segoe UI. The user may pick any installed font.
+**Chrome Font:** the Fluent default (Segoe UI Variable) for menus, dialogs, captions and the detail header.
+**Code Font:** Cascadia Mono, falling back to Consolas, for exceptions and raw text, where alignment matters.
+
+**Character:** Inter's even, open forms keep dense rows legible at 12 px, and its tabular numerals make timestamps line up in a column. Monospace is reserved for code and the query bar, never used as a "technical" costume.
+
+### Hierarchy
+- **Row text** (400, 12 px by default, 9–20 px by setting, 16 px line): time, message, context and source cells. The time uses tabular numerals.
+- **Badge label** (600, 11 px, fixed): the three-letter level (VRB, DBG, INF, WRN, ERR, FTL).
+- **Detail header** (Fluent Body Strong): level name and full timestamp above the detail pane.
+- **Caption** (Fluent Caption, 12 px): status bar, hints, metadata lines, in secondary text.
+- **Code** (400, 12 px mono): exception stack traces and raw event text.
+
+### Named Rules
+**The Key, Not Content Rule.** The time column is the key to a row, not its content: it is set in secondary text so the message leads.
+
+**The Tabular Rule.** Anything that aligns in a column (timestamps, counts) uses tabular numerals.
+
+## Layout
+
+A single full-window grid under a tab strip in the title bar: query bar, filter row (level chips, filters, Tail, Refresh), the log grid with its sortable header, the detail pane on the right, and a status bar below. Spacing is a 2 / 4 / 6 / 8 / 12 px rhythm: 8 px page and row padding, 6 px between toolbar items, 4 px inside tight groups.
+
+Every row has the same height: 24 px at 12 px text in Comfortable density, 18 px in Compact, growing by whole text lines when messages wrap (two lines). Column widths are fixed defaults the user can drag: Time 160 px, Level 40 px, Context 200 px, Source 160 px. The header and the rows share one metrics source so they cannot drift.
+
+The layout is for a desktop window and follows per-monitor DPI; it does not reflow to a phone-sized width.
+
+### Named Rules
+**The One Row Height Rule.** No per-row heights, ever. The viewport counts rows, not pixels; a taller row is a whole-grid change.
+
+## Elevation & Depth
+
+Flat and tonal. Depth comes from Mica and the Fluent layer colours, not from custom shadows. State is shown by overlays and outlines: hover is a 6% wash of the text colour, selection is a 30% wash of the accent colour, keyboard focus is a 1 px strong-stroke outline with 3 px corners, and the selected tab is outlined in the accent colour because Mica makes its fill too close to the strip. Dialogs and flyouts use the platform's own shadow.
+
+### Named Rules
+**The Overlay, Not Shadow Rule.** Row state is a translucent overlay in a theme brush, so it works in light, dark and high contrast. Do not add custom shadows or glows.
+
+## Shapes
+
+Small, quiet corners. Badges are 3 px rounded rectangles (18 px tall). Level stripes are slim vertical marks (4 px wide, 1.5–2 px radius) used in filter chips, statistics rows and the detail header. The keyboard focus outline uses 3 px corners. Empty-state panels use 8 px. In high contrast the badge fill is dropped and the badge becomes a 1 px outline in the system text colour.
+
+## Components
+
+### Level Badge
+- **Shape:** 3 px radius, 18 px tall, level text centred in 11 px SemiBold.
+- **Colour:** per level from the severity ramp, with white or near-black text chosen for at least 4.5:1.
+- **High contrast:** no fill; a 1 px outline and system text colour (Unparsed has no badge).
+
+### Log Row
+- **Cells:** time (secondary text, tabular), level badge, exception marker (a caution-coloured icon), optional Context, message (one line, trimmed with an ellipsis), optional Source.
+- **States:** hover is a 6% text wash; selected is a 30% accent wash and removes the level tint; the active row has a 1 px focus outline; a bookmarked row has a 4 px accent bar at its left edge.
+- **Level tint:** Warning, Error and Fatal rows carry a translucent hue wash (see Colors).
+
+### Level Stripe
+- A 4 px wide rounded mark in the badge colour of a level. Used in the level filter chips, the statistics rows and the detail header so the same level reads the same everywhere. It is decorative: the level is also written in words beside it.
+
+### Filter Chips and Toolbar
+- Standard Fluent toggle buttons and drop-downs, 8 px horizontal padding, 6 px spacing; each level chip leads with its stripe and ends with its count.
+
+### Status Bar
+- Fluent Caption text in secondary colour. The live state text takes green or amber tone, and always writes the state out.
+
+### Detail Pane
+- A header with the level stripe, level name and full timestamp; then tabs for message, exception, raw text and properties. Exception and raw text are set in the code font and are selectable.
+
+### Tab Strip
+- Fluent TabView in the title bar, tabs on the bottom edge, the selected tab outlined in the accent colour.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** write the level in words wherever you show its colour.
+- **Do** reuse the one severity palette for any new level mark, including the timeline and any future chart.
+- **Do** use Fluent theme resources (`TextFillColor*`, `SystemFillColor*`, `AccentFillColor*`) for everything that is not severity, so light, dark and high contrast work without extra code.
+- **Do** set brushes through `{ThemeResource …}` or styles, and give any new tint or state colour a Light, Dark and HighContrast entry.
+- **Do** check contrast on the real combination (text over tint over surface) in both themes before adding a tint.
+- **Do** keep every row the same height and keep header and row widths coming from the same metrics.
+
+### Don't:
+- **Don't** use colour for decoration, grouping or branding; colour is for severity, live state and selection.
+- **Don't** tint more levels than Warning, Error and Fatal, or tint a selected row.
+- **Don't** restyle Fluent controls, tabs or dialogs beyond the existing Mica tab outline.
+- **Don't** use cards, per-row heights or `ListView` for the event list.
+- **Don't** add custom drop shadows, glows or gradients.
+- **Don't** rely on a coloured mark alone to say something; pair it with text.
