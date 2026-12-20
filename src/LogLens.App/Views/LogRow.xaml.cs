@@ -194,7 +194,7 @@ public sealed partial class LogRow : UserControl
         }
     }
 
-    private void ApplyHighlights(string text,Func<string, IReadOnlyList<(int Start, int Length)>>? highlighter)
+    private void ApplyHighlights(string text, Func<string, IReadOnlyList<(int Start, int Length)>>? highlighter)
     {
         MessageText.TextHighlighters.Clear();
         var ranges = highlighter?.Invoke(text);
