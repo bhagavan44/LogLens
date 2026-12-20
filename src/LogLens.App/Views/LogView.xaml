@@ -375,7 +375,7 @@
                 <TextBlock x:Name="TimeHeaderText" Text="Time" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                 <TextBlock x:Name="LevelHeaderText" Grid.Column="1" Text="Level" FontWeight="SemiBold" VerticalAlignment="Center" />
                 <TextBlock x:Name="ContextHeaderText" Grid.Column="3" Text="Context" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                <TextBlock Grid.Column="4" Text="Message" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock x:Name="MessageHeaderText" Grid.Column="4" Text="Message" FontWeight="SemiBold" VerticalAlignment="Center" />
                 <TextBlock x:Name="SourceHeaderText" Grid.Column="5" Text="Source" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
 
                 <!-- Draggable column edges; the negative margin puts each grip over the gap next to its column. -->
