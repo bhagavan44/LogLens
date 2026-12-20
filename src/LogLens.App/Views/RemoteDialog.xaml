@@ -165,7 +165,7 @@
                 <TextBlock x:Name="PromptTitle" VerticalAlignment="Center" Style="{StaticResource BodyStrongTextBlockStyle}" />
             </StackPanel>
             <TextBlock x:Name="PromptMessage" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
-            <TextBlock x:Name="PromptFingerprint" Visibility="Collapsed" IsTextSelectionEnabled="True" FontFamily="Consolas" TextWrapping="Wrap" />
+            <TextBlock x:Name="PromptFingerprint" Visibility="Collapsed" IsTextSelectionEnabled="True" FontFamily="Cascadia Mono, Consolas" TextWrapping="Wrap" />
             <PasswordBox x:Name="PromptPassword" Width="360" HorizontalAlignment="Left" />
             <TextBlock x:Name="PromptProblem" Visibility="Collapsed" TextWrapping="Wrap" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
         </StackPanel>

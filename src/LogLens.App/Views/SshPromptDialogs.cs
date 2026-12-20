@@ -36,7 +36,7 @@ public sealed class SshPromptDialogs(Func<XamlRoot> root, Func<ElementTheme> the
                    "Check that this fingerprint matches the server's before trusting it.",
             TextWrapping = TextWrapping.Wrap,
         });
-        panel.Children.Add(new TextBlock { Text = $"{key.KeyType}\n{key.Fingerprint}", FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Consolas"), IsTextSelectionEnabled = true, TextWrapping = TextWrapping.Wrap });
+        panel.Children.Add(new TextBlock { Text = $"{key.KeyType}\n{key.Fingerprint}", FontFamily = LogFormat.CodeFont, IsTextSelectionEnabled = true, TextWrapping = TextWrapping.Wrap });
 
         var dialog = NewDialog("Unknown host", panel, "Trust and connect");
         using var registration = cancellationToken.Register(dialog.Hide);
