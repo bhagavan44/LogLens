@@ -522,6 +522,7 @@
                     Grid.Column="1"
                     Text="{x:Bind ViewModel.DetailHeader, Mode=OneWay}"
                     Style="{StaticResource BodyStrongTextBlockStyle}"
+                    TextWrapping="NoWrap"
                     TextTrimming="CharacterEllipsis"
                     IsTextSelectionEnabled="True" />
             </Grid>
@@ -530,6 +531,7 @@
                 Text="{x:Bind ViewModel.MetadataText, Mode=OneWay}"
                 Style="{StaticResource CaptionTextBlockStyle}"
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                TextWrapping="NoWrap"
                 TextTrimming="CharacterEllipsis"
                 IsTextSelectionEnabled="True"
                 AutomationProperties.Name="Event location" />
