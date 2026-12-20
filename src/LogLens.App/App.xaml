@@ -13,23 +13,30 @@
                 Row tints for the levels that need a second look (FR-G2): the same hues as the level badges, but at a strength where the
                 row text keeps well over 4.5:1 (about 11:1 or better in both themes). They only add to the badge, which still says the
                 level in words (UX-5). Dark rows use lighter hues, since the badge shades are too deep to show on a dark surface. In
-                high contrast (UX-6) there is no tint: the user's palette decides.
+                high contrast (UX-6) there is no tint: the user's palette decides, and a selected row is the system Highlight colour with
+                HighlightText on top (the pair Windows guarantees to be readable); the Light and Dark entries of those two are never shown.
             -->
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Light">
                     <SolidColorBrush x:Key="LogRowWarningTintBrush" Color="#30F2B100" />
                     <SolidColorBrush x:Key="LogRowErrorTintBrush" Color="#1EC62828" />
                     <SolidColorBrush x:Key="LogRowFatalTintBrush" Color="#2E7B1043" />
+                    <SolidColorBrush x:Key="LogRowHighlightBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="LogRowHighlightTextBrush" Color="Transparent" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
                     <SolidColorBrush x:Key="LogRowWarningTintBrush" Color="#28F2B100" />
                     <SolidColorBrush x:Key="LogRowErrorTintBrush" Color="#30EF5350" />
                     <SolidColorBrush x:Key="LogRowFatalTintBrush" Color="#4AA3237A" />
+                    <SolidColorBrush x:Key="LogRowHighlightBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="LogRowHighlightTextBrush" Color="Transparent" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="HighContrast">
                     <SolidColorBrush x:Key="LogRowWarningTintBrush" Color="Transparent" />
                     <SolidColorBrush x:Key="LogRowErrorTintBrush" Color="Transparent" />
                     <SolidColorBrush x:Key="LogRowFatalTintBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="LogRowHighlightBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="LogRowHighlightTextBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
 
