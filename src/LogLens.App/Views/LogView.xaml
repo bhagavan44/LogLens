@@ -83,144 +83,153 @@
                 TextWrapping="Wrap"
                 AutomationProperties.LiveSetting="Polite" />
 
-            <ScrollViewer HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Auto" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <ItemsControl ItemsSource="{x:Bind ViewModel.LevelToggles}" IsTabStop="False">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal" Spacing="4" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:LevelToggle">
-                                <ToggleButton
-                                    IsChecked="{x:Bind IsOn, Mode=TwoWay}"
-                                    Padding="8,4"
-                                    FontSize="12"
-                                    ToolTipService.ToolTip="{x:Bind Description}"
-                                    AutomationProperties.Name="{x:Bind Description}">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <Border Width="4" Height="14" CornerRadius="2" VerticalAlignment="Center"
-                                                Background="{x:Bind local:LogFormat.BadgeBackground(Level)}" />
-                                        <TextBlock Text="{x:Bind Label}" VerticalAlignment="Center" />
-                                        <TextBlock Text="{x:Bind CountText}" Opacity="0.75" VerticalAlignment="Center" />
+            <!-- The levels and filters scroll sideways in a narrow window; the live controls stay at the right edge, where they can always be reached. -->
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Auto" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <ItemsControl ItemsSource="{x:Bind ViewModel.LevelToggles}" IsTabStop="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" Spacing="4" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:LevelToggle">
+                                    <ToggleButton
+                                        IsChecked="{x:Bind IsOn, Mode=TwoWay}"
+                                        Padding="8,4"
+                                        FontSize="12"
+                                        ToolTipService.ToolTip="{x:Bind Description}"
+                                        AutomationProperties.Name="{x:Bind Description}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <Border Width="4" Height="14" CornerRadius="2" VerticalAlignment="Center"
+                                                    Background="{x:Bind local:LogFormat.BadgeBackground(Level)}" />
+                                            <TextBlock Text="{x:Bind Label}" VerticalAlignment="Center" />
+                                            <TextBlock Text="{x:Bind CountText}" Opacity="0.75" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </ToggleButton>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <ComboBox
+                            ItemsSource="{x:Bind ViewModel.MinLevelOptions}"
+                            SelectedIndex="{x:Bind ViewModel.MinLevelIndex, Mode=TwoWay}"
+                            PlaceholderText="Custom levels"
+                            FontSize="12"
+                            MinWidth="160"
+                            AutomationProperties.Name="Minimum level" />
+
+                        <DropDownButton
+                            x:Name="TimeButton"
+                            Content="{x:Bind ViewModel.TimeButtonLabel, Mode=OneWay}"
+                            FontSize="12"
+                            AutomationProperties.Name="Time window">
+                            <DropDownButton.Flyout>
+                                <Flyout Placement="BottomEdgeAlignedLeft">
+                                    <StackPanel Width="340" Spacing="8">
+                                        <TextBlock Text="Last part of the log" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <Button Content="5 min" Tag="300" Click="OnLastClick" />
+                                            <Button Content="15 min" Tag="900" Click="OnLastClick" />
+                                            <Button Content="1 hour" Tag="3600" Click="OnLastClick" />
+                                            <Button Content="24 hours" Tag="86400" Click="OnLastClick" />
+                                        </StackPanel>
+                                        <TextBlock Text="Around the selected event" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <Button Content="± 30 s" Tag="30" Click="OnAroundClick" />
+                                            <Button Content="± 5 min" Tag="300" Click="OnAroundClick" />
+                                            <Button Content="± 1 hour" Tag="3600" Click="OnAroundClick" />
+                                        </StackPanel>
+                                        <TextBlock Text="Custom range" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                        <TextBox Header="From" Text="{x:Bind ViewModel.TimeFromText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="2026-11-13 08:00:00  (or just 08:00)"
+                                                 FontFamily="Cascadia Mono, Consolas" FontSize="12" KeyDown="OnTimeBoxKeyDown" />
+                                        <TextBox Header="To" Text="{x:Bind ViewModel.TimeToText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Leave empty for no end"
+                                                 FontFamily="Cascadia Mono, Consolas" FontSize="12" KeyDown="OnTimeBoxKeyDown" />
+                                        <TextBlock Text="{x:Bind ViewModel.TimeError, Mode=OneWay}"
+                                                   Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasTimeError), Mode=OneWay}"
+                                                   Foreground="{ThemeResource SystemFillColorCriticalBrush}" FontSize="12" TextWrapping="Wrap" />
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <Button Content="Apply" Style="{StaticResource AccentButtonStyle}" Click="OnApplyTimeClick" />
+                                            <Button Content="Clear time filter" Click="OnClearTimeClick" />
+                                        </StackPanel>
+                                        <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                   Text="Times are the ones shown in the grid." />
                                     </StackPanel>
-                                </ToggleButton>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                                </Flyout>
+                            </DropDownButton.Flyout>
+                        </DropDownButton>
 
-                    <ComboBox
-                        ItemsSource="{x:Bind ViewModel.MinLevelOptions}"
-                        SelectedIndex="{x:Bind ViewModel.MinLevelIndex, Mode=TwoWay}"
-                        PlaceholderText="Custom levels"
-                        FontSize="12"
-                        MinWidth="160"
-                        AutomationProperties.Name="Minimum level" />
+                        <!-- FR-S7: recall a named query and level choice; the menu is filled from the settings when it opens. -->
+                        <DropDownButton
+                            x:Name="SavedFiltersButton"
+                            FontSize="12"
+                            ToolTipService.ToolTip="Recall a saved filter, or save the current query and levels under a name"
+                            AutomationProperties.Name="Saved filters">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE734;" FontSize="12" />
+                                <TextBlock Text="Saved" />
+                            </StackPanel>
+                            <DropDownButton.Flyout>
+                                <MenuFlyout x:Name="SavedFiltersMenu" Placement="BottomEdgeAlignedLeft" Opening="OnSavedFiltersMenuOpening" />
+                            </DropDownButton.Flyout>
+                        </DropDownButton>
 
-                    <DropDownButton
-                        x:Name="TimeButton"
-                        Content="{x:Bind ViewModel.TimeButtonLabel, Mode=OneWay}"
-                        FontSize="12"
-                        AutomationProperties.Name="Time window">
-                        <DropDownButton.Flyout>
-                            <Flyout Placement="BottomEdgeAlignedLeft">
-                                <StackPanel Width="340" Spacing="8">
-                                    <TextBlock Text="Last part of the log" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <Button Content="5 min" Tag="300" Click="OnLastClick" />
-                                        <Button Content="15 min" Tag="900" Click="OnLastClick" />
-                                        <Button Content="1 hour" Tag="3600" Click="OnLastClick" />
-                                        <Button Content="24 hours" Tag="86400" Click="OnLastClick" />
-                                    </StackPanel>
-                                    <TextBlock Text="Around the selected event" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <Button Content="± 30 s" Tag="30" Click="OnAroundClick" />
-                                        <Button Content="± 5 min" Tag="300" Click="OnAroundClick" />
-                                        <Button Content="± 1 hour" Tag="3600" Click="OnAroundClick" />
-                                    </StackPanel>
-                                    <TextBlock Text="Custom range" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                                    <TextBox Header="From" Text="{x:Bind ViewModel.TimeFromText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="2026-11-13 08:00:00  (or just 08:00)"
-                                             FontFamily="Cascadia Mono, Consolas" FontSize="12" KeyDown="OnTimeBoxKeyDown" />
-                                    <TextBox Header="To" Text="{x:Bind ViewModel.TimeToText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Leave empty for no end"
-                                             FontFamily="Cascadia Mono, Consolas" FontSize="12" KeyDown="OnTimeBoxKeyDown" />
-                                    <TextBlock Text="{x:Bind ViewModel.TimeError, Mode=OneWay}"
-                                               Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasTimeError), Mode=OneWay}"
-                                               Foreground="{ThemeResource SystemFillColorCriticalBrush}" FontSize="12" TextWrapping="Wrap" />
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <Button Content="Apply" Style="{StaticResource AccentButtonStyle}" Click="OnApplyTimeClick" />
-                                        <Button Content="Clear time filter" Click="OnClearTimeClick" />
-                                    </StackPanel>
-                                    <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                               Text="Times are the ones shown in the grid." />
-                                </StackPanel>
-                            </Flyout>
-                        </DropDownButton.Flyout>
-                    </DropDownButton>
+                        <!-- FR-S6: the hide rules from the settings apply to every log; one click shows the hidden events for a moment. -->
+                        <ToggleButton
+                            IsChecked="{x:Bind ViewModel.HideRulesOn, Mode=TwoWay}"
+                            Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasHideRules), Mode=OneWay}"
+                            FontSize="12"
+                            ToolTipService.ToolTip="{x:Bind ViewModel.HideRulesList, Mode=OneWay}"
+                            AutomationProperties.Name="{x:Bind ViewModel.HideRulesLabel, Mode=OneWay}"
+                            AutomationProperties.HelpText="Switch off to show the events the hide rules leave out. Edit the rules in Settings.">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xED1A;" FontSize="12" />
+                                <TextBlock Text="{x:Bind ViewModel.HideRulesLabel, Mode=OneWay}" />
+                            </StackPanel>
+                        </ToggleButton>
 
-                    <!-- FR-S7: recall a named query and level choice; the menu is filled from the settings when it opens. -->
-                    <DropDownButton
-                        x:Name="SavedFiltersButton"
-                        FontSize="12"
-                        ToolTipService.ToolTip="Recall a saved filter, or save the current query and levels under a name"
-                        AutomationProperties.Name="Saved filters">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon Glyph="&#xE734;" FontSize="12" />
-                            <TextBlock Text="Saved" />
-                        </StackPanel>
-                        <DropDownButton.Flyout>
-                            <MenuFlyout x:Name="SavedFiltersMenu" Placement="BottomEdgeAlignedLeft" Opening="OnSavedFiltersMenuOpening" />
-                        </DropDownButton.Flyout>
-                    </DropDownButton>
+                        <Button
+                            Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasActivePin), Mode=OneWay}"
+                            FontSize="12"
+                            ToolTipService.ToolTip="Showing only events like this one. Click to remove."
+                            AutomationProperties.Name="Remove the show-only filter"
+                            Click="OnClearPinClick">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock Text="{x:Bind ViewModel.ActivePinLabel, Mode=OneWay}" TextTrimming="CharacterEllipsis" MaxWidth="320" />
+                                <FontIcon Glyph="&#xE711;" FontSize="10" />
+                            </StackPanel>
+                        </Button>
 
-                    <!-- FR-S6: the hide rules from the settings apply to every log; one click shows the hidden events for a moment. -->
-                    <ToggleButton
-                        IsChecked="{x:Bind ViewModel.HideRulesOn, Mode=TwoWay}"
-                        Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasHideRules), Mode=OneWay}"
-                        FontSize="12"
-                        ToolTipService.ToolTip="{x:Bind ViewModel.HideRulesList, Mode=OneWay}"
-                        AutomationProperties.Name="{x:Bind ViewModel.HideRulesLabel, Mode=OneWay}"
-                        AutomationProperties.HelpText="Switch off to show the events the hide rules leave out. Edit the rules in Settings.">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon Glyph="&#xED1A;" FontSize="12" />
-                            <TextBlock Text="{x:Bind ViewModel.HideRulesLabel, Mode=OneWay}" />
-                        </StackPanel>
-                    </ToggleButton>
+                        <Button
+                            Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasHiddenGroups), Mode=OneWay}"
+                            FontSize="12"
+                            ToolTipService.ToolTip="{x:Bind ViewModel.HiddenGroupsList, Mode=OneWay}"
+                            AutomationProperties.Name="Show the hidden kinds of event again"
+                            Click="OnClearHiddenGroupsClick">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock Text="{x:Bind ViewModel.HiddenGroupsLabel, Mode=OneWay}" TextTrimming="CharacterEllipsis" MaxWidth="320" />
+                                <FontIcon Glyph="&#xE711;" FontSize="10" />
+                            </StackPanel>
+                        </Button>
 
-                    <Button
-                        Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasActivePin), Mode=OneWay}"
-                        FontSize="12"
-                        ToolTipService.ToolTip="Showing only events like this one. Click to remove."
-                        AutomationProperties.Name="Remove the show-only filter"
-                        Click="OnClearPinClick">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock Text="{x:Bind ViewModel.ActivePinLabel, Mode=OneWay}" TextTrimming="CharacterEllipsis" MaxWidth="320" />
-                            <FontIcon Glyph="&#xE711;" FontSize="10" />
-                        </StackPanel>
-                    </Button>
+                        <HyperlinkButton
+                            Content="Clear filters"
+                            FontSize="12"
+                            Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasActiveFilters), Mode=OneWay}"
+                            Click="OnClearFiltersClick" />
 
-                    <Button
-                        Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasHiddenGroups), Mode=OneWay}"
-                        FontSize="12"
-                        ToolTipService.ToolTip="{x:Bind ViewModel.HiddenGroupsList, Mode=OneWay}"
-                        AutomationProperties.Name="Show the hidden kinds of event again"
-                        Click="OnClearHiddenGroupsClick">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock Text="{x:Bind ViewModel.HiddenGroupsLabel, Mode=OneWay}" TextTrimming="CharacterEllipsis" MaxWidth="320" />
-                            <FontIcon Glyph="&#xE711;" FontSize="10" />
-                        </StackPanel>
-                    </Button>
+                        <ProgressRing Width="16" Height="16" IsActive="{x:Bind ViewModel.IsFiltering, Mode=OneWay}" VerticalAlignment="Center"
+                                      AutomationProperties.Name="Filtering" />
+                    </StackPanel>
+                </ScrollViewer>
 
-                    <HyperlinkButton
-                        Content="Clear filters"
-                        FontSize="12"
-                        Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasActiveFilters), Mode=OneWay}"
-                        Click="OnClearFiltersClick" />
-
-                    <ProgressRing Width="16" Height="16" IsActive="{x:Bind ViewModel.IsFiltering, Mode=OneWay}" VerticalAlignment="Center"
-                                  AutomationProperties.Name="Filtering" />
-
-                    <!-- ===== Live log (FR-T1, FR-T5, FR-T7) ===== -->
+                <!-- ===== Live log (FR-T1, FR-T5, FR-T7): Tail, and Pause or Refresh in one slot, so neither moves when the other appears ===== -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
                     <AppBarSeparator Padding="0" />
                     <ToggleButton
                         IsChecked="{x:Bind ViewModel.IsFollowing, Mode=TwoWay}"
@@ -233,31 +242,35 @@
                             <TextBlock Text="Tail" />
                         </StackPanel>
                     </ToggleButton>
-                    <ToggleButton
-                        IsChecked="{x:Bind ViewModel.IsPaused, Mode=TwoWay}"
-                        Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.IsFollowing), Mode=OneWay}"
-                        FontSize="12"
-                        ToolTipService.ToolTip="Hold back new events so the list stays still; they are kept and shown on resume"
-                        AutomationProperties.Name="Pause tail">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon Glyph="&#xE769;" FontSize="12" />
-                            <TextBlock Text="Pause" />
-                        </StackPanel>
-                    </ToggleButton>
-                    <Button
-                        IsEnabled="{x:Bind ViewModel.CanRefresh, Mode=OneWay}"
-                        Visibility="{x:Bind local:LogView.ToVisibilityUnless(ViewModel.IsFollowing), Mode=OneWay}"
-                        FontSize="12"
-                        ToolTipService.ToolTip="Read what was written since (F5)"
-                        AutomationProperties.Name="Refresh"
-                        Click="OnRefreshClick">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon Glyph="&#xE72C;" FontSize="12" />
-                            <TextBlock Text="Refresh" />
-                        </StackPanel>
-                    </Button>
+                    <Grid Width="96">
+                        <ToggleButton
+                            IsChecked="{x:Bind ViewModel.IsPaused, Mode=TwoWay}"
+                            Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.IsFollowing), Mode=OneWay}"
+                            HorizontalAlignment="Stretch"
+                            FontSize="12"
+                            ToolTipService.ToolTip="Hold back new events so the list stays still; they are kept and shown on resume"
+                            AutomationProperties.Name="Pause tail">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE769;" FontSize="12" />
+                                <TextBlock Text="Pause" />
+                            </StackPanel>
+                        </ToggleButton>
+                        <Button
+                            IsEnabled="{x:Bind ViewModel.CanRefresh, Mode=OneWay}"
+                            Visibility="{x:Bind local:LogView.ToVisibilityUnless(ViewModel.IsFollowing), Mode=OneWay}"
+                            HorizontalAlignment="Stretch"
+                            FontSize="12"
+                            ToolTipService.ToolTip="Read what was written since (F5)"
+                            AutomationProperties.Name="Refresh"
+                            Click="OnRefreshClick">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE72C;" FontSize="12" />
+                                <TextBlock Text="Refresh" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
                 </StackPanel>
-            </ScrollViewer>
+            </Grid>
         </StackPanel>
 
         <!-- ===== Find bar, Ctrl+F (FR-S3) ===== -->
@@ -526,14 +539,17 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <SelectorBar x:Name="DetailTabs" SelectionChanged="OnDetailTabChanged" AutomationProperties.Name="Detail view">
-                    <SelectorBarItem x:Name="MessageTab" Text="Message" IsSelected="True" />
-                    <SelectorBarItem x:Name="ExceptionTab" Text="Exception" />
-                    <SelectorBarItem x:Name="PropertiesTab" Text="Properties"
-                                     Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasStructuredFields), Mode=OneWay}" />
-                    <SelectorBarItem x:Name="RawTab" Text="Raw" />
-                    <SelectorBarItem x:Name="StatisticsTab" Text="Statistics" />
-                </SelectorBar>
+                <!-- In a narrow pane the tabs pan sideways (finger, wheel or keyboard focus) instead of being cut off. -->
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Auto" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
+                    <SelectorBar x:Name="DetailTabs" SelectionChanged="OnDetailTabChanged" AutomationProperties.Name="Detail view">
+                        <SelectorBarItem x:Name="MessageTab" Text="Message" IsSelected="True" />
+                        <SelectorBarItem x:Name="ExceptionTab" Text="Exception" />
+                        <SelectorBarItem x:Name="PropertiesTab" Text="Properties"
+                                         Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasStructuredFields), Mode=OneWay}" />
+                        <SelectorBarItem x:Name="RawTab" Text="Raw" />
+                        <SelectorBarItem x:Name="StatisticsTab" Text="Statistics" />
+                    </SelectorBar>
+                </ScrollViewer>
                 <Button
                     x:Name="CopyExceptionButton"
                     Grid.Column="1"
