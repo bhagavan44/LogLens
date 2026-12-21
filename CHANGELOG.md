@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/bhagavan44/LogLens/compare/v1.2.4...v1.3.0) (2026-12-21)
+
+
+### Features
+
+* severity row tints, level stripe and live tail colour ([#43](https://github.com/bhagavan44/LogLens/issues/43)) ([c04a8db](https://github.com/bhagavan44/LogLens/commit/c04a8dbe9589324b7db1c461615ec8a15fc7893c))
+
 ## [1.2.4](https://github.com/bhagavan44/LogLens/compare/v1.2.3...v1.2.4) (2026-12-10)
 
 
