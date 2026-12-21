@@ -133,6 +133,9 @@ public sealed partial class LogRow : UserControl
         ContextText.Text = context ?? string.Empty;
 
         _selected = selected;
+        WarningTint.Visibility = !selected && e.Level == LogLevel.Warning ? Visibility.Visible : Visibility.Collapsed;
+        ErrorTint.Visibility = !selected && e.Level == LogLevel.Error ? Visibility.Visible : Visibility.Collapsed;
+        FatalTint.Visibility = !selected && e.Level == LogLevel.Fatal ? Visibility.Visible : Visibility.Collapsed;
         SelectedBg.Visibility = selected ? Visibility.Visible : Visibility.Collapsed;
         HoverBg.Visibility = Visibility.Collapsed;
         FocusRect.Visibility = active ? Visibility.Visible : Visibility.Collapsed;

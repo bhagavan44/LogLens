@@ -61,11 +61,14 @@ public sealed partial class LogViewModel : ObservableObject
 
     /// <summary>The active row of the grid; the detail pane follows it.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSelection), nameof(DetailHeader), nameof(MessageText), nameof(HasException), nameof(ExceptionText), nameof(RawText), nameof(MetadataText))]
+    [NotifyPropertyChangedFor(nameof(HasSelection), nameof(SelectedLevel), nameof(DetailHeader), nameof(MessageText), nameof(HasException), nameof(ExceptionText), nameof(RawText), nameof(MetadataText))]
     [NotifyPropertyChangedFor(nameof(HasMessageTemplate), nameof(MessageTemplateText), nameof(HasProperties), nameof(SelectedProperties), nameof(NoPropertiesText))]
     public partial LogEvent? SelectedEvent { get; set; }
 
     public bool HasSelection => SelectedEvent is not null;
+
+    /// <summary>The level of the active row, for the level mark in the detail header; <see cref="LogLevel.Unknown"/> with no selection.</summary>
+    public LogLevel SelectedLevel => SelectedEvent?.Level ?? LogLevel.Unknown;
 
     // ----- detail pane (FR-D1 … FR-D4) -----
 

@@ -62,6 +62,18 @@ public sealed partial class LogView : UserControl
     /// <summary>The query bar, where the first-run hint points (UX-7).</summary>
     public FrameworkElement FilterTarget => QueryBox;
 
+    /// <summary>
+    /// The colour of the live state in the status bar. The brushes are in the control's resources so they follow its theme; the state is
+    /// always written out too (UX-5). In high contrast (UX-6) the user's text colour is used for every state.
+    /// </summary>
+    private Microsoft.UI.Xaml.Media.Brush TailBrush(TailTone tone) => (Microsoft.UI.Xaml.Media.Brush)Resources[tone switch
+    {
+        _ when LogFormat.IsHighContrast => "TailQuietBrush",
+        TailTone.Live => "TailLiveBrush",
+        TailTone.Attention => "TailAttentionBrush",
+        _ => "TailQuietBrush",
+    }];
+
     public static Visibility ToVisibility(bool visible) => visible ? Visibility.Visible : Visibility.Collapsed;
 
     public static Visibility ToVisibilityUnless(bool hidden) => hidden ? Visibility.Collapsed : Visibility.Visible;
