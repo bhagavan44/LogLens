@@ -325,3 +325,21 @@ to get started, and [SPEC.md](SPEC.md) for the scope and roadmap.
 ## License
 
 [GNU General Public License v3.0](LICENSE)
+
+## Code signing policy
+
+LogLens releases through v1.3.0 are unsigned. We plan to use SignPath Foundation for future
+Windows releases, subject to approval. The following credit applies only to releases signed
+under that program:
+
+> Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
+[Bhagavan Reddy](https://github.com/bhagavan44) is the committer, reviewer and signing approver.
+He reviews external contributions and must manually approve each signing request. Only LogLens
+executables built by GitHub Actions from this repository's release tags are eligible for signing.
+
+To verify a signed download, open **Properties → Digital Signatures** on the executable, select
+**SignPath Foundation** and check that **Details** reports a valid signature.
+
+[Privacy policy](#privacy) — LogLens sends no telemetry. It accesses remote logs only when you
+choose a Windows share or an SSH/SFTP host.
