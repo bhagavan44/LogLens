@@ -1,0 +1,129 @@
+name: Log Lens Store update
+
+# Updates only. The first submission must already be live before enabling submit.
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing release tag (vMAJOR.MINOR.PATCH) containing the Store build scripts
+        required: true
+        type: string
+      submit:
+        description: I confirm Log Lens is live and want to submit this update to Microsoft
+        type: boolean
+        default: false
+      live_version:
+        description: Current live Store version (four parts, required only for submission)
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    outputs:
+      sha256: ${{ steps.verify.outputs.sha256 }}
+      artifact: ${{ steps.verify.outputs.artifact }}
+    steps:
+      - name: Require a stable release tag
+        shell: pwsh
+        env:
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          if ($env:TAG -cnotmatch '\Av[0-9]+\.[0-9]+\.[0-9]+\z') { throw 'Expected vMAJOR.MINOR.PATCH' }
+
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ inputs.release_tag }}
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Build unsigned Release bundle for x64 and ARM64
+        shell: pwsh
+        run: ./build/store.ps1
+
+      - name: Verify package identity, reserved names and release version
+        id: verify
+        shell: pwsh
+        env:
+          TAG: ${{ inputs.release_tag }}
+          SUBMIT: ${{ inputs.submit }}
+          LIVE_VERSION: ${{ inputs.live_version }}
+        run: |
+          $bundle = "artifacts/LogLens-$($env:TAG.Substring(1)).msixbundle"
+          ./build/verify-store.ps1 -Bundle $bundle -ReleaseTag $env:TAG `
+            -Submit:($env:SUBMIT -eq 'true') -LiveVersion $env:LIVE_VERSION
+          $hash = (Get-FileHash -LiteralPath $bundle -Algorithm SHA256).Hash
+          "sha256=$hash" >> $env:GITHUB_OUTPUT
+          "bundle=$bundle" >> $env:GITHUB_OUTPUT
+          "artifact=Log-Lens-$env:GITHUB_RUN_ATTEMPT" >> $env:GITHUB_OUTPUT
+          "Verified $bundle at $(git rev-parse HEAD) (SHA256 $hash)" >> $env:GITHUB_STEP_SUMMARY
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.verify.outputs.artifact }}
+          path: ${{ steps.verify.outputs.bundle }}
+          if-no-files-found: error
+          compression-level: 0
+
+  submit:
+    needs: package
+    if: inputs.submit && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    environment: microsoft-store
+    concurrency:
+      group: log-lens-store-9NDMWKFRPLH9
+      cancel-in-progress: false
+    steps:
+      # Isolate Store credentials from the source checkout and build.
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.package.outputs.artifact }}
+          path: incoming
+
+      - name: Check the transferred bundle
+        shell: pwsh
+        env:
+          EXPECTED: ${{ needs.package.outputs.sha256 }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          $bundle = "incoming/LogLens-$($env:TAG.Substring(1)).msixbundle"
+          if ((Get-FileHash -LiteralPath $bundle -Algorithm SHA256).Hash -ne $env:EXPECTED) {
+            throw 'Bundle checksum mismatch'
+          }
+
+      - uses: microsoft/microsoft-store-apppublisher@v1.4
+
+      - name: Authenticate to the Store
+        shell: pwsh
+        env:
+          TENANT: ${{ secrets.AZURE_AD_TENANT_ID }}
+          SELLER: ${{ secrets.SELLER_ID }}
+          CLIENT: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+        run: |
+          foreach ($key in 'TENANT','SELLER','CLIENT','CLIENT_SECRET') {
+            if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($key))) {
+              throw "Missing Store credential for $key"
+            }
+          }
+          msstore reconfigure --tenantId $env:TENANT --sellerId $env:SELLER `
+            --clientId $env:CLIENT --clientSecret $env:CLIENT_SECRET
+          if ($LASTEXITCODE) { throw 'Store authentication configuration failed' }
+
+      - name: Submit the verified MSIX bundle for Log Lens
+        shell: pwsh
+        env:
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          $bundle = "incoming/LogLens-$($env:TAG.Substring(1)).msixbundle"
+          msstore publish $bundle -id 9NDMWKFRPLH9
+          if ($LASTEXITCODE) { throw 'Store submission failed' }
