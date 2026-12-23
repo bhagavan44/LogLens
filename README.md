@@ -197,11 +197,11 @@ Files are read as UTF-8, or UTF-16 when they start with a byte-order mark.
 
 ### Analyse and export
 
-**Timeline** (*View ▸ Timeline*) draws the events over time above the list, stacked by level, so a burst
-of events stands out. Under the bars, a mark shows the worst level of each slice that has a warning or
-worse, so that a single error stays visible; the worse the level, the longer the mark. Drag across the
-timeline, or click a bar, to show only that time range; the range is outlined
-and the bars outside it are dimmed. With the keyboard, focus it and use the arrow keys (Shift to extend)
+The **timeline** above the list draws the events over time, stacked by level, so a burst of events
+stands out (*View ▸ Timeline* hides or shows it). Under the bars, a mark shows the worst level of each
+slice that has a warning or worse, so that a single error stays visible; the worse the level, the
+longer the mark. Drag across the timeline, or click a bar, to show only that time range; the range is
+outlined and the bars outside it are dimmed. With the keyboard, focus it and use the arrow keys (Shift to extend)
 and Enter; Esc clears the range. The bars follow the other filters, so you can still pick another range
 after choosing one.
 

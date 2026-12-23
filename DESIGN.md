@@ -199,6 +199,7 @@ Small, quiet corners. Badges are 3 px rounded rectangles (18 px tall). Level str
 - Level chips are neutral, not accent-filled: an accent fill hides the stripe. On is the normal control fill with stripe and count. Off has no fill and secondary text, a struck-through label and no stripe. Only the brushes are replaced, so hover, pressed, focus, disabled and toggle states stay Fluent's; high contrast keeps the platform colours.
 
 ### Timeline
+- Above the grid, shown by default.
 - Bars show how many events each slice of time has, stacked by level. A lane under them marks the worst level of each slice that has a warning or worse: Warning 5 px, Error 10 px, Fatal 14 px long, so a single error is visible and length says what colour says. In high contrast the marks take the text colour.
 
 ### Status Bar

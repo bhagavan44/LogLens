@@ -134,7 +134,7 @@ public sealed record AppSettings
     public bool WrapMessages { get; init; }
 
     /// <summary>Show the timeline above the grid (View ▸ Timeline, FR-N2).</summary>
-    public bool ShowTimeline { get; init; }
+    public bool ShowTimeline { get; init; } = true;
 
     /// <summary>Shown columns and their widths in the log grid (FR-G1). Belongs to this PC: not exported.</summary>
     public ColumnLayout Columns { get; init; } = new();

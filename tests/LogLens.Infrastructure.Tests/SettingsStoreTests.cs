@@ -42,7 +42,7 @@ public sealed class JsonSettingsStoreTests : IDisposable
         {
             NewestFirst = true,
             WrapMessages = true,
-            ShowTimeline = true,
+            ShowTimeline = false,
             Columns = new ColumnLayout { ShowLevel = false, TimeWidth = 120, SourceWidth = 220, ShowContext = false, ContextWidth = 250 },
             CustomTemplates =
             [
@@ -54,7 +54,7 @@ public sealed class JsonSettingsStoreTests : IDisposable
         var loaded = new JsonSettingsStore(Paths).Load();
         Assert.True(loaded.NewestFirst);
         Assert.True(loaded.WrapMessages);
-        Assert.True(loaded.ShowTimeline);
+        Assert.False(loaded.ShowTimeline);
         Assert.False(loaded.Columns.ShowLevel);
         Assert.Equal(120, loaded.Columns.TimeWidth);
         Assert.Equal(220, loaded.Columns.SourceWidth);
@@ -67,6 +67,17 @@ public sealed class JsonSettingsStoreTests : IDisposable
             ],
             loaded.CustomTemplates);
         Assert.False(File.Exists(Paths.SettingsFile + ".tmp"));
+    }
+
+    [Theory]
+    [InlineData("""{ "showTimeline": false }""", false)] // a choice already on disk is kept
+    [InlineData("""{ "newestFirst": true }""", true)]    // no value: the default
+    public void The_timeline_is_on_unless_the_file_says_otherwise(string json, bool shown)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Paths.SettingsFile)!);
+        File.WriteAllText(Paths.SettingsFile, json);
+
+        Assert.Equal(shown, new JsonSettingsStore(Paths).Load().ShowTimeline);
     }
 
     [Fact]

@@ -307,13 +307,13 @@ public class SettingsServiceTests
     }
 
     [Fact]
-    public void The_defaults_show_oldest_first_single_line_rows_and_every_column()
+    public void The_defaults_show_oldest_first_single_line_rows_every_column_and_the_timeline()
     {
         var current = new SettingsService(new CountingStore()).Current;
 
         Assert.False(current.NewestFirst);
         Assert.False(current.WrapMessages);
-        Assert.False(current.ShowTimeline);
+        Assert.True(current.ShowTimeline);
         Assert.Equal(new ColumnLayout(), current.Columns);
     }
 
@@ -377,9 +377,9 @@ public class SettingsServiceTests
         var changed = 0;
         service.Changed += (_, _) => changed++;
 
-        service.Update(s => s with { ShowTimeline = true });
+        service.Update(s => s with { ShowTimeline = false });
 
-        Assert.True(service.Current.ShowTimeline);
+        Assert.False(service.Current.ShowTimeline);
         Assert.Equal(1, changed);
     }
 

@@ -252,7 +252,7 @@ public class SettingsModelTests
             [nameof(AppSettings.TailByDefault)] = new() { TailByDefault = true },
             [nameof(AppSettings.NewestFirst)] = new() { NewestFirst = true },
             [nameof(AppSettings.WrapMessages)] = new() { WrapMessages = true },
-            [nameof(AppSettings.ShowTimeline)] = new() { ShowTimeline = true },
+            [nameof(AppSettings.ShowTimeline)] = new() { ShowTimeline = false },
             [nameof(AppSettings.Columns)] = new() { Columns = new ColumnLayout { ShowLevel = false } },
             [nameof(AppSettings.HintsSeen)] = new() { HintsSeen = true },
             [nameof(AppSettings.HideRules)] = new() { HideRules = [new HideRule { Query = "@m = 'x'" }] },
