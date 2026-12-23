@@ -150,7 +150,9 @@ statistics and export work on the common `LogEvent` model and never special-case
 
 ### 3.4 Filtering and search
 
-- **FR-S1** **Level filter**: per-level toggles with live counts, and a *minimum level* pick.
+- **FR-S1** **Level filter**: per-level toggles with live counts, and a *minimum level* pick. The
+  toggles are neutral so their severity stripes stand out; an off toggle is faded, struck through and
+  has no stripe.
 - **FR-S2** **Time filter**: last N minutes, ± N seconds around the selected event, custom range.
 - **FR-S3** **Find**: case, whole word, regex, include exception text; matches highlighted; F3 /
   Shift+F3; *only matches* with ± context events.

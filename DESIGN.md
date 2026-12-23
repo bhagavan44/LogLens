@@ -196,6 +196,7 @@ Small, quiet corners. Badges are 3 px rounded rectangles (18 px tall). Level str
 
 ### Filter Chips and Toolbar
 - Standard Fluent toggle buttons and drop-downs, 8 px horizontal padding, 6 px spacing; each level chip leads with its stripe and ends with its count.
+- Level chips are neutral, not accent-filled: an accent fill hides the stripe. On is the normal control fill with stripe and count. Off has no fill and secondary text, a struck-through label and no stripe. Only the brushes are replaced, so hover, pressed, focus, disabled and toggle states stay Fluent's; high contrast keeps the platform colours.
 
 ### Timeline
 - Bars show how many events each slice of time has, stacked by level. A lane under them marks the worst level of each slice that has a warning or worse: Warning 5 px, Error 10 px, Fatal 14 px long, so a single error is visible and length says what colour says. In high contrast the marks take the text colour.
@@ -222,7 +223,7 @@ Small, quiet corners. Badges are 3 px rounded rectangles (18 px tall). Level str
 ### Don't:
 - **Don't** use colour for decoration, grouping or branding; colour is for severity, live state and selection.
 - **Don't** tint more levels than Warning, Error and Fatal, or tint a selected row.
-- **Don't** restyle Fluent controls, tabs or dialogs beyond the existing Mica tab outline.
+- **Don't** restyle Fluent controls, tabs or dialogs beyond the existing Mica tab outline and the neutral level chips.
 - **Don't** use cards, per-row heights or `ListView` for the event list.
 - **Don't** add custom drop shadows, glows or gradients.
 - **Don't** rely on a coloured mark alone to say something; pair it with text.

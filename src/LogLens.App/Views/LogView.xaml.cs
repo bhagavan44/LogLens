@@ -78,6 +78,13 @@ public sealed partial class LogView : UserControl
 
     public static Visibility ToVisibilityUnless(bool hidden) => hidden ? Visibility.Collapsed : Visibility.Visible;
 
+    /// <summary>The stripe of a level button shows only while the level is on.</summary>
+    public static double ToOpacity(bool shown) => shown ? 1 : 0;
+
+    /// <summary>The label of a level button that is off is struck through.</summary>
+    public static Windows.UI.Text.TextDecorations ToStrikethrough(bool on)
+        => on ? Windows.UI.Text.TextDecorations.None : Windows.UI.Text.TextDecorations.Strikethrough;
+
     /// <summary>"12,345", for the count of a statistics row.</summary>
     public static string FormatCount(int count) => count.ToString("N0", CultureInfo.InvariantCulture);
 

@@ -101,7 +101,8 @@ The **filter bar** above the list narrows it down; all filters combine, the stat
 events are left (*120 of 5,000 events*), and *Clear filters* removes them all at once.
 
 - **Levels**: one button per level with its count; click to show or hide that level, or pick a
-  minimum such as *Warning and above*. Unparsed lines get a button of their own.
+  minimum such as *Warning and above*. A button that is on shows its level's colour; one that is off
+  is faded and struck through. Unparsed lines get a button of their own.
 - **Time**: the last 5 minutes … 24 hours of the log (counted back from its last event), ± 30 s …
   1 hour around the selected event, or a custom *From* / *To* range. A time without a date, such as
   `08:15`, uses the date of the first event.
