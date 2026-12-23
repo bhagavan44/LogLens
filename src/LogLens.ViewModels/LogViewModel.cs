@@ -23,6 +23,7 @@ public sealed partial class LogViewModel : ObservableObject
         _bookmarkService.Changed += OnBookmarkServiceChanged;
         InitFilters();
         ResolveBookmarks(0);
+        RefreshColumnDay(0);
     }
 
     public LogDocument Document { get; }

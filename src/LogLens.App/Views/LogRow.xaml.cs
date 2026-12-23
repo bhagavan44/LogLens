@@ -101,13 +101,14 @@ public sealed partial class LogRow : UserControl
         bool bookmarked,
         LogEvent? timeReference,
         TimeColumnMode timeMode,
-        TimeDisplay timeDisplay)
+        TimeDisplay timeDisplay,
+        TimeDisplay cellTimeDisplay)
     {
-        var time = timeDisplay.Time(e); // screen readers always get the timestamp
+        var time = timeDisplay.Time(e); // screen readers always get the whole timestamp
         var message = LogText.FirstLine(e.Message);
 
         // FR-G5: the cell shows the timestamp in the chosen zone and format, or the time since the row before it in time or the selected event.
-        TimeText.Text = timeDisplay.TimeCell(e, timeReference, timeMode);
+        TimeText.Text = cellTimeDisplay.TimeCell(e, timeReference, timeMode);
         LevelText.Text = LogText.LevelAbbreviation(e.Level);
         if (LogFormat.IsHighContrast)
         {

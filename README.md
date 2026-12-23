@@ -224,6 +224,9 @@ Other *View* options:
   same height.
 - **Time column** shows each event's time since the previous event, or since the selected one
   (*+120 ms*, *+3.204 s*), instead of its timestamp. This setting is not remembered.
+- **Dates:** when every event of a log is on one day, the rows show the time only and the column header
+  gives the date. A log that spans days, and a timestamp format you set yourself, show in full on every
+  row. Copy and export always carry the whole timestamp.
 - **Columns:** right-click the list header to hide or show the Time, Level, Context and Source columns, and
   drag a header edge (or focus it and use the arrow keys; Home resets) to resize. The layout, the row order,
   wrapping and the timeline are remembered.

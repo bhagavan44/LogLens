@@ -161,7 +161,7 @@ Stripes and timeline shapes are thin graphics and need 3:1 against their surface
 - **Code** (400, 12 px mono): exception stack traces and raw event text.
 
 ### Named Rules
-**The Key, Not Content Rule.** The time column is the key to a row, not its content: it is set in secondary text so the message leads.
+**The Key, Not Content Rule.** The time column is the key to a row, not its content: it is set in secondary text so the message leads. What never changes down the column (the date of a one-day log) goes in the header.
 
 **The Tabular Rule.** Anything that aligns in a column (timestamps, counts) uses tabular numerals.
 
@@ -169,7 +169,7 @@ Stripes and timeline shapes are thin graphics and need 3:1 against their surface
 
 A single full-window grid under a tab strip in the title bar: query bar, filter row (level chips, filters, Tail, Refresh), the log grid with its sortable header, the detail pane on the right, and a status bar below. Spacing is a 2 / 4 / 6 / 8 / 12 px rhythm: 8 px page and row padding, 6 px between toolbar items, 4 px inside tight groups.
 
-Every row has the same height: 24 px at 12 px text in Comfortable density, 18 px in Compact, growing by whole text lines when messages wrap (two lines). Column widths are fixed defaults the user can drag: Time 160 px, Level 40 px, Context 200 px, Source 160 px. The header and the rows share one metrics source so they cannot drift.
+Every row has the same height: 24 px at 12 px text in Comfortable density, 18 px in Compact, growing by whole text lines when messages wrap (two lines). Column widths are fixed defaults the user can drag: Time 160 px (104 px when the log is on one day and the header carries the date), Level 40 px, Context 200 px, Source 160 px. The header and the rows share one metrics source so they cannot drift.
 
 The layout is for a desktop window and follows per-monitor DPI; it does not reflow to a phone-sized width.
 

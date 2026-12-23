@@ -25,6 +25,9 @@ public sealed record TimeDisplay
     /// <summary>Format of the Time column unless the user picks another; includes the date so multi-day logs stay unambiguous.</summary>
     public const string DefaultFormat = "yyyy-MM-dd HH:mm:ss.fff";
 
+    /// <summary>Format of the Time column when the header already gives the date: <see cref="DefaultFormat"/> without it.</summary>
+    public const string TimeOfDayFormat = "HH:mm:ss.fff";
+
     /// <summary>Format of the full timestamp in the detail pane.</summary>
     public const string FullFormat = "yyyy-MM-dd HH:mm:ss.fff zzz";
 
@@ -52,6 +55,15 @@ public sealed record TimeDisplay
         TimestampZone.Utc => timestamp.ToUniversalTime(),
         _ => timestamp,
     };
+
+    /// <summary>
+    /// How the Time column's cells are written when every event is on <paramref name="day"/> (null when they are not): without the date, which
+    /// the column header then gives. A format the user picked is left as it is. Copy, export and screen readers keep using this display.
+    /// </summary>
+    public TimeDisplay ForColumn(DateOnly? day) => day is not null && Format == DefaultFormat ? new TimeDisplay(Zone, TimeOfDayFormat) : this;
+
+    /// <summary>"13 Nov 2026": the date in the Time column's header.</summary>
+    public static string DayHeader(DateOnly day) => day.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
 
     /// <summary>The wall-clock reading the grid shows for <paramref name="timestamp"/>.</summary>
     public DateTime ToWall(DateTimeOffset timestamp) => Convert(timestamp).DateTime;

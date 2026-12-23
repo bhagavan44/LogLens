@@ -91,6 +91,20 @@ public sealed partial class LogGrid : UserControl
         }
     } = TimeDisplay.Default;
 
+    /// <summary>How the Time cells are written: <see cref="TimeDisplay"/>, or without the date when the column header gives it.</summary>
+    public TimeDisplay CellTimeDisplay
+    {
+        get;
+        set
+        {
+            if (field != value)
+            {
+                field = value;
+                Render();
+            }
+        }
+    } = TimeDisplay.Default;
+
     /// <summary>The rows run from the newest event down (FR-G3): new events arrive at the top. Set before the source is replaced.</summary>
     public bool NewestFirst { get; set; }
 
@@ -361,6 +375,7 @@ public sealed partial class LogGrid : UserControl
         var focused = FocusState != FocusState.Unfocused;
         var mode = TimeMode;
         var display = TimeDisplay;
+        var cellDisplay = CellTimeDisplay;
         var selectedReference = mode == TimeColumnMode.SinceSelected ? ActiveEvent : null;
 
         // "Since previous" measures from the event before in time: the row above, or the row below when the newest event is first.
@@ -380,7 +395,7 @@ public sealed partial class LogGrid : UserControl
                 var reference = mode == TimeColumnMode.SincePrevious
                     ? (previous >= 0 && previous < count ? _source[previous] : null)
                     : selectedReference;
-                row.Bind(e, _selection.IsSelected(index), focused && index == _selection.Active, Highlighter, IsBookmarked?.Invoke(e) == true, reference, mode, display);
+                row.Bind(e, _selection.IsSelected(index), focused && index == _selection.Active, Highlighter, IsBookmarked?.Invoke(e) == true, reference, mode, display, cellDisplay);
             }
             else
             {

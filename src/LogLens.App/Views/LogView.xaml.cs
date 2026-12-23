@@ -104,7 +104,7 @@ public sealed partial class LogView : UserControl
 
         // The order, the layout and the rows may have changed while this tab was in the background.
         SyncOrder();
-        ApplyLayout();
+        SyncTimeColumn();
 
         // Rows that arrived before the view was loaded, or while its tab was in the background (where a tail kept following the end).
         var followLatest = ViewModel.FollowLatest;
@@ -144,6 +144,10 @@ public sealed partial class LogView : UserControl
         {
             UpdateTimeHeader();
         }
+        else if (e.PropertyName == nameof(LogViewModel.ColumnTimeDisplay))
+        {
+            SyncTimeColumn(); // the log now spans one day, or more than one
+        }
     }
 
     // ------------------------------------------------------------------ view options (settings, FR-G1, FR-G3, FR-G6)
@@ -172,7 +176,7 @@ public sealed partial class LogView : UserControl
         }
 
         SyncOrder();
-        ApplyLayout();
+        SyncTimeColumn();
     }
 
     /// <summary>What the Time column shows (View ▸ Time column, FR-G5).</summary>
@@ -183,7 +187,7 @@ public sealed partial class LogView : UserControl
         {
             field = value;
             EventGrid.TimeMode = value;
-            UpdateTimeHeader();
+            SyncTimeColumn();
         }
     }
 
@@ -198,13 +202,37 @@ public sealed partial class LogView : UserControl
         UpdateTimeHeader();
     }
 
-    /// <summary>The Time column's header says what the cells hold, with a down arrow while the newest event is listed first.</summary>
-    private void UpdateTimeHeader() => TimeHeaderText.Text = TimeMode switch
+    /// <summary>
+    /// The day the header gives. Only in the timestamp mode: the relative modes need the header for their own name, so their anchor rows keep
+    /// the full timestamp.
+    /// </summary>
+    private DateOnly? HeaderDay => TimeMode == TimeColumnMode.Timestamp ? ViewModel.ColumnDay : null;
+
+    /// <summary>Brings the Time column's cells, header and width in line with the mode and the day the log covers.</summary>
+    private void SyncTimeColumn()
     {
-        TimeColumnMode.SincePrevious => "Since previous",
-        TimeColumnMode.SinceSelected => "Since selected",
-        _ => "Time",
-    } + (ViewModel.NewestFirst ? " ↓" : string.Empty);
+        EventGrid.CellTimeDisplay = ViewModel.TimeDisplay.ForColumn(HeaderDay);
+        UpdateTimeHeader();
+        ApplyLayout();
+    }
+
+    /// <summary>
+    /// The Time column's header says what the cells hold (the date, when they show only the time), with a down arrow while the newest event is
+    /// listed first.
+    /// </summary>
+    private void UpdateTimeHeader()
+    {
+        var day = HeaderDay;
+        var title = TimeMode switch
+        {
+            TimeColumnMode.SincePrevious => "Since previous",
+            TimeColumnMode.SinceSelected => "Since selected",
+            _ => day is { } d ? TimeDisplay.DayHeader(d) : "Time",
+        };
+        TimeHeaderText.Text = title + (ViewModel.NewestFirst ? " ↓" : string.Empty);
+        AutomationProperties.SetName(TimeHeaderText, day is null ? TimeHeaderText.Text : $"Time, {TimeHeaderText.Text}");
+        ToolTipService.SetToolTip(TimeHeaderText, day is null ? null : "Every event is on this day, so the rows show the time only.");
+    }
 
     /// <summary>Sizes the header and the rows to the column layout and the wrap option; a hidden column is 0 wide.</summary>
     private void ApplyLayout()
@@ -215,8 +243,9 @@ public sealed partial class LogView : UserControl
             ViewModel.IsMerged,
             _applied.FontSize,
             _applied.RowDensity,
-            _applied.TimestampFormat,
-            hasContext: ViewModel.HasSourceContext);
+            HeaderDay is null ? _applied.TimestampFormat : TimeDisplay.TimeOfDayFormat,
+            hasContext: ViewModel.HasSourceContext,
+            dateInHeader: HeaderDay is not null);
         HeaderTimeColumn.Width = new GridLength(_metrics.TimeColumnWidth);
         HeaderLevelColumn.Width = new GridLength(_metrics.LevelColumnWidth);
         HeaderSourceColumn.Width = new GridLength(_metrics.SourceColumnWidth);

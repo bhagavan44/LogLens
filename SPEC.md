@@ -135,7 +135,9 @@ statistics and export work on the common `LogEvent` model and never special-case
 - **FR-G3** Oldest first by default; *Newest first* as an option.
 - **FR-G4** Multi-select; Ctrl+C copies rows as tab-separated text, Ctrl+Shift+C as raw lines.
 - **FR-G5** Timestamps shown *as logged*, *local* or *UTC*, with a selectable format; relative
-  times (since the previous / selected event) as a toggle.
+  times (since the previous / selected event) as a toggle. In the default format, a log whose events
+  all fall on one day (in the zone shown) lists the time only, with the date in the column header.
+  Copy, export and screen reader names keep the full timestamp.
 - **FR-G6** *Wrap long messages* toggle. Every row keeps the same height.
 - **FR-G7** *Go to event #* and *Go to time*.
 

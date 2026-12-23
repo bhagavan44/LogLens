@@ -414,6 +414,7 @@ public sealed partial class LogViewModel : IDisposable
         if (change.Removed > 0 || change.Added > 0)
         {
             RefreshLevelCounts();
+            RefreshColumnDay(change.FirstChangedIndex);
             ResolveBookmarks(change.FirstChangedIndex);
         }
 
@@ -491,6 +492,7 @@ public sealed partial class LogViewModel : IDisposable
         _matches = [];
         View.SetFilter(_activePredicate is null ? null : []);
         RefreshLevelCounts();
+        RefreshColumnDay(0);
         ResolveBookmarks(0);
         UpdateSummary();
         ScheduleAnalysis(TimeSpan.Zero);
