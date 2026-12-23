@@ -186,8 +186,8 @@
                                     IsChecked="{x:Bind IsOn, Mode=TwoWay}"
                                     Padding="8,4"
                                     FontSize="12"
-                                    ToolTipService.ToolTip="{x:Bind Description}"
-                                    AutomationProperties.Name="{x:Bind Description}">
+                                    ToolTipService.ToolTip="{x:Bind Description, Mode=OneWay}"
+                                    AutomationProperties.Name="{x:Bind Description, Mode=OneWay}">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                         <!-- Off keeps the stripe's space, so the button doesn't change size. -->
                                         <Grid Width="4" Height="14" VerticalAlignment="Center" Opacity="{x:Bind local:LogView.ToOpacity(IsOn), Mode=OneWay}">
@@ -196,7 +196,7 @@
                                         </Grid>
                                         <TextBlock Text="{x:Bind Label}" FontWeight="Medium" VerticalAlignment="Center"
                                                    TextDecorations="{x:Bind local:LogView.ToStrikethrough(IsOn), Mode=OneWay}" />
-                                        <TextBlock Text="{x:Bind CountText}" VerticalAlignment="Center" />
+                                        <TextBlock Text="{x:Bind CountText, Mode=OneWay}" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </ToggleButton>
                             </DataTemplate>
