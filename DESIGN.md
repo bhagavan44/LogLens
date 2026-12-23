@@ -9,6 +9,11 @@ colors:
   level-warning: "#F2B100"
   level-error: "#C62828"
   level-fatal: "#7B1043"
+  mark-verbose-dark: "#9A9A9A"
+  mark-debug-dark: "#8FA8B5"
+  mark-information-dark: "#5AA2F0"
+  mark-error-dark: "#F0625F"
+  mark-fatal-dark: "#E79AC6"
   on-badge-light: "#FFFFFF"
   on-badge-dark: "#141414"
   tint-warning-light: "#F2B10030"
@@ -103,7 +108,7 @@ The reference scene is a developer or support engineer with a customer's log ope
 
 **Key Characteristics:**
 - Native Fluent chrome on Mica (solid themed background on Windows 10); no custom controls where Fluent has one.
-- One severity palette, reused by badges, filter stripes, statistics stripes, the timeline and the detail header.
+- One severity palette, reused by badges, filter stripes, statistics stripes, the timeline and the detail header. In dark theme the marks use lighter shades of the same hues; badges don't change.
 - Colour supports words, never replaces them: the level is always written in the badge.
 - Flat and tonal; state is shown by tint and outline, not by shadow.
 - Follows the user's theme, font, font size and row density; in high contrast the user's palette wins.
@@ -129,6 +134,9 @@ A severity ramp from neutral grey through blue to amber, red and plum, set again
 - **System surfaces and text** (theme resources): all backgrounds, dividers and text come from the Fluent theme (`TextFillColorPrimary` / `Secondary`, Mica or the solid layer). Secondary text carries the time column, the Context and Source columns, and captions.
 - **Row tints** (translucent, per theme): a wash of the badge hue under Warning, Error and Fatal rows. Light uses the badge hues at about 12–18% (#F2B10030, #C628281E, #7B10432E). Dark uses lighter hues, because the badge shades are too deep to show on a dark surface (#F2B10028, #EF535030, #A3237A4A).
 - **Live state** (system fills): green (`SystemFillColorSuccess`) for "● Live", amber (`SystemFillColorCaution`) for paused, waiting or reconnecting. The words are always shown too.
+
+### Severity marks
+Stripes and timeline shapes are thin graphics and need 3:1 against their surface. Light theme uses the badge colours. Dark theme uses lighter shades: Verbose #9A9A9A, Debug #8FA8B5, Information #5AA2F0, Warning #F2B100, Error #F0625F, Fatal #E79AC6 (Unknown stays #8A8A8A), all at least 3.6:1 on the dark control and layer fills. High contrast uses system colours.
 
 ### Named Rules
 **The Word Comes First Rule.** Level is never conveyed by colour alone. Every colour here sits beside text that says the same thing (badge letters, "Live", "Paused — 12 new").
@@ -192,7 +200,7 @@ Small, quiet corners. Badges are 3 px rounded rectangles (18 px tall). Level str
 - **Level tint:** Warning, Error and Fatal rows carry a translucent hue wash (see Colors).
 
 ### Level Stripe
-- A 4 px wide rounded mark in the badge colour of a level. Used in the level filter chips, the statistics rows and the detail header so the same level reads the same everywhere. It is decorative: the level is also written in words beside it.
+- A 4 px wide rounded mark in the mark colour of a level (see Severity marks). Used in the level filter chips, the statistics rows and the detail header so the same level reads the same everywhere. It is decorative: the level is also written in words beside it.
 
 ### Filter Chips and Toolbar
 - Standard Fluent toggle buttons and drop-downs, 8 px horizontal padding, 6 px spacing; each level chip leads with its stripe and ends with its count.
@@ -200,7 +208,7 @@ Small, quiet corners. Badges are 3 px rounded rectangles (18 px tall). Level str
 
 ### Timeline
 - Above the grid, shown by default.
-- Bars show how many events each slice of time has, stacked by level. A lane under them marks the worst level of each slice that has a warning or worse: Warning 5 px, Error 10 px, Fatal 14 px long, so a single error is visible and length says what colour says. In high contrast the marks take the text colour.
+- Bars show how many events each slice of time has, stacked by level. A lane under them marks the worst level of each slice that has a warning or worse: Warning 5 px, Error 10 px, Fatal 14 px long, so a single error is visible and length says what colour says. Bars and marks use the mark colours; in high contrast both take the text colour.
 
 ### Status Bar
 - Fluent Caption text in secondary colour. The live state text takes green or amber tone, and always writes the state out.

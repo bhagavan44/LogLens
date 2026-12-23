@@ -145,7 +145,7 @@ public sealed partial class TimelineStrip : UserControl
             {
                 if (groups[level].Children.Count > 0)
                 {
-                    BarsCanvas.Children.Add(new Microsoft.UI.Xaml.Shapes.Path { Data = groups[level], Fill = LogFormat.BadgeBackground(level), Opacity = opacity });
+                    BarsCanvas.Children.Add(Mark(level, groups[level], opacity));
                 }
             }
         }
@@ -162,21 +162,9 @@ public sealed partial class TimelineStrip : UserControl
         }
     }
 
-    /// <summary>The marks of one level. In high contrast (UX-6) they take the text colour, and their length tells the levels apart.</summary>
-    private Microsoft.UI.Xaml.Shapes.Path Mark(LogLevel level, GeometryGroup data, double opacity)
-    {
-        var path = new Microsoft.UI.Xaml.Shapes.Path { Data = data, Opacity = opacity };
-        if (LogFormat.IsHighContrast)
-        {
-            path.Style = (Style)Resources["HighContrastMarkStyle"];
-        }
-        else
-        {
-            path.Fill = LogFormat.BadgeBackground(level);
-        }
-
-        return path;
-    }
+    /// <summary>The shapes of one level, bars or lane marks, in that level's theme-aware mark colour.</summary>
+    private static Microsoft.UI.Xaml.Shapes.Path Mark(LogLevel level, GeometryGroup data, double opacity)
+        => new() { Data = data, Opacity = opacity, Style = LogFormat.MarkStyle(level) };
 
     /// <summary>Whether a bucket overlaps the applied time window.</summary>
     private bool Overlaps(int bucket)

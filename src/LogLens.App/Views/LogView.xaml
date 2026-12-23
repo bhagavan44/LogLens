@@ -21,7 +21,7 @@
                     <ColumnDefinition Width="52" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Border CornerRadius="1.5" Background="{x:Bind local:LogFormat.BadgeBackground(Level)}" />
+                <Rectangle RadiusX="1.5" RadiusY="1.5" Style="{x:Bind local:LogFormat.MarkStyle(Level)}" />
                 <TextBlock Grid.Column="1" Text="{x:Bind local:LogView.FormatCount(Count)}" HorizontalAlignment="Right" FontFamily="Cascadia Mono, Consolas" FontSize="12" />
                 <TextBlock Grid.Column="2" Text="{x:Bind Key}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" FontSize="12" />
             </Grid>
@@ -190,9 +190,10 @@
                                     AutomationProperties.Name="{x:Bind Description}">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                         <!-- Off keeps the stripe's space, so the button doesn't change size. -->
-                                        <Border Width="4" Height="14" CornerRadius="2" VerticalAlignment="Center"
-                                                Background="{x:Bind local:LogFormat.BadgeBackground(Level)}"
-                                                Opacity="{x:Bind local:LogView.ToOpacity(IsOn), Mode=OneWay}" />
+                                        <Grid Width="4" Height="14" VerticalAlignment="Center" Opacity="{x:Bind local:LogView.ToOpacity(IsOn), Mode=OneWay}">
+                                            <Rectangle RadiusX="2" RadiusY="2" Style="{x:Bind local:LogFormat.MarkStyle(Level)}" />
+                                            <Rectangle RadiusX="2" RadiusY="2" Fill="{ThemeResource LevelChipMarkOverlayBrush}" />
+                                        </Grid>
                                         <TextBlock Text="{x:Bind Label}" FontWeight="Medium" VerticalAlignment="Center"
                                                    TextDecorations="{x:Bind local:LogView.ToStrikethrough(IsOn), Mode=OneWay}" />
                                         <TextBlock Text="{x:Bind CountText}" VerticalAlignment="Center" />
@@ -594,9 +595,9 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <!-- The gap is the stripe's own margin, not column spacing, so the "Select an event" text stays aligned when there is no stripe. -->
-                <Border Width="4" Margin="0,0,8,0" CornerRadius="2"
-                        Background="{x:Bind local:LogFormat.BadgeBackground(ViewModel.SelectedLevel), Mode=OneWay}"
-                        Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasSelection), Mode=OneWay}" />
+                <Rectangle Width="4" Margin="0,0,8,0" RadiusX="2" RadiusY="2"
+                           Style="{x:Bind local:LogFormat.MarkStyle(ViewModel.SelectedLevel), Mode=OneWay}"
+                           Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasSelection), Mode=OneWay}" />
                 <TextBlock
                     Grid.Column="1"
                     Text="{x:Bind ViewModel.DetailHeader, Mode=OneWay}"
