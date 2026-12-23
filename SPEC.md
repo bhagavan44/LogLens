@@ -217,6 +217,9 @@ one scrolling page holding FR-D1 … FR-D5, so a stack trace needs no extra clic
 - **FR-P4** Hide rules, saved filters, export / import settings for another PC.
 - **FR-P5** Per-user *Open with* registration for `.log`, `.clef` (optionally `.txt`, `.json`).
 - **FR-P6** `--data-dir <folder>` keeps all settings and state in that folder (portable use).
+- **FR-P7** The Settings dialog lists its sections and shows one at a time, with one Save and Cancel
+  for all of them; nothing is applied until Save. If any section has an error, Save opens that section
+  and moves the focus to the field.
 
 ## 4. User interface
 

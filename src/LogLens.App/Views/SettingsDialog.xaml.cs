@@ -17,7 +17,7 @@ namespace LogLens.App.Views;
 
 /// <summary>
 /// Settings (FR-P1 … FR-P6, FR-S6, FR-F2): appearance, timestamps, start-up, custom formats, hide rules, <i>Open with</i> and settings
-/// export / import. Nothing is
+/// export / import, listed on the left and shown one section at a time. Nothing is
 /// applied until Save, except <i>Open with</i>, which changes the registry at once (it has its own Register / Remove buttons).
 /// </summary>
 public sealed partial class SettingsDialog : ContentDialog
@@ -52,11 +52,66 @@ public sealed partial class SettingsDialog : ContentDialog
         DataDirText.Text = $"Settings: {_paths.SettingsFile}\nDiagnostics: {_paths.LogDirectory}";
         Load(current);
         RefreshAssociations();
+        SectionList.SelectedIndex = 0;
         PrimaryButtonClick += OnSaveClick;
+        Opened += (_, _) =>
+        {
+            FitHeight();
+            XamlRoot.Changed += OnXamlRootChanged;
+        };
+        Closed += (_, _) => XamlRoot.Changed -= OnXamlRootChanged;
     }
 
     /// <summary>The settings as edited; valid once the dialog closed with Save.</summary>
     public AppSettings Result { get; private set; } = new();
+
+    // ------------------------------------------------------------------ sections
+
+    /// <summary>In the order of <see cref="SettingsSection"/> and of the list.</summary>
+    private FrameworkElement[] Sections
+        => [AppearanceSection, TimestampsSection, OpeningSection, FormatsSection, HideRulesSection, SavedFiltersSection, OpenWithSection, FilesSection];
+
+    private void OnSectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        var sections = Sections;
+        if (SectionList.SelectedIndex < 0)
+        {
+            return;
+        }
+
+        for (var i = 0; i < sections.Length; i++)
+        {
+            sections[i].Visibility = i == SectionList.SelectedIndex ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        Scroller.ChangeView(null, 0, null, disableAnimation: true);
+    }
+
+    // The title and the buttons need the rest of the window's height.
+    private void FitHeight() => Body.Height = Math.Clamp(XamlRoot.Size.Height - 220, 240, 540);
+
+    private void OnXamlRootChanged(XamlRoot sender, XamlRootChangedEventArgs args) => FitHeight();
+
+    /// <summary>Opens the section with the problem and puts the focus on the field to fix.</summary>
+    private void Show(SettingsProblem problem)
+    {
+        SectionList.SelectedIndex = (int)problem.Section;
+        Control field = problem.Field switch
+        {
+            SettingsField.TimestampFormat => FormatBox,
+            SettingsField.FormatName => _templates[problem.Row].Name,
+            SettingsField.FormatTemplate => _templates[problem.Row].Template,
+            _ => _rules[problem.Row].Query,
+        };
+
+        // The section has only just become visible: it is laid out before its field can take the focus.
+        UpdateLayout();
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            field.Focus(FocusState.Keyboard);
+            field.StartBringIntoView();
+        });
+    }
 
     // ------------------------------------------------------------------ load / build
 
@@ -119,11 +174,16 @@ public sealed partial class SettingsDialog : ContentDialog
 
     private void OnSaveClick(ContentDialog sender, ContentDialogButtonClickEventArgs args)
     {
-        var problems = _rules.Count(r => !Validate(r)) + (TimestampFormatError() is null ? 0 : 1) + ValidateTemplates();
-        if (problems > 0)
+        var problem = SettingsCheck.First(
+            FormatBox.Text,
+            [.. _templates.Select(t => new CustomTemplate(t.Name.Text, t.Template.Text, t.SelectedKind))],
+            [.. _rules.Select(r => new HideRule { Query = r.Query.Text, Enabled = r.Enabled.IsChecked == true })]);
+        if (problem is { } first)
         {
             args.Cancel = true; // the messages next to the fields say what to fix
-            FileStatusText.Text = "Fix the marked fields first (or switch the rule off, or delete the rule or template).";
+            SaveProblemText.Text = "Fix the marked fields first (or switch the rule off, or delete the rule or template).";
+            SaveProblemText.Visibility = Visibility.Visible;
+            Show(first);
             return;
         }
 
@@ -144,22 +204,6 @@ public sealed partial class SettingsDialog : ContentDialog
 
     private void OnZoneChanged(object sender, SelectionChangedEventArgs e) => UpdateFormatPreview();
 
-    private string? TimestampFormatError()
-    {
-        var format = FormatBox.Text;
-        if (string.IsNullOrWhiteSpace(format))
-        {
-            return null; // the default is used
-        }
-
-        if (format.Length > TimeDisplay.MaxFormatLength)
-        {
-            return "That format is too long.";
-        }
-
-        return TimeDisplay.IsUsableFormat(format) ? null : "That isn't a date and time format. Example: yyyy-MM-dd HH:mm:ss.fff";
-    }
-
     private void UpdateFormatPreview()
     {
         if (FormatPreview is null || ZoneBox is null)
@@ -167,7 +211,7 @@ public sealed partial class SettingsDialog : ContentDialog
             return; // still initialising
         }
 
-        if (TimestampFormatError() is { } error)
+        if (SettingsCheck.TimestampFormatError(FormatBox.Text) is { } error)
         {
             FormatPreview.Text = error;
             FormatPreview.Style = (Style)Resources["ErrorHint"];

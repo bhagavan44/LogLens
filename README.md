@@ -255,8 +255,9 @@ Other *View* options:
 
 ### Settings
 
-*File ▸ Settings…* (Ctrl+,) holds everything that is not a View option. Nothing changes until you press
-*Save*.
+*File ▸ Settings…* (Ctrl+,) holds everything that is not a View option. Its sections are listed on the
+left and shown one at a time. Nothing changes until you press *Save*, which saves every section; if
+something is wrong, it opens that section and puts you in the field to fix.
 
 - **Appearance**: light or dark theme, or follow Windows; the font and size of the log text (Inter comes
   with LogLens; type the name of any installed font); comfortable or compact rows.

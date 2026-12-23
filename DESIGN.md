@@ -211,6 +211,9 @@ Small, quiet corners. Badges are 3 px rounded rectangles (18 px tall). Level str
 - A flyout-like list under the query bar, never focused: the caret stays in the box. Solid layer fill, flyout stroke, the platform's overlay corners, no custom shadow. Each line is the text to be written in the code font, with what it means in caption text at the right.
 - No line is highlighted until Down or Up, so Enter keeps applying the query and Tab keeps moving focus. The highlight is the platform's list selection, and a screen reader is told the count when the list opens and each line as it is highlighted.
 
+### Settings Dialog
+- The sections are a list on the left, with the platform's list selection; one section shows at a time, scrolling by itself. The dialog keeps one height, shrinking only to fit a small window. A problem that stops Save is named below both columns, its section opened and its field focused.
+
 ### Empty Results
 - When the filters leave nothing, the list area explains it instead of showing a blank grid: a subtitle heading, one line per filter in force with a divider under it (what it is, how many events it hides in caption text, a Remove button), then Clear filters. At most 460 px wide, centred, scrolling if it has to. No colour: nothing here is a severity.
 
