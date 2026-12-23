@@ -34,10 +34,7 @@ public sealed class QueryVocabulary
 
         lock (_gate)
         {
-            foreach (var (name, value) in properties)
-            {
-                Add(_properties, name, value, 1);
-            }
+            AddAll(_properties, properties, 1);
         }
     }
 
@@ -105,11 +102,44 @@ public sealed class QueryVocabulary
         return entry;
     }
 
+    // Every event of a large log passes through here: nothing is allocated for one that brings nothing new (NFR-5). The parsers keep
+    // properties in a Dictionary, whose own enumerator is not boxed as the interface's is.
+    private void AddAll(Dictionary<string, Entry> level, IReadOnlyDictionary<string, LogValue> properties, int depth)
+    {
+        if (properties is Dictionary<string, LogValue> map)
+        {
+            foreach (var (name, value) in map)
+            {
+                Add(level, name, value, depth);
+            }
+        }
+        else
+        {
+            foreach (var (name, value) in properties)
+            {
+                Add(level, name, value, depth);
+            }
+        }
+    }
+
+    private static bool HasControlCharacter(string text)
+    {
+        foreach (var c in text)
+        {
+            if (char.IsControl(c))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private void Add(Dictionary<string, Entry> level, string name, LogValue value, int depth)
     {
         if (!level.TryGetValue(name, out var entry))
         {
-            if (_names >= MaxNames || name.Length is 0 or > MaxValueLength || name.Any(char.IsControl))
+            if (_names >= MaxNames || name.Length is 0 or > MaxValueLength || HasControlCharacter(name))
             {
                 return;
             }
@@ -128,16 +158,13 @@ public sealed class QueryVocabulary
             }
 
             entry.Fields ??= new Dictionary<string, Entry>(StringComparer.Ordinal);
-            foreach (var (field, inner) in structure)
-            {
-                Add(entry.Fields, field, inner, depth + 1);
-            }
+            AddAll(entry.Fields, structure, depth + 1);
 
             return;
         }
 
         // Lists and null are not offered; neither is text that a one-line box can't hold.
-        if (value.IsNull || !value.IsScalar || value.Value is string text && (text.Length > MaxValueLength || text.Any(char.IsControl)))
+        if (value.IsNull || !value.IsScalar || value.Value is string text && (text.Length > MaxValueLength || HasControlCharacter(text)))
         {
             return;
         }
