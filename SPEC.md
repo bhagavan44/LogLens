@@ -143,9 +143,12 @@ statistics and export work on the common `LogEvent` model and never special-case
 
 ### 3.3 Event detail pane
 
+The pane has three views: **Event**, **Statistics** (§3.7) and **Bookmarks** (FR-N1). The Event view is
+one scrolling page holding FR-D1 … FR-D5, so a stack trace needs no extra click.
+
 - **FR-D1** Full message (selectable, copyable).
-- **FR-D2** Exception panel with the stack trace; *Copy exception*.
-- **FR-D3** Raw tab with the original line(s) exactly as in the file.
+- **FR-D2** The exception with its stack trace, when the event has one; *Copy exception*.
+- **FR-D3** The original line(s) exactly as in the file, in a collapsible *Raw text* section.
 - **FR-D4** Metadata: file name, line / byte offset, event number.
 - **FR-D5** *(structured formats)* Message template and a properties table with *Filter to this
   value* / *Exclude this value*.
@@ -182,7 +185,7 @@ statistics and export work on the common `LogEvent` model and never special-case
 
 ### 3.6 Navigation
 
-- **FR-N1** **Bookmarks** (Ctrl+F2, F2 / Shift+F2), listed in a side panel, remembered per file.
+- **FR-N1** **Bookmarks** (Ctrl+F2, F2 / Shift+F2), listed in the detail pane's Bookmarks view, remembered per file.
 - **FR-N2** **Timeline** above the grid: event counts over time by level, and under the bars a mark
   for the worst level (Warning, Error or Fatal) of each slice, longer for worse levels; drag to filter
   a range. Shown by default; *View ▸ Timeline* hides it.
@@ -191,7 +194,7 @@ statistics and export work on the common `LogEvent` model and never special-case
 
 ### 3.7 Statistics
 
-- **FR-X1** Panel for the filtered set: totals, per-level counts, time span, most frequent messages
+- **FR-X1** A view of the detail pane for the filtered set: totals, per-level counts, time span, most frequent messages
   and exceptions (grouped by normalised message).
 - **FR-X2** Clicking a row filters to it.
 
@@ -224,11 +227,11 @@ statistics and export work on the common `LogEvent` model and never special-case
 ├──────────────────────────────────────────────────────────────────────────────┤
 │ ▁▁▂▁▁▃▁▁▁▁▇▂▁▁▁▁▁▁▁▂▅▁▁▁▁▁▁▁   (timeline, drag to select a range)            │
 ├───────────────────────────────────────────────────────────┬──────────────────┤
-│ Time          Lvl  Message                                │ Message          │
-│ 10:15:32.123  INF  Order 42 shipped                       │ Exception        │
-│ 10:15:32.410  WRN  Retry 2/3 for payment gateway          │ Raw              │
-│▌10:15:33.002  ERR  Payment failed for order 42            │                  │
-│ 10:15:33.100  INF  Order 43 shipped                       │                  │
+│ Time          Lvl  Message                                │ Event Stats Marks│
+│ 10:15:32.123  INF  Order 42 shipped                       │ ERR 10:15:33.002 │
+│ 10:15:32.410  WRN  Retry 2/3 for payment gateway          │ Payment failed … │
+│▌10:15:33.002  ERR  Payment failed for order 42            │ Exception  [Copy]│
+│ 10:15:33.100  INF  Order 43 shipped                       │ ▸ Raw text       │
 ├───────────────────────────────────────────────────────────┴──────────────────┤
 │ 18,741 of 18,741 events · 27 errors · Serilog text · UTF-8 · ● Live           │
 └──────────────────────────────────────────────────────────────────────────────┘

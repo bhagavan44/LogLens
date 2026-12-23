@@ -89,6 +89,31 @@ public class AnalysisViewModelTests
     }
 
     [Fact]
+    public void The_detail_pane_shows_one_view_at_a_time()
+    {
+        var vm = Docs.Vm();
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        Assert.Equal(DetailView.Event, vm.DetailView);
+
+        vm.StatisticsVisible = true;
+        Assert.Equal(DetailView.Statistics, vm.DetailView);
+        Assert.False(vm.BookmarksPanelVisible);
+
+        vm.BookmarksPanelVisible = true;
+        Assert.Equal(DetailView.Bookmarks, vm.DetailView);
+        Assert.False(vm.StatisticsVisible);
+
+        vm.StatisticsVisible = false; // hiding what isn't showing changes nothing
+        Assert.Equal(DetailView.Bookmarks, vm.DetailView);
+
+        vm.BookmarksPanelVisible = false;
+        Assert.Equal(DetailView.Event, vm.DetailView);
+        Assert.Contains(nameof(vm.StatisticsVisible), changed);
+        Assert.Contains(nameof(vm.BookmarksPanelVisible), changed);
+    }
+
+    [Fact]
     public async Task Showing_the_statistics_summarises_the_listed_events()
     {
         var vm = Docs.Vm();

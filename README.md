@@ -89,11 +89,11 @@ log4net's `%logger`, or a template with `{SourceContext}`) get a **Context** col
 format it is the `SourceContext` property. Level names such as `TRACE`, `INFO`, `WARN`, `NOTICE` or
 `CRITICAL` are understood, also in the query bar (`@l >= 'WARN'`).
 
-The **detail pane** on the right shows the selected event: the full message, the exception with its
-stack trace (*Copy exception*), and the raw text exactly as in the file, with the file name, line
-and event number above. For structured logs the **Properties** tab shows the message template and every
-property; the buttons next to a value (or right-click it) filter the list to that value or exclude it,
-and *Copy value* copies it.
+The **detail pane** on the right has three views: *Event*, *Statistics* and *Bookmarks*. *Event* shows
+the selected event in one scrolling page: the file name, line and event number, the full message, the
+exception with its stack trace (*Copy exception*) and, under *Raw text*, the event exactly as in the
+file. For structured logs it also shows the message template and every property; the buttons next to a
+value (or right-click it) filter the list to that value or exclude it, and *Copy value* copies it.
 
 ### Finding things
 
@@ -153,8 +153,8 @@ view it covers every file.
 Ctrl+Shift+E jump to the next / previous warning, error or fatal event.
 
 **Bookmarks** mark events to come back to: Ctrl+F2 (or right-click ▸ *Bookmark*) toggles one, and F2 /
-Shift+F2 step through them. *View ▸ Bookmarks panel* lists them with a note you can type for each; click
-one to go to it. Bookmarks are remembered per file, so they are there the next time you open it, also
+Shift+F2 step through them. *View ▸ Bookmarks* (the *Bookmarks* view of the detail pane) lists them with a
+note you can type for each; click one to go to it. Bookmarks are remembered per file, so they are there the next time you open it, also
 in a merged view of that file.
 
 | Shortcut | Action |
@@ -211,7 +211,7 @@ outlined and the bars outside it are dimmed. With the keyboard, focus it and use
 and Enter; Esc clears the range. The bars follow the other filters, so you can still pick another range
 after choosing one.
 
-**Statistics** (*View ▸ Statistics*, or the *Statistics* tab of the detail pane) summarise the events
+**Statistics** (*View ▸ Statistics*, or the *Statistics* view of the detail pane) summarise the events
 currently listed: how many, per level, the time they span, and the most frequent messages and
 exceptions. Numbers, ids and quoted values count as one, so *Order 41 shipped* and *Order 42 shipped* are
 one line. Click a line to show only those events.

@@ -60,6 +60,7 @@ public sealed partial class LogView : UserControl
     public LogViewModel ViewModel { get; }
 
     private bool _announcedNoMatches;
+    private TextBox? _selectionBox; // the detail text box selected in last (find all)
 
     /// <summary>The query bar, where the first-run hint points (UX-7).</summary>
     public FrameworkElement FilterTarget => QueryBox;
@@ -107,6 +108,7 @@ public sealed partial class LogView : UserControl
         // The order, the layout and the rows may have changed while this tab was in the background.
         SyncOrder();
         SyncTimeColumn();
+        SyncDetailView();
 
         // Rows that arrived before the view was loaded, or while its tab was in the background (where a tail kept following the end).
         var followLatest = ViewModel.FollowLatest;
@@ -138,9 +140,15 @@ public sealed partial class LogView : UserControl
         {
             ApplyLayout(); // a merged view gets its Source column once the files are known, a structured log its Context column once detected
         }
-        else if (e.PropertyName == nameof(LogViewModel.HasStructuredFields) && !ViewModel.HasStructuredFields && DetailTabs.SelectedItem == PropertiesTab)
+        else if (e.PropertyName is nameof(LogViewModel.DetailView) or nameof(LogViewModel.HasStructuredFields))
         {
-            DetailTabs.SelectedItem = MessageTab;
+            SyncDetailView();
+        }
+        else if (e.PropertyName == nameof(LogViewModel.SelectedEvent))
+        {
+            EventPanel.ChangeView(null, 0, null, disableAnimation: true); // the next event is read from its top
+            _selectionBox = null;
+            SyncDetailView(); // the properties section needs a selection
         }
         else if (e.PropertyName == nameof(LogViewModel.NewestFirst))
         {
@@ -430,8 +438,8 @@ public sealed partial class LogView : UserControl
 
     private void OnTimelineClearRequested(object? sender, EventArgs e) => ViewModel.ClearTime();
 
-    /// <summary>View ▸ Statistics: shows the statistics in the detail pane, or goes back to the message.</summary>
-    public void ToggleStatistics() => DetailTabs.SelectedItem = ViewModel.StatisticsVisible ? MessageTab : StatisticsTab;
+    /// <summary>View ▸ Statistics: shows the statistics in the detail pane, or goes back to the event.</summary>
+    public void ToggleStatistics() => ViewModel.StatisticsVisible = !ViewModel.StatisticsVisible;
 
     private void OnTopMessageClick(object sender, ItemClickEventArgs e)
     {
@@ -581,7 +589,7 @@ public sealed partial class LogView : UserControl
 
     public void ClearBookmarks() => ViewModel.ClearBookmarks();
 
-    /// <summary>View ▸ Bookmarks: shows or hides the bookmarks panel.</summary>
+    /// <summary>View ▸ Bookmarks: shows the bookmarks in the detail pane, or goes back to the event.</summary>
     public void ToggleBookmarksPanel() => ViewModel.BookmarksPanelVisible = !ViewModel.BookmarksPanelVisible;
 
     private void OnBookmarksChanged(object? sender, EventArgs e)
@@ -626,12 +634,6 @@ public sealed partial class LogView : UserControl
 
     private void OnClearBookmarksClick(object sender, RoutedEventArgs e) => ClearBookmarks();
 
-    private void OnCloseBookmarksPanelClick(object sender, RoutedEventArgs e)
-    {
-        ViewModel.BookmarksPanelVisible = false;
-        EventGrid.Focus(FocusState.Programmatic);
-    }
-
     private void OnRowBookmarkClick(object sender, RoutedEventArgs e) => ToggleBookmark();
 
     // ------------------------------------------------------------------ find all events containing (FR-N4)
@@ -661,15 +663,29 @@ public sealed partial class LogView : UserControl
     /// <summary>The first line of the text selected in the detail pane, if any.</summary>
     private string? SelectedDetailText()
     {
-        foreach (var box in new[] { MessageBox, ExceptionBox, RawBox })
-        {
-            if (box.Visibility == Visibility.Visible && box.SelectedText?.Trim() is { Length: > 0 } selected)
-            {
-                return Core.Models.LogText.FirstLine(selected).Trim();
-            }
-        }
+        var showing = ViewModel.DetailView == DetailView.Event && (_selectionBox != RawBox || RawSection.IsExpanded);
+        return showing && _selectionBox?.SelectedText?.Trim() is { Length: > 0 } selected
+            ? Core.Models.LogText.FirstLine(selected).Trim()
+            : null;
+    }
 
-        return null;
+    // The message, exception and raw text are all on screen at once: the one selected in last is the one meant.
+    private void OnDetailSelectionChanged(object sender, RoutedEventArgs e)
+    {
+        if (sender is TextBox { SelectionLength: > 0 } box)
+        {
+            _selectionBox = box;
+        }
+    }
+
+    // Clicking into a tall text box must not scroll the view to the box's top: the text being picked would move away under the pointer.
+    // Only that request is dropped; following the caret, and tabbing to a box, scroll as usual.
+    private void OnDetailBoxBringIntoView(UIElement sender, BringIntoViewRequestedEventArgs e)
+    {
+        if (sender is TextBox { FocusState: FocusState.Pointer } box && e.TargetRect.Height >= box.ActualHeight - 1)
+        {
+            e.Handled = true;
+        }
     }
 
     private async void OnRowFindAllClick(object sender, RoutedEventArgs e) => await FindAllAsync();
@@ -927,17 +943,29 @@ public sealed partial class LogView : UserControl
     // ------------------------------------------------------------------ detail pane and clipboard
 
     private void OnDetailTabChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
-    {
-        var selected = sender.SelectedItem;
-        MessageBox.Visibility = selected == MessageTab ? Visibility.Visible : Visibility.Collapsed;
-        ExceptionBox.Visibility = selected == ExceptionTab ? Visibility.Visible : Visibility.Collapsed;
-        RawBox.Visibility = selected == RawTab ? Visibility.Visible : Visibility.Collapsed;
-        PropertiesPanel.Visibility = selected == PropertiesTab ? Visibility.Visible : Visibility.Collapsed;
-        StatisticsPanel.Visibility = selected == StatisticsTab ? Visibility.Visible : Visibility.Collapsed;
-        CopyExceptionButton.Visibility = ExceptionBox.Visibility;
+        => ViewModel.DetailView = sender.SelectedItem == StatisticsTab ? DetailView.Statistics
+            : sender.SelectedItem == BookmarksTab ? DetailView.Bookmarks
+            : DetailView.Event;
 
-        // The statistics are only computed (and kept up to date) while they are showing.
-        ViewModel.StatisticsVisible = selected == StatisticsTab;
+    // The view-model says which view shows: the tabs, the menu and the bookmark keys all go through it.
+    private void SyncDetailView()
+    {
+        var view = ViewModel.DetailView;
+        var tab = view switch
+        {
+            DetailView.Statistics => StatisticsTab,
+            DetailView.Bookmarks => BookmarksTab,
+            _ => EventTab,
+        };
+        if (DetailTabs.SelectedItem != tab)
+        {
+            DetailTabs.SelectedItem = tab;
+        }
+
+        EventPanel.Visibility = ToVisibility(view == DetailView.Event);
+        StatisticsPanel.Visibility = ToVisibility(view == DetailView.Statistics);
+        BookmarksPanel.Visibility = ToVisibility(view == DetailView.Bookmarks);
+        PropertiesSection.Visibility = ToVisibility(ViewModel.HasStructuredFields && ViewModel.HasSelection);
     }
 
     // ----- properties (FR-D5) -----

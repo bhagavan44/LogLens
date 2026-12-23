@@ -218,7 +218,7 @@ Small, quiet corners. Badges are 3 px rounded rectangles (18 px tall). Level str
 - Fluent Caption text in secondary colour. The live state text takes green or amber tone, and always writes the state out.
 
 ### Detail Pane
-- A header with the level stripe, level name and full timestamp; then tabs for message, exception, raw text and properties. Exception and raw text are set in the code font and are selectable.
+- Three views chosen at the top: Event, Statistics (about the whole list) and Bookmarks. Event is one scrolling column: header with the level stripe, level name, full timestamp and location; the message; the exception with its Copy exception button, only when there is one; template and properties for structured logs; and a collapsed Raw text expander. Sections are headed in Body Strong and spaced 14 px apart. Exception and raw text are set in the code font, wrap, and are selectable.
 
 ### Tab Strip
 - Fluent TabView in the title bar, tabs on the bottom edge, the selected tab outlined in the accent colour.

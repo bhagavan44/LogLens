@@ -8,7 +8,7 @@ using LogLens.Core.State;
 
 namespace LogLens.ViewModels;
 
-/// <summary>One line of the bookmarks panel: a bookmarked event of the open log, with its note.</summary>
+/// <summary>One line of the bookmarks view: a bookmarked event of the open log, with its note.</summary>
 public sealed class BookmarkItem : ObservableObject
 {
     private readonly LogViewModel _owner;
@@ -69,9 +69,12 @@ public sealed partial class LogViewModel
 
     public bool HasBookmarks => Bookmarks.Count > 0;
 
-    /// <summary>The bookmarks panel is shown.</summary>
-    [ObservableProperty]
-    public partial bool BookmarksPanelVisible { get; set; }
+    /// <summary>The detail pane shows the bookmarks.</summary>
+    public bool BookmarksPanelVisible
+    {
+        get => DetailView == DetailView.Bookmarks;
+        set => Show(DetailView.Bookmarks, value);
+    }
 
     /// <summary>Raised when the set of bookmarked events changed, so the grid redraws its markers.</summary>
     public event EventHandler? BookmarksChanged;

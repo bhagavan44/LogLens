@@ -608,279 +608,261 @@
             </Button>
         </Grid>
 
-        <!-- ===== Detail pane (FR-D1 … FR-D5) ===== -->
+        <!-- ===== Detail pane (FR-D1 … FR-D5, FR-X1, FR-N1): the active event, the statistics or the bookmarks ===== -->
         <Grid
             Grid.Row="3"
             Grid.Column="1"
-            Padding="12,8,12,12"
-            RowSpacing="6"
+            Padding="12,4,4,0"
+            RowSpacing="8"
             BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
             BorderThickness="1,1,0,0">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
-                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <!-- The same level stripe as the filter buttons and the statistics rows, so the detail pane says which row it belongs to. -->
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <!-- The gap is the stripe's own margin, not column spacing, so the "Select an event" text stays aligned when there is no stripe. -->
-                <Rectangle Width="4" Margin="0,0,8,0" RadiusX="2" RadiusY="2"
-                           Style="{x:Bind local:LogFormat.MarkStyle(ViewModel.SelectedLevel), Mode=OneWay}"
-                           Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasSelection), Mode=OneWay}" />
-                <TextBlock
-                    Grid.Column="1"
-                    Text="{x:Bind ViewModel.DetailHeader, Mode=OneWay}"
-                    Style="{StaticResource BodyStrongTextBlockStyle}"
-                    TextTrimming="CharacterEllipsis"
-                    IsTextSelectionEnabled="True" />
-            </Grid>
-            <TextBlock
-                Grid.Row="1"
-                Text="{x:Bind ViewModel.MetadataText, Mode=OneWay}"
-                Style="{StaticResource CaptionTextBlockStyle}"
-                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                TextTrimming="CharacterEllipsis"
-                IsTextSelectionEnabled="True"
-                AutomationProperties.Name="Event location" />
+            <SelectorBar x:Name="DetailTabs" SelectionChanged="OnDetailTabChanged" AutomationProperties.Name="Detail view">
+                <SelectorBarItem x:Name="EventTab" Text="Event" IsSelected="True" />
+                <SelectorBarItem x:Name="StatisticsTab" Text="Statistics" />
+                <SelectorBarItem x:Name="BookmarksTab" Text="Bookmarks" />
+            </SelectorBar>
 
-            <Grid Grid.Row="2" ColumnSpacing="8">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <SelectorBar x:Name="DetailTabs" SelectionChanged="OnDetailTabChanged" AutomationProperties.Name="Detail view">
-                    <SelectorBarItem x:Name="MessageTab" Text="Message" IsSelected="True" />
-                    <SelectorBarItem x:Name="ExceptionTab" Text="Exception" />
-                    <SelectorBarItem x:Name="PropertiesTab" Text="Properties"
-                                     Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasStructuredFields), Mode=OneWay}" />
-                    <SelectorBarItem x:Name="RawTab" Text="Raw" />
-                    <SelectorBarItem x:Name="StatisticsTab" Text="Statistics" />
-                </SelectorBar>
-                <Button
-                    x:Name="CopyExceptionButton"
-                    Grid.Column="1"
-                    VerticalAlignment="Center"
-                    Content="Copy exception"
-                    Visibility="Collapsed"
-                    IsEnabled="{x:Bind ViewModel.HasException, Mode=OneWay}"
-                    Click="OnCopyExceptionClick" />
-            </Grid>
+            <!-- ===== Event: header, message, exception, properties and raw text in one scroll ===== -->
+            <ScrollViewer x:Name="EventPanel" Grid.Row="1" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Event">
+                <StackPanel Spacing="14" Padding="0,0,10,12">
+                    <!-- The same level stripe as the filter buttons and the statistics rows, so the detail pane says which row it belongs to. -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <!-- The gap is the stripe's own margin, not column spacing, so the "Select an event" text stays aligned when there is no stripe. -->
+                        <Rectangle Width="4" Margin="0,0,8,0" RadiusX="2" RadiusY="2"
+                                   Style="{x:Bind local:LogFormat.MarkStyle(ViewModel.SelectedLevel), Mode=OneWay}"
+                                   Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasSelection), Mode=OneWay}" />
+                        <StackPanel Grid.Column="1" Spacing="2">
+                            <TextBlock
+                                Text="{x:Bind ViewModel.DetailHeader, Mode=OneWay}"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                TextWrapping="Wrap"
+                                IsTextSelectionEnabled="True" />
+                            <TextBlock
+                                Text="{x:Bind ViewModel.MetadataText, Mode=OneWay}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                TextWrapping="Wrap"
+                                Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasSelection), Mode=OneWay}"
+                                IsTextSelectionEnabled="True"
+                                AutomationProperties.Name="Event location" />
+                        </StackPanel>
+                    </Grid>
 
-            <Grid Grid.Row="3">
-                <TextBox
-                    x:Name="MessageBox"
-                    Text="{x:Bind ViewModel.MessageText, Mode=OneWay}"
-                    IsReadOnly="True"
-                    AcceptsReturn="True"
-                    TextWrapping="Wrap"
-                    VerticalAlignment="Stretch"
-                    AutomationProperties.Name="Message"
-                    ScrollViewer.VerticalScrollBarVisibility="Auto" />
-                <TextBox
-                    x:Name="ExceptionBox"
-                    Visibility="Collapsed"
-                    Text="{x:Bind ViewModel.ExceptionText, Mode=OneWay}"
-                    IsReadOnly="True"
-                    AcceptsReturn="True"
-                    TextWrapping="NoWrap"
-                    VerticalAlignment="Stretch"
-                    AutomationProperties.Name="Exception"
-                    ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                    ScrollViewer.VerticalScrollBarVisibility="Auto" />
-                <TextBox
-                    x:Name="RawBox"
-                    Visibility="Collapsed"
-                    Text="{x:Bind ViewModel.RawText, Mode=OneWay}"
-                    IsReadOnly="True"
-                    AcceptsReturn="True"
-                    TextWrapping="NoWrap"
-                    VerticalAlignment="Stretch"
-                    AutomationProperties.Name="Raw event text"
-                    ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                    ScrollViewer.VerticalScrollBarVisibility="Auto" />
-
-                <!-- ===== Message template and properties of structured events (FR-D5) ===== -->
-                <Grid x:Name="PropertiesPanel" Visibility="Collapsed" RowSpacing="6">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-                    <StackPanel Spacing="2" Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasMessageTemplate), Mode=OneWay}">
-                        <TextBlock Text="Message template" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <TextBlock x:Name="TemplateText" Text="{x:Bind ViewModel.MessageTemplateText, Mode=OneWay}" TextWrapping="Wrap" IsTextSelectionEnabled="True"
-                                   AutomationProperties.Name="Message template" />
-                    </StackPanel>
-                    <TextBlock
-                        Grid.Row="1"
-                        Text="Right-click a property, or press the menu key, to filter by its value."
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    <!-- The text boxes grow with their text; only a huge one stops at MaxHeight and scrolls inside. -->
+                    <TextBox
+                        x:Name="MessageBox"
+                        Text="{x:Bind ViewModel.MessageText, Mode=OneWay}"
+                        Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasSelection), Mode=OneWay}"
+                        IsReadOnly="True"
+                        AcceptsReturn="True"
                         TextWrapping="Wrap"
-                        Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasProperties), Mode=OneWay}" />
-                    <TextBlock
-                        Grid.Row="2"
-                        Text="{x:Bind ViewModel.NoPropertiesText, Mode=OneWay}"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        TextWrapping="Wrap"
-                        Visibility="{x:Bind local:LogView.ToVisibilityUnless(ViewModel.HasProperties), Mode=OneWay}" />
-                    <ListView
-                        x:Name="PropertiesList"
-                        Grid.Row="2"
-                        ItemsSource="{x:Bind ViewModel.SelectedProperties, Mode=OneWay}"
-                        SelectionMode="Single"
-                        Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasProperties), Mode=OneWay}"
-                        AutomationProperties.Name="Properties">
-                        <ListView.ItemContainerStyle>
-                            <Style TargetType="ListViewItem">
-                                <Setter Property="Padding" Value="4,0" />
-                                <Setter Property="MinHeight" Value="32" />
-                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                            </Style>
-                        </ListView.ItemContainerStyle>
-                        <ListView.ItemTemplate>
-                            <DataTemplate x:DataType="vm:PropertyRow">
-                                <Grid ColumnSpacing="8" Padding="0,4" Background="Transparent"
-                                      AutomationProperties.Name="{x:Bind local:LogView.DescribeProperty(Name, ValueText)}">
-                                    <Grid.ContextFlyout>
-                                        <MenuFlyout>
-                                            <MenuFlyoutItem Text="Filter to this value" Click="OnPropertyFilterClick">
-                                                <MenuFlyoutItem.Icon>
-                                                    <FontIcon Glyph="&#xE71C;" />
-                                                </MenuFlyoutItem.Icon>
-                                            </MenuFlyoutItem>
-                                            <MenuFlyoutItem Text="Exclude this value" Click="OnPropertyExcludeClick">
-                                                <MenuFlyoutItem.Icon>
-                                                    <FontIcon Glyph="&#xE711;" />
-                                                </MenuFlyoutItem.Icon>
-                                            </MenuFlyoutItem>
-                                            <MenuFlyoutSeparator />
-                                            <MenuFlyoutItem Text="Copy value" Click="OnPropertyCopyClick">
-                                                <MenuFlyoutItem.Icon>
-                                                    <FontIcon Glyph="&#xE8C8;" />
-                                                </MenuFlyoutItem.Icon>
-                                            </MenuFlyoutItem>
-                                        </MenuFlyout>
-                                    </Grid.ContextFlyout>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="2*" MaxWidth="200" />
-                                        <ColumnDefinition Width="3*" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                                               ToolTipService.ToolTip="{x:Bind Name}" />
-                                    <TextBlock Grid.Column="1" Text="{x:Bind ValueText}" TextWrapping="Wrap" MaxLines="4" TextTrimming="CharacterEllipsis"
-                                               VerticalAlignment="Center" IsTextSelectionEnabled="True" />
-                                    <Button Grid.Column="2" Padding="6" Background="Transparent" BorderThickness="0" Click="OnPropertyFilterClick"
-                                            ToolTipService.ToolTip="Filter to this value" AutomationProperties.Name="Filter to this value" IsTabStop="False">
-                                        <FontIcon Glyph="&#xE71C;" FontSize="12" />
-                                    </Button>
-                                    <Button Grid.Column="3" Padding="6" Background="Transparent" BorderThickness="0" Click="OnPropertyExcludeClick"
-                                            ToolTipService.ToolTip="Exclude this value" AutomationProperties.Name="Exclude this value" IsTabStop="False">
-                                        <FontIcon Glyph="&#xE711;" FontSize="12" />
-                                    </Button>
-                                </Grid>
-                            </DataTemplate>
-                        </ListView.ItemTemplate>
-                    </ListView>
-                </Grid>
+                        MaxHeight="1600"
+                        AutomationProperties.Name="Message"
+                        SelectionChanged="OnDetailSelectionChanged"
+                        BringIntoViewRequested="OnDetailBoxBringIntoView"
+                        ScrollViewer.VerticalScrollBarVisibility="Auto" />
 
-                <!-- ===== Statistics of the listed events (FR-X1, FR-X2) ===== -->
-                <ScrollViewer x:Name="StatisticsPanel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Statistics">
-                    <StackPanel Spacing="8" Padding="0,0,8,0">
-                        <TextBlock Text="{x:Bind ViewModel.StatisticsSummary, Mode=OneWay}" TextWrapping="Wrap" Style="{StaticResource BodyStrongTextBlockStyle}"
-                                   AutomationProperties.LiveSetting="Polite" />
-                        <TextBlock Text="{x:Bind ViewModel.StatisticsLevelLine, Mode=OneWay}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <TextBlock
-                            Text="Reading the file… the statistics appear when it has been loaded."
+                    <StackPanel Spacing="4" Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasException), Mode=OneWay}">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Exception" Style="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center"
+                                       AutomationProperties.HeadingLevel="Level2" />
+                            <Button Grid.Column="1" Content="Copy exception" FontSize="12" Click="OnCopyExceptionClick" />
+                        </Grid>
+                        <TextBox
+                            x:Name="ExceptionBox"
+                            Text="{x:Bind ViewModel.ExceptionText, Mode=OneWay}"
+                            IsReadOnly="True"
+                            AcceptsReturn="True"
                             TextWrapping="Wrap"
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.IsLoading), Mode=OneWay}" />
-
-                        <TextBlock Text="Most frequent messages" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,8,0,0" />
-                        <TextBlock Text="Numbers, ids and quoted values count as one. Click a row to show only those events." FontSize="12" TextWrapping="Wrap"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <ListView
-                            x:Name="TopMessagesList"
-                            ItemsSource="{x:Bind ViewModel.Statistics.TopMessages, Mode=OneWay}"
-                            SelectionMode="None"
-                            IsItemClickEnabled="True"
-                            ItemClick="OnTopMessageClick"
-                            ScrollViewer.VerticalScrollMode="Disabled"
-                            ScrollViewer.VerticalScrollBarVisibility="Disabled"
-                            AutomationProperties.Name="Most frequent messages"
-                            ItemTemplate="{StaticResource StatGroupTemplate}" />
-
-                        <TextBlock Text="Most frequent exceptions" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,8,0,0" />
-                        <ListView
-                            x:Name="TopExceptionsList"
-                            ItemsSource="{x:Bind ViewModel.Statistics.TopExceptions, Mode=OneWay}"
-                            SelectionMode="None"
-                            IsItemClickEnabled="True"
-                            ItemClick="OnTopExceptionClick"
-                            ScrollViewer.VerticalScrollMode="Disabled"
-                            ScrollViewer.VerticalScrollBarVisibility="Disabled"
-                            AutomationProperties.Name="Most frequent exceptions"
-                            ItemTemplate="{StaticResource StatGroupTemplate}" />
-                        <TextBlock
-                            Text="No exceptions in the events listed."
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasNoExceptionStats), Mode=OneWay}" />
+                            MaxHeight="1600"
+                            AutomationProperties.Name="Exception"
+                            SelectionChanged="OnDetailSelectionChanged"
+                            BringIntoViewRequested="OnDetailBoxBringIntoView"
+                            ScrollViewer.VerticalScrollBarVisibility="Auto" />
                     </StackPanel>
-                </ScrollViewer>
-            </Grid>
 
-            <!-- ===== Bookmarks panel (FR-N1) ===== -->
-            <Grid
-                Grid.Row="4"
-                Margin="0,8,0,0"
-                Padding="0,8,0,0"
-                RowSpacing="4"
-                BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
-                BorderThickness="0,1,0,0"
-                Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.BookmarksPanelVisible), Mode=OneWay}">
+                    <!-- ===== Message template and properties of structured events (FR-D5) ===== -->
+                    <StackPanel x:Name="PropertiesSection" Spacing="6">
+                        <TextBlock Text="Properties" Style="{StaticResource BodyStrongTextBlockStyle}" AutomationProperties.HeadingLevel="Level2" />
+                        <StackPanel Spacing="2" Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasMessageTemplate), Mode=OneWay}">
+                            <TextBlock Text="Message template" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock x:Name="TemplateText" Text="{x:Bind ViewModel.MessageTemplateText, Mode=OneWay}" TextWrapping="Wrap" IsTextSelectionEnabled="True"
+                                       AutomationProperties.Name="Message template" />
+                        </StackPanel>
+                        <TextBlock
+                            Text="Right-click a property, or press the menu key, to filter by its value."
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            TextWrapping="Wrap"
+                            Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasProperties), Mode=OneWay}" />
+                        <TextBlock
+                            Text="{x:Bind ViewModel.NoPropertiesText, Mode=OneWay}"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            TextWrapping="Wrap"
+                            Visibility="{x:Bind local:LogView.ToVisibilityUnless(ViewModel.HasProperties), Mode=OneWay}" />
+                        <ListView
+                            x:Name="PropertiesList"
+                            ItemsSource="{x:Bind ViewModel.SelectedProperties, Mode=OneWay}"
+                            SelectionMode="Single"
+                            ScrollViewer.VerticalScrollMode="Disabled"
+                            ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                            Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasProperties), Mode=OneWay}"
+                            AutomationProperties.Name="Properties">
+                            <ListView.ItemContainerStyle>
+                                <Style TargetType="ListViewItem">
+                                    <Setter Property="Padding" Value="4,0" />
+                                    <Setter Property="MinHeight" Value="32" />
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                </Style>
+                            </ListView.ItemContainerStyle>
+                            <ListView.ItemTemplate>
+                                <DataTemplate x:DataType="vm:PropertyRow">
+                                    <Grid ColumnSpacing="8" Padding="0,4" Background="Transparent"
+                                          AutomationProperties.Name="{x:Bind local:LogView.DescribeProperty(Name, ValueText)}">
+                                        <Grid.ContextFlyout>
+                                            <MenuFlyout>
+                                                <MenuFlyoutItem Text="Filter to this value" Click="OnPropertyFilterClick">
+                                                    <MenuFlyoutItem.Icon>
+                                                        <FontIcon Glyph="&#xE71C;" />
+                                                    </MenuFlyoutItem.Icon>
+                                                </MenuFlyoutItem>
+                                                <MenuFlyoutItem Text="Exclude this value" Click="OnPropertyExcludeClick">
+                                                    <MenuFlyoutItem.Icon>
+                                                        <FontIcon Glyph="&#xE711;" />
+                                                    </MenuFlyoutItem.Icon>
+                                                </MenuFlyoutItem>
+                                                <MenuFlyoutSeparator />
+                                                <MenuFlyoutItem Text="Copy value" Click="OnPropertyCopyClick">
+                                                    <MenuFlyoutItem.Icon>
+                                                        <FontIcon Glyph="&#xE8C8;" />
+                                                    </MenuFlyoutItem.Icon>
+                                                </MenuFlyoutItem>
+                                            </MenuFlyout>
+                                        </Grid.ContextFlyout>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="2*" MaxWidth="200" />
+                                            <ColumnDefinition Width="3*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                                   ToolTipService.ToolTip="{x:Bind Name}" />
+                                        <TextBlock Grid.Column="1" Text="{x:Bind ValueText}" TextWrapping="Wrap" MaxLines="4" TextTrimming="CharacterEllipsis"
+                                                   VerticalAlignment="Center" IsTextSelectionEnabled="True" />
+                                        <Button Grid.Column="2" Padding="6" Background="Transparent" BorderThickness="0" Click="OnPropertyFilterClick"
+                                                ToolTipService.ToolTip="Filter to this value" AutomationProperties.Name="Filter to this value" IsTabStop="False">
+                                            <FontIcon Glyph="&#xE71C;" FontSize="12" />
+                                        </Button>
+                                        <Button Grid.Column="3" Padding="6" Background="Transparent" BorderThickness="0" Click="OnPropertyExcludeClick"
+                                                ToolTipService.ToolTip="Exclude this value" AutomationProperties.Name="Exclude this value" IsTabStop="False">
+                                            <FontIcon Glyph="&#xE711;" FontSize="12" />
+                                        </Button>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+                    </StackPanel>
+
+                    <Expander
+                        x:Name="RawSection"
+                        Header="Raw text"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Stretch"
+                        Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasSelection), Mode=OneWay}"
+                        AutomationProperties.Name="Raw text">
+                        <TextBox
+                            x:Name="RawBox"
+                            Text="{x:Bind ViewModel.RawText, Mode=OneWay}"
+                            IsReadOnly="True"
+                            AcceptsReturn="True"
+                            TextWrapping="Wrap"
+                            MaxHeight="1600"
+                            AutomationProperties.Name="Raw event text"
+                            SelectionChanged="OnDetailSelectionChanged"
+                            BringIntoViewRequested="OnDetailBoxBringIntoView"
+                            ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                    </Expander>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ===== Statistics of the listed events (FR-X1, FR-X2) ===== -->
+            <ScrollViewer x:Name="StatisticsPanel" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Statistics">
+                <StackPanel Spacing="8" Padding="0,0,8,0">
+                    <TextBlock Text="{x:Bind ViewModel.StatisticsSummary, Mode=OneWay}" TextWrapping="Wrap" Style="{StaticResource BodyStrongTextBlockStyle}"
+                               AutomationProperties.LiveSetting="Polite" />
+                    <TextBlock Text="{x:Bind ViewModel.StatisticsLevelLine, Mode=OneWay}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock
+                        Text="Reading the file… the statistics appear when it has been loaded."
+                        TextWrapping="Wrap"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.IsLoading), Mode=OneWay}" />
+
+                    <TextBlock Text="Most frequent messages" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,8,0,0" />
+                    <TextBlock Text="Numbers, ids and quoted values count as one. Click a row to show only those events." FontSize="12" TextWrapping="Wrap"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <ListView
+                        x:Name="TopMessagesList"
+                        ItemsSource="{x:Bind ViewModel.Statistics.TopMessages, Mode=OneWay}"
+                        SelectionMode="None"
+                        IsItemClickEnabled="True"
+                        ItemClick="OnTopMessageClick"
+                        ScrollViewer.VerticalScrollMode="Disabled"
+                        ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                        AutomationProperties.Name="Most frequent messages"
+                        ItemTemplate="{StaticResource StatGroupTemplate}" />
+
+                    <TextBlock Text="Most frequent exceptions" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,8,0,0" />
+                    <ListView
+                        x:Name="TopExceptionsList"
+                        ItemsSource="{x:Bind ViewModel.Statistics.TopExceptions, Mode=OneWay}"
+                        SelectionMode="None"
+                        IsItemClickEnabled="True"
+                        ItemClick="OnTopExceptionClick"
+                        ScrollViewer.VerticalScrollMode="Disabled"
+                        ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                        AutomationProperties.Name="Most frequent exceptions"
+                        ItemTemplate="{StaticResource StatGroupTemplate}" />
+                    <TextBlock
+                        Text="No exceptions in the events listed."
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasNoExceptionStats), Mode=OneWay}" />
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ===== Bookmarks (FR-N1) ===== -->
+            <Grid x:Name="BookmarksPanel" Grid.Row="1" Visibility="Collapsed" RowSpacing="4" Padding="0,0,8,8">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <Grid ColumnSpacing="4">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Text="Bookmarks" Style="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" />
-                    <HyperlinkButton Grid.Column="1" Content="Clear" FontSize="12" Padding="6,2"
-                                     IsEnabled="{x:Bind ViewModel.HasBookmarks, Mode=OneWay}"
-                                     ToolTipService.ToolTip="Remove every bookmark of this log"
-                                     AutomationProperties.Name="Clear bookmarks"
-                                     Click="OnClearBookmarksClick" />
-                    <Button Grid.Column="2" Padding="6" ToolTipService.ToolTip="Close the bookmarks panel" AutomationProperties.Name="Close bookmarks panel"
-                            Click="OnCloseBookmarksPanelClick">
-                        <FontIcon Glyph="&#xE711;" FontSize="10" />
-                    </Button>
-                </Grid>
+                <HyperlinkButton Content="Clear bookmarks" FontSize="12" Padding="6,2" HorizontalAlignment="Right"
+                                 IsEnabled="{x:Bind ViewModel.HasBookmarks, Mode=OneWay}"
+                                 ToolTipService.ToolTip="Remove every bookmark of this log"
+                                 Click="OnClearBookmarksClick" />
 
                 <TextBlock
                     Grid.Row="1"
                     TextWrapping="Wrap"
-                    Style="{StaticResource CaptionTextBlockStyle}"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Visibility="{x:Bind local:LogView.ToVisibilityUnless(ViewModel.HasBookmarks), Mode=OneWay}"
                     Text="No bookmarks yet. Press Ctrl+F2 on an event to bookmark it, then F2 / Shift+F2 to step through them." />
                 <ListView
                     x:Name="BookmarkList"
                     Grid.Row="1"
-                    MaxHeight="240"
                     ItemsSource="{x:Bind ViewModel.Bookmarks}"
                     SelectionMode="None"
                     IsItemClickEnabled="True"
