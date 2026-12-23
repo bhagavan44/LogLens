@@ -114,6 +114,23 @@ public class AnalysisViewModelTests
     }
 
     [Fact]
+    public async Task A_hidden_detail_pane_shows_no_view_and_computes_no_statistics()
+    {
+        var vm = Docs.Vm();
+        vm.DetailPaneHidden = true;
+
+        vm.DetailView = DetailView.Statistics;
+        await vm.WhenSettledAsync();
+        Assert.False(vm.StatisticsVisible);
+        Assert.Equal(0, vm.Statistics.Total);
+
+        vm.DetailPaneHidden = false; // the view chosen is still there
+        await vm.WhenSettledAsync();
+        Assert.True(vm.StatisticsVisible);
+        Assert.Equal(6, vm.Statistics.Total);
+    }
+
+    [Fact]
     public async Task Showing_the_statistics_summarises_the_listed_events()
     {
         var vm = Docs.Vm();

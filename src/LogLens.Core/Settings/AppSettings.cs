@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using LogLens.Core.Collections;
 using LogLens.Core.Formats;
 using LogLens.Core.Models;
 using LogLens.Core.Remote;
@@ -84,7 +85,7 @@ public sealed record SavedFilter
 
 /// <summary>
 /// User settings (<c>settings.json</c>, SPEC §6.5): appearance (FR-P1, FR-P2), timestamps and start-up (FR-P3), hide rules and saved
-/// filters (FR-P4), custom output templates (FR-F2), and the view options of the grid. The column layout and <see cref="HintsSeen"/> belong to this PC and are left out of
+/// filters (FR-P4), custom output templates (FR-F2), and the view options of the grid. The column layout, the detail pane and <see cref="HintsSeen"/> belong to this PC and are left out of
 /// an exported settings file.
 /// </summary>
 public sealed record AppSettings
@@ -103,6 +104,9 @@ public sealed record AppSettings
 
     /// <summary>More hide rules or saved filters than this are dropped when the settings are read: they are a mistake, not a list.</summary>
     public const int MaxListLength = 100;
+
+    // No screen is wider: a larger saved pane width is a mistake.
+    private const double MaxDetailPaneWidth = 4000;
 
     public int Version { get; init; } = CurrentVersion;
 
@@ -138,6 +142,12 @@ public sealed record AppSettings
 
     /// <summary>Shown columns and their widths in the log grid (FR-G1). Belongs to this PC: not exported.</summary>
     public ColumnLayout Columns { get; init; } = new();
+
+    /// <summary>The detail pane is hidden (View ▸ Details pane, FR-D6). Belongs to this PC: not exported.</summary>
+    public bool DetailPaneHidden { get; init; }
+
+    /// <summary>The width the detail pane was given, null for the automatic one (FR-D6). Belongs to this PC: not exported.</summary>
+    public double? DetailPaneWidth { get; init; }
 
     /// <summary>The first-run hints (UX-7) have been shown. Belongs to this PC: not exported, and an import keeps the current value.</summary>
     public bool HintsSeen { get; init; }
@@ -176,6 +186,9 @@ public sealed record AppSettings
         TimestampZone = Enum.IsDefined(TimestampZone) ? TimestampZone : TimestampZone.AsLogged,
         TimestampFormat = TimeDisplay.IsUsableFormat(TimestampFormat) ? TimestampFormat : TimeDisplay.DefaultFormat,
         Columns = (Columns ?? new ColumnLayout()).Normalised(),
+        DetailPaneWidth = DetailPaneWidth is { } pane && double.IsFinite(pane)
+            ? Math.Clamp(Math.Round(pane), DetailPaneSize.MinWidth, MaxDetailPaneWidth)
+            : null,
         HideRules = (HideRules ?? [])
             .Where(r => r is not null && !string.IsNullOrWhiteSpace(r.Query))
             .Select(r => r with { Name = r.Name?.Trim() ?? string.Empty, Query = r.Query.Trim() })
@@ -201,15 +214,28 @@ public sealed record AppSettings
             .ToList(),
     };
 
-    /// <summary>These settings with this PC's own part (column layout, first-run hints) taken from <paramref name="other"/>.</summary>
+    /// <summary>These settings with this PC's own part (column layout, detail pane, first-run hints) taken from <paramref name="other"/>.</summary>
     public AppSettings WithMachineStateOf(AppSettings other)
     {
         ArgumentNullException.ThrowIfNull(other);
-        return this with { Columns = other.Columns, HintsSeen = other.HintsSeen };
+        return this with
+        {
+            Columns = other.Columns,
+            DetailPaneHidden = other.DetailPaneHidden,
+            DetailPaneWidth = other.DetailPaneWidth,
+            HintsSeen = other.HintsSeen,
+        };
     }
 
     /// <summary>These settings without this PC's own part, for an exported file.</summary>
-    public AppSettings Portable() => this with { Version = CurrentVersion, Columns = new ColumnLayout(), HintsSeen = false };
+    public AppSettings Portable() => this with
+    {
+        Version = CurrentVersion,
+        Columns = new ColumnLayout(),
+        DetailPaneHidden = false,
+        DetailPaneWidth = null,
+        HintsSeen = false,
+    };
 
     // A record compares lists by reference; settings compare them by value, so "nothing changed" is noticed after a load or an edit.
     // Keep this in step with the properties above (SettingsModelTests changes each property in turn).
@@ -228,6 +254,8 @@ public sealed record AppSettings
            && WrapMessages == other.WrapMessages
            && ShowTimeline == other.ShowTimeline
            && Equals(Columns, other.Columns)
+           && DetailPaneHidden == other.DetailPaneHidden
+           && Nullable.Equals(DetailPaneWidth, other.DetailPaneWidth)
            && HintsSeen == other.HintsSeen
            && SequenceEqual(HideRules, other.HideRules)
            && SequenceEqual(SavedFilters, other.SavedFilters)

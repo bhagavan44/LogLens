@@ -71,6 +71,7 @@ public sealed partial class MainWindow
             ("Ctrl+T", "Tail: show new events as they are written"),
             ("Ctrl+Shift+P", "Pause / resume the tail"),
             ("F5", "Refresh: read what was written since"),
+            ("Ctrl+D", "Hide or show the details pane"),
             ("↑ ↓ PgUp PgDn Home End", "Move through events (Shift extends the selection)"),
             ("Ctrl+A", "Select all events"),
             ("Ctrl+C / Ctrl+Shift+C", "Copy rows / original lines"),

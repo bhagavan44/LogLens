@@ -72,7 +72,7 @@ public sealed partial class LogViewModel
     /// <summary>The detail pane shows the bookmarks.</summary>
     public bool BookmarksPanelVisible
     {
-        get => DetailView == DetailView.Bookmarks;
+        get => DetailView == DetailView.Bookmarks && !DetailPaneHidden;
         set => Show(DetailView.Bookmarks, value);
     }
 

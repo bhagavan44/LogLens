@@ -152,6 +152,8 @@ one scrolling page holding FR-D1 … FR-D5, so a stack trace needs no extra clic
 - **FR-D4** Metadata: file name, line / byte offset, event number.
 - **FR-D5** *(structured formats)* Message template and a properties table with *Filter to this
   value* / *Exclude this value*.
+- **FR-D6** The pane can be resized (drag or arrow keys) and hidden (*View ▸ Details pane*, Ctrl+D); both
+  are remembered per PC, not exported. Statistics and Bookmarks show a hidden pane.
 
 ### 3.4 Filtering and search
 
@@ -243,7 +245,7 @@ scrolls; the line of quick-filter chips and *Clear filters* is there only while 
 ### 4.2 UX requirements
 
 - **UX-1** Keyboard-first: Ctrl+O open, Ctrl+F find, F3 / Shift+F3, Ctrl+G go to, Ctrl+L query bar,
-  Ctrl+T tail, Ctrl+W close tab, Esc clears, F1 shortcut list.
+  Ctrl+T tail, Ctrl+D details pane, Ctrl+W close tab, Esc clears, F1 shortcut list.
 - **UX-2** Empty state on launch: drop zone, recent files and an *Open* button.
 - **UX-3** Useful error states: file not found, access denied, "0 events parsed — check the format",
   query errors with their position. When the filters leave nothing, list each filter in force with a

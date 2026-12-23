@@ -30,10 +30,15 @@ public sealed partial class LogViewModel
     [NotifyPropertyChangedFor(nameof(StatisticsVisible), nameof(BookmarksPanelVisible))]
     public partial DetailView DetailView { get; set; }
 
+    /// <summary>The detail pane is hidden (the setting of FR-D6), so none of its views is showing.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StatisticsVisible), nameof(BookmarksPanelVisible))]
+    public partial bool DetailPaneHidden { get; set; }
+
     /// <summary>The statistics are showing (and only then computed and kept up to date).</summary>
     public bool StatisticsVisible
     {
-        get => DetailView == DetailView.Statistics;
+        get => DetailView == DetailView.Statistics && !DetailPaneHidden;
         set => Show(DetailView.Statistics, value);
     }
 
@@ -62,7 +67,11 @@ public sealed partial class LogViewModel
         }
     }
 
-    partial void OnDetailViewChanged(DetailView value)
+    partial void OnDetailViewChanged(DetailView value) => ComputeStatisticsIfShowing();
+
+    partial void OnDetailPaneHiddenChanged(bool value) => ComputeStatisticsIfShowing();
+
+    private void ComputeStatisticsIfShowing()
     {
         if (StatisticsVisible)
         {

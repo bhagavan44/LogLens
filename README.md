@@ -95,6 +95,11 @@ exception with its stack trace (*Copy exception*) and, under *Raw text*, the eve
 file. For structured logs it also shows the message template and every property; the buttons next to a
 value (or right-click it) filter the list to that value or exclude it, and *Copy value* copies it.
 
+Drag the pane's left edge to size it, or Tab to the edge and use the left and right arrows (Home, or a
+double-click, goes back to the automatic width). *View ▸ Details pane* (Ctrl+D) hides and shows it;
+opening *Statistics* or *Bookmarks* brings it back. The width and whether it is hidden are remembered on
+this PC and, like the column layout, are not part of exported settings.
+
 ### Finding things
 
 The **filter bar** above the list narrows it down; all filters combine, the status bar shows how many
@@ -198,6 +203,7 @@ With tail off, **Refresh** (F5) reads what was written since the file was last r
 | Ctrl+Shift+P | Pause / resume the tail |
 | Ctrl+Shift+R | Open from remote host |
 | F5 | Refresh (with tail off) |
+| Ctrl+D | Hide or show the details pane |
 
 Files are read as UTF-8, or UTF-16 when they start with a byte-order mark.
 

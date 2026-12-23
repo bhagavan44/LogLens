@@ -11,6 +11,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage.Pickers;
 using Windows.System;
@@ -60,6 +61,8 @@ public sealed partial class LogView : UserControl
     public LogViewModel ViewModel { get; }
 
     private bool _announcedNoMatches;
+    private double? _paneWidth; // null = automatic
+    private double _paneDragStart;
     private TextBox? _selectionBox; // the detail text box selected in last (find all)
 
     /// <summary>The query bar, where the first-run hint points (UX-7).</summary>
@@ -195,6 +198,9 @@ public sealed partial class LogView : UserControl
         ViewModel.NewestFirst = settings.NewestFirst;
         ViewModel.SetTimeDisplay(settings.ToTimeDisplay());
         ViewModel.SetHideRules(settings.HideRules);
+        ViewModel.DetailPaneHidden = settings.DetailPaneHidden;
+        _paneWidth = settings.DetailPaneWidth;
+        ApplyDetailPane();
 
         var font = LogFormat.TextFont(settings.FontFamily);
         EventGrid.TextFont = font;
@@ -343,6 +349,81 @@ public sealed partial class LogView : UserControl
         _settings.Update(s => s with { Columns = _columns });
     }
 
+    // ------------------------------------------------------------------ detail pane size (FR-D6)
+
+    // The window's width decides how wide the pane can be; a hidden pane takes none of it.
+    private void ApplyDetailPane()
+    {
+        var hidden = ViewModel.DetailPaneHidden;
+        if (hidden && XamlRoot is not null && FocusManager.GetFocusedElement(XamlRoot) is DependencyObject focused && IsInDetailPane(focused))
+        {
+            EventGrid.Focus(FocusState.Programmatic); // don't leave the keyboard in something that just went away
+        }
+
+        DetailPane.Visibility = PaneGrip.Visibility = ToVisibility(!hidden);
+        if (ActualWidth > 0 || hidden)
+        {
+            DetailColumn.Width = new GridLength(hidden ? 0 : DetailPaneSize.Width(_paneWidth, ActualWidth));
+        }
+    }
+
+    private bool IsInDetailPane(DependencyObject element)
+    {
+        for (var node = element; node is not null; node = VisualTreeHelper.GetParent(node))
+        {
+            if (ReferenceEquals(node, DetailPane) || ReferenceEquals(node, PaneGrip))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void ShowDetailPane()
+    {
+        if (_settings.Current.DetailPaneHidden)
+        {
+            _settings.Update(s => s with { DetailPaneHidden = false }); // every tab follows through SettingsService.Changed
+        }
+    }
+
+    private void OnViewSizeChanged(object sender, SizeChangedEventArgs e) => ApplyDetailPane();
+
+    private void OnPaneDragStarted(object? sender, EventArgs e) => _paneDragStart = DetailColumn.ActualWidth;
+
+    private void OnPaneDragDelta(object? sender, double delta) => PreviewPaneWidth(_paneDragStart + delta);
+
+    // A click on the grip without a drag leaves an automatic width automatic.
+    private void OnPaneDragCompleted(object? sender, EventArgs e)
+    {
+        if (_paneWidth != _settings.Current.DetailPaneWidth)
+        {
+            SavePaneWidth();
+        }
+    }
+
+    private void OnPaneNudged(object? sender, double delta)
+    {
+        PreviewPaneWidth(DetailColumn.ActualWidth + delta);
+        SavePaneWidth();
+    }
+
+    private void OnPaneReset(object? sender, EventArgs e)
+    {
+        _paneWidth = null;
+        ApplyDetailPane();
+        SavePaneWidth();
+    }
+
+    private void PreviewPaneWidth(double width)
+    {
+        _paneWidth = Math.Round(Math.Clamp(width, DetailPaneSize.MinWidth, DetailPaneSize.Max(ActualWidth)));
+        ApplyDetailPane();
+    }
+
+    private void SavePaneWidth() => _settings.Update(s => s with { DetailPaneWidth = _paneWidth });
+
     // ------------------------------------------------------------------ saved filters (FR-S7)
 
     /// <summary>Fills the Saved menu: one item per saved filter (ticked when it is in force), then Save and Delete.</summary>
@@ -439,7 +520,16 @@ public sealed partial class LogView : UserControl
     private void OnTimelineClearRequested(object? sender, EventArgs e) => ViewModel.ClearTime();
 
     /// <summary>View ▸ Statistics: shows the statistics in the detail pane, or goes back to the event.</summary>
-    public void ToggleStatistics() => ViewModel.StatisticsVisible = !ViewModel.StatisticsVisible;
+    public void ToggleStatistics()
+    {
+        var show = !ViewModel.StatisticsVisible; // false while the pane is hidden, so that shows it
+        if (show)
+        {
+            ShowDetailPane();
+        }
+
+        ViewModel.StatisticsVisible = show;
+    }
 
     private void OnTopMessageClick(object sender, ItemClickEventArgs e)
     {
@@ -590,7 +680,16 @@ public sealed partial class LogView : UserControl
     public void ClearBookmarks() => ViewModel.ClearBookmarks();
 
     /// <summary>View ▸ Bookmarks: shows the bookmarks in the detail pane, or goes back to the event.</summary>
-    public void ToggleBookmarksPanel() => ViewModel.BookmarksPanelVisible = !ViewModel.BookmarksPanelVisible;
+    public void ToggleBookmarksPanel()
+    {
+        var show = !ViewModel.BookmarksPanelVisible;
+        if (show)
+        {
+            ShowDetailPane();
+        }
+
+        ViewModel.BookmarksPanelVisible = show;
+    }
 
     private void OnBookmarksChanged(object? sender, EventArgs e)
     {
@@ -602,6 +701,7 @@ public sealed partial class LogView : UserControl
     {
         BookmarkHint.Text = text;
         BookmarkHint.Visibility = Visibility.Visible;
+        ShowDetailPane();
         ViewModel.BookmarksPanelVisible = true;
     }
 

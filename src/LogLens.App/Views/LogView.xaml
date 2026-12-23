@@ -5,7 +5,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:LogLens.App.Views"
     xmlns:analysis="using:LogLens.Core.Analysis"
-    xmlns:vm="using:LogLens.ViewModels">
+    xmlns:vm="using:LogLens.ViewModels"
+    SizeChanged="OnViewSizeChanged">
 
     <UserControl.Resources>
         <!-- Live state in the status bar: green while following, amber while held back (paused, waiting, reconnecting). -->
@@ -37,8 +38,9 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="3*" />
-            <ColumnDefinition Width="2*" MinWidth="280" MaxWidth="640" />
+            <ColumnDefinition Width="*" />
+            <!-- Sized in code from the settings (FR-D6). -->
+            <ColumnDefinition x:Name="DetailColumn" Width="320" />
         </Grid.ColumnDefinitions>
 
         <!-- ===== Filter bar: query (FR-S4), levels (FR-S1), time window (FR-S2), quick-filter chips (FR-S5) ===== -->
@@ -608,8 +610,9 @@
             </Button>
         </Grid>
 
-        <!-- ===== Detail pane (FR-D1 … FR-D5, FR-X1, FR-N1): the active event, the statistics or the bookmarks ===== -->
+        <!-- ===== Detail pane (FR-D1 … FR-D6, FR-X1, FR-N1): the active event, the statistics or the bookmarks ===== -->
         <Grid
+            x:Name="DetailPane"
             Grid.Row="3"
             Grid.Column="1"
             Padding="12,4,4,0"
@@ -908,6 +911,28 @@
                     AutomationProperties.LiveSetting="Polite" />
             </Grid>
         </Grid>
+
+        <!-- The pane's left edge: drag it, or focus it and use the arrow keys (FR-D6). Inside the pane, clear of the list's scrollbar. -->
+        <local:ColumnGrip
+            x:Name="PaneGrip"
+            Grid.Row="3"
+            Grid.Column="1"
+            Width="9"
+            HorizontalAlignment="Left"
+            Direction="-1"
+            DragStarted="OnPaneDragStarted"
+            DragDelta="OnPaneDragDelta"
+            DragCompleted="OnPaneDragCompleted"
+            Nudged="OnPaneNudged"
+            ResetRequested="OnPaneReset"
+            AutomationProperties.Name="Width of the details pane"
+            AutomationProperties.HelpText="Left and right arrows resize the pane; Home resets it."
+            ToolTipService.ToolTip="Drag to resize; double-click to reset">
+            <Grid Background="Transparent">
+                <Rectangle Width="3" Height="32" RadiusX="1.5" RadiusY="1.5" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Fill="{ThemeResource ControlStrongFillColorDefaultBrush}" />
+            </Grid>
+        </local:ColumnGrip>
 
         <!-- ===== Status bar ===== -->
         <Border
