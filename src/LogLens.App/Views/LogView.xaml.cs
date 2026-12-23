@@ -59,6 +59,8 @@ public sealed partial class LogView : UserControl
 
     public LogViewModel ViewModel { get; }
 
+    private bool _announcedNoMatches;
+
     /// <summary>The query bar, where the first-run hint points (UX-7).</summary>
     public FrameworkElement FilterTarget => QueryBox;
 
@@ -148,6 +150,26 @@ public sealed partial class LogView : UserControl
         {
             SyncTimeColumn(); // the log now spans one day, or more than one
         }
+        else if (e.PropertyName == nameof(LogViewModel.ShowNoMatches))
+        {
+            AnnounceNoMatches();
+        }
+    }
+
+    // Said once when the list empties: the panel that replaces it doesn't take focus.
+    private void AnnounceNoMatches()
+    {
+        if (ViewModel.ShowNoMatches && !_announcedNoMatches
+            && Microsoft.UI.Xaml.Automation.Peers.FrameworkElementAutomationPeer.CreatePeerForElement(EventGrid) is { } peer)
+        {
+            peer.RaiseNotificationEvent(
+                Microsoft.UI.Xaml.Automation.Peers.AutomationNotificationKind.ActionCompleted,
+                Microsoft.UI.Xaml.Automation.Peers.AutomationNotificationProcessing.MostRecent,
+                "No events match these filters",
+                "NoMatches");
+        }
+
+        _announcedNoMatches = ViewModel.ShowNoMatches;
     }
 
     // ------------------------------------------------------------------ view options (settings, FR-G1, FR-G3, FR-G6)
@@ -740,6 +762,38 @@ public sealed partial class LogView : UserControl
     {
         ViewModel.ClearHiddenGroups();
         KeepKeyboardFocus(sender);
+    }
+
+    // Removing one filter can leave the list empty with other lines, so the keyboard stays in the empty list; once events are back, it
+    // moves to them.
+    private async void OnRemoveFilterClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: ActiveFilter filter } button)
+        {
+            return;
+        }
+
+        var keyboard = button.FocusState == FocusState.Keyboard;
+        var index = ViewModel.NoMatchFilters.IndexOf(filter);
+        filter.Remove();
+        if (!keyboard)
+        {
+            return;
+        }
+
+        await ViewModel.WhenSettledAsync();
+        if (!ViewModel.ShowNoMatches)
+        {
+            EventGrid.Focus(FocusState.Keyboard);
+            return;
+        }
+
+        NoMatchList.UpdateLayout();
+        var next = Math.Clamp(index, 0, Math.Max(0, ViewModel.NoMatchFilters.Count - 1));
+        if (NoMatchList.ContainerFromIndex(next) is { } container && FocusManager.FindFirstFocusableElement(container) is Control control)
+        {
+            control.Focus(FocusState.Keyboard);
+        }
     }
 
     // The button just used goes away with its filter (and the whole line with the last one): a keyboard user lands on the query box

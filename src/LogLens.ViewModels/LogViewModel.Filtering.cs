@@ -549,8 +549,10 @@ public sealed partial class LogViewModel
             var apply = _lastQueuedApply;
             var search = _lastScheduledSearch;
             var analysis = _lastAnalysis;
-            await Task.WhenAll(apply, search, analysis);
-            if (ReferenceEquals(apply, _lastQueuedApply) && ReferenceEquals(search, _lastScheduledSearch) && ReferenceEquals(analysis, _lastAnalysis))
+            var count = _lastCount;
+            await Task.WhenAll(apply, search, analysis, count);
+            if (ReferenceEquals(apply, _lastQueuedApply) && ReferenceEquals(search, _lastScheduledSearch) && ReferenceEquals(analysis, _lastAnalysis)
+                && ReferenceEquals(count, _lastCount))
             {
                 return;
             }
@@ -618,7 +620,7 @@ public sealed partial class LogViewModel
             HasActiveFilters = spec.IsActive;
             HasClearableFilters = (spec with { Hide = [] }).IsActive;
             OnPropertyChanged(nameof(Events));
-            OnPropertyChanged(nameof(ShowNoMatches));
+            RefreshNoMatches();
             OnPropertyChanged(nameof(StatusText));
             FilterApplied?.Invoke(this, keep);
             ScheduleAnalysis(TimeSpan.Zero);

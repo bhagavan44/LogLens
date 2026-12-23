@@ -122,6 +122,9 @@ narrow window.
   with different numbers, ids or quoted values), show only or hide its level, or show the events
   within ± 30 s of it. Active quick filters show as chips on a line of their own, next to *Clear
   filters*; click a chip to remove it.
+- **Nothing left?** When the filters leave no event, the list names each one in force (levels, query,
+  time range, quick filters, hide rules, *Only matches*) with how many events it hides and a *Remove*
+  button for just that one. The counts are left out if a log is too large to count quickly.
 - **Saved filters**: *Saved ▸ Save current filter…* keeps the query and the level buttons under a name;
   pick it from the *Saved* menu of any log to apply it again (the tick shows the one in force), or delete
   it there.

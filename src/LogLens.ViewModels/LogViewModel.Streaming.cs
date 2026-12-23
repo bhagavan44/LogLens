@@ -262,6 +262,7 @@ public sealed partial class LogViewModel : IDisposable
         _searchCancellation?.Cancel();
         _searchDebounceCancellation?.Cancel();
         _analysisCancellation?.Cancel();
+        _countCancellation?.Cancel();
         var stream = _stream;
         _stream = null;
         if (stream is not null)
@@ -421,7 +422,6 @@ public sealed partial class LogViewModel : IDisposable
         if (added > 0 || removed > 0)
         {
             UpdateMatchesAfterSync(firstRow, removed, added);
-            OnPropertyChanged(nameof(ShowNoMatches));
             RowsChanged?.Invoke(this, new RowsChange(firstRow, removed, added));
             if (_contextActive)
             {
@@ -435,6 +435,7 @@ public sealed partial class LogViewModel : IDisposable
         // was added: the filter may have left out every new event because its expression gave up.
         if (change.Removed > 0 || change.Added > 0)
         {
+            RefreshNoMatches(); // new events that don't match still change what each filter hides
             if (_appliedSpec is { } applied && HasSlowExpression(applied))
             {
                 QueueApply();
@@ -502,7 +503,7 @@ public sealed partial class LogViewModel : IDisposable
         _loadClock.Restart();
         IsLoading = true;
 
-        OnPropertyChanged(nameof(ShowNoMatches));
+        RefreshNoMatches();
         OnPropertyChanged(nameof(StatusText));
         RowsReset?.Invoke(this, EventArgs.Empty);
         NoticeRaised?.Invoke(this, new Notice(NoticeSeverity.Informational, $"{Document.FileName} was read again", reset.Reason));

@@ -33,6 +33,66 @@ public sealed record FilterSpec
     public bool IsActive => Levels != LevelMask.All || !Time.IsOpen || Query is not null || OnlyMatching is not null || Pin is not null
                             || Exclude.Count > 0 || Hide.Count > 0;
 
+    /// <summary>
+    /// Each filter that removes events, on its own, in the order they are cheapest to check. An event is listed when every one keeps it.
+    /// </summary>
+    public IReadOnlyList<FilterCondition> Conditions()
+    {
+        var conditions = new List<FilterCondition>();
+        if (Levels != LevelMask.All)
+        {
+            var levels = Levels;
+            conditions.Add(new FilterCondition(FilterKind.Levels, e => LevelMask.Allows(levels, e.Level)));
+        }
+
+        if (!Time.IsOpen)
+        {
+            var time = Time;
+            var zone = Zone;
+            conditions.Add(new FilterCondition(FilterKind.Time, e => !e.IsUnparsed && time.Contains(TimeRange.WallClock(e.Timestamp, zone))));
+        }
+
+        foreach (var group in Exclude)
+        {
+            var hidden = group.Predicate;
+            conditions.Add(new FilterCondition(FilterKind.HiddenGroup, e => !hidden(e), group));
+        }
+
+        if (Hide.Count > 0)
+        {
+            var rules = Hide.Select(h => h.Predicate).ToArray();
+            conditions.Add(new FilterCondition(FilterKind.HideRules, e =>
+            {
+                foreach (var rule in rules)
+                {
+                    if (rule(e))
+                    {
+                        return false;
+                    }
+                }
+
+                return true;
+            }));
+        }
+
+        if (Pin is { } pin)
+        {
+            conditions.Add(new FilterCondition(FilterKind.Pin, pin.Predicate, pin));
+        }
+
+        if (Query is { } query)
+        {
+            conditions.Add(new FilterCondition(FilterKind.Query, query.Predicate));
+        }
+
+        if (OnlyMatching is { } matcher)
+        {
+            conditions.Add(new FilterCondition(FilterKind.OnlyMatches, matcher.IsMatch));
+        }
+
+        return conditions;
+    }
+
     /// <summary>The combined predicate, or null when nothing is filtered (the caller can then show every event without scanning).</summary>
     /// <remarks>The predicate is thread-safe, so a filter pass can run it on a worker thread.</remarks>
     public Func<LogEvent, bool>? BuildPredicate()
@@ -42,46 +102,32 @@ public sealed record FilterSpec
             return null;
         }
 
-        var levels = Levels;
-        var checkLevels = levels != LevelMask.All;
-        var time = Time.IsOpen ? null : Time;
-        var query = Query?.Predicate;
-        var matcher = OnlyMatching;
-        var pin = Pin?.Predicate;
-        var exclude = Exclude.Select(x => x.Predicate).Concat(Hide.Select(h => h.Predicate)).ToArray();
-        var zone = Zone;
-
+        var conditions = Conditions().Select(c => c.Keeps).ToArray();
         return e =>
         {
-            if (checkLevels && !LevelMask.Allows(levels, e.Level))
+            foreach (var keeps in conditions)
             {
-                return false;
-            }
-
-            if (time is not null && (e.IsUnparsed || !time.Contains(TimeRange.WallClock(e.Timestamp, zone))))
-            {
-                return false;
-            }
-
-            foreach (var hidden in exclude)
-            {
-                if (hidden(e))
+                if (!keeps(e))
                 {
                     return false;
                 }
             }
 
-            if (pin is not null && !pin(e))
-            {
-                return false;
-            }
-
-            if (query is not null && !query(e))
-            {
-                return false;
-            }
-
-            return matcher is null || matcher.IsMatch(e);
+            return true;
         };
     }
+
+    /// <summary>
+    /// The same filters with their own copies of the regular expressions. Counting what each filter hides runs it on every event, which
+    /// the filter pass itself does not; an expression that gives up there (NFR-10) must not make the applied one look slow.
+    /// </summary>
+    public FilterSpec WithOwnExpressions() => this with
+    {
+        Query = Query is null ? null : Recompile(Query),
+        Hide = [.. Hide.Select(Recompile)],
+        OnlyMatching = OnlyMatching?.Copy(),
+    };
+
+    private CompiledQuery Recompile(CompiledQuery query)
+        => QueryParser.TryParse(query.Text, Zone, out var copy, out _) && copy is not null ? copy : query;
 }

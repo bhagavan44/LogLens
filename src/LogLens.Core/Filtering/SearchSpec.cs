@@ -34,6 +34,7 @@ public sealed class SearchMatcher
 {
     private const int MaxHighlights = 64;
 
+    private readonly SearchSpec _spec;
     private readonly UserRegex? _regex;
     private readonly string _text;
     private readonly StringComparison _comparison;
@@ -41,6 +42,7 @@ public sealed class SearchMatcher
 
     internal SearchMatcher(SearchSpec spec)
     {
+        _spec = spec;
         _text = spec.Text;
         _includeException = spec.IncludeException;
         _comparison = spec.MatchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
@@ -62,6 +64,9 @@ public sealed class SearchMatcher
             _regex = UserRegex.Create(pattern, options);
         }
     }
+
+    /// <summary>A matcher for the same text that shares nothing with this one, its regular expression's timeout count included.</summary>
+    internal SearchMatcher Copy() => new(_spec);
 
     /// <summary>The regular expression timed out too often on this log and no longer matches anything (NFR-10).</summary>
     public bool TooSlow => _regex?.TooSlow == true;

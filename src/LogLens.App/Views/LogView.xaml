@@ -550,15 +550,43 @@
                 </local:LogGrid.ContextFlyout>
             </local:LogGrid>
 
-            <TextBlock
+            <!-- Nothing left to list: every filter in force, what it hides, and a way to take just that one off. -->
+            <ScrollViewer
                 Grid.Row="1"
-                Margin="16"
-                HorizontalAlignment="Center"
+                HorizontalAlignment="Stretch"
                 VerticalAlignment="Top"
-                TextWrapping="Wrap"
-                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.ShowNoMatches), Mode=OneWay}"
-                Text="No events match the filters." />
+                Padding="16,32,16,16"
+                VerticalScrollBarVisibility="Auto"
+                Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.ShowNoMatches), Mode=OneWay}">
+                <StackPanel MaxWidth="460" Spacing="12">
+                    <TextBlock Text="No events match these filters" Style="{StaticResource SubtitleTextBlockStyle}"
+                               TextWrapping="Wrap" HorizontalTextAlignment="Center" AutomationProperties.HeadingLevel="Level1" />
+                    <ItemsControl x:Name="NoMatchList" ItemsSource="{x:Bind ViewModel.NoMatchFilters, Mode=OneWay}" IsTabStop="False"
+                                  AutomationProperties.Name="Active filters">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ActiveFilter">
+                                <Grid Padding="0,8" ColumnSpacing="12" BorderThickness="0,0,0,1"
+                                      BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{x:Bind Label}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
+                                                   ToolTipService.ToolTip="{x:Bind Label}" />
+                                        <TextBlock Text="{x:Bind CountText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Content="Remove" FontSize="12" VerticalAlignment="Center"
+                                            Tag="{x:Bind}" AutomationProperties.Name="{x:Bind RemoveName}" Click="OnRemoveFilterClick" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Content="Clear filters" HorizontalAlignment="Center" Click="OnClearFiltersClick"
+                            Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasClearableFilters), Mode=OneWay}" />
+                </StackPanel>
+            </ScrollViewer>
 
             <!-- FR-T2: new events arrived while the list was scrolled away from the end. -->
             <Button

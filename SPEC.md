@@ -243,7 +243,9 @@ scrolls; the line of quick-filter chips and *Clear filters* is there only while 
   Ctrl+T tail, Ctrl+W close tab, Esc clears, F1 shortcut list.
 - **UX-2** Empty state on launch: drop zone, recent files and an *Open* button.
 - **UX-3** Useful error states: file not found, access denied, "0 events parsed — check the format",
-  query errors with their position.
+  query errors with their position. When the filters leave nothing, list each filter in force with a
+  button to remove just that one, *Clear filters*, and how many events each hides on its own (counted
+  off the UI thread, and left out if that would take longer than the NFR-4 target).
 - **UX-4** Large files load in the background with progress and cancel; the grid is usable as soon
   as the first rows are parsed.
 - **UX-5** Accessibility: full keyboard navigation, UI Automation names, a screen-reader-friendly
