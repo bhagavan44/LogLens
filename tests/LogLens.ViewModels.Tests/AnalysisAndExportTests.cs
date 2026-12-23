@@ -89,7 +89,7 @@ public class AnalysisViewModelTests
     }
 
     [Fact]
-    public void The_detail_pane_shows_one_view_at_a_time()
+    public async Task The_detail_pane_shows_one_view_at_a_time()
     {
         var vm = Docs.Vm();
         var changed = new List<string?>();
@@ -97,6 +97,7 @@ public class AnalysisViewModelTests
         Assert.Equal(DetailView.Event, vm.DetailView);
 
         vm.StatisticsVisible = true;
+        await vm.WhenSettledAsync(); // the statistics raise PropertyChanged from a worker thread
         Assert.Equal(DetailView.Statistics, vm.DetailView);
         Assert.False(vm.BookmarksPanelVisible);
 
