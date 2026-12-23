@@ -11,14 +11,15 @@ using LogLens.Core.Models;
 namespace LogLens.App.Views;
 
 /// <summary>
-/// The timeline histogram (FR-N2): events over time as bars stacked by level. Dragging across it (or clicking one bar) raises
-/// <see cref="RangeSelected"/> so the list can be narrowed to that time range; the range currently applied is drawn as a band.
+/// The timeline histogram (FR-N2): events over time as bars stacked by level, with a lane under them marking the worst level of each bar
+/// (<see cref="TimelineMarks"/>). Dragging across it (or clicking one bar) raises <see cref="RangeSelected"/> so the list can be narrowed
+/// to that time range; the range currently applied is drawn as a band.
 /// </summary>
 public sealed partial class TimelineStrip : UserControl
 {
     private const double DragThreshold = 4;
 
-    // Bottom to top: quiet levels first so errors sit on top and stay visible on a busy bar.
+    // Bottom to top: quiet levels first, errors on top. A busy bar can leave an error too thin to see; the lane below shows it.
     private static readonly LogLevel[] StackOrder =
     [
         LogLevel.Verbose, LogLevel.Debug, LogLevel.Information, LogLevel.Warning, LogLevel.Error, LogLevel.Fatal, LogLevel.Unknown,
@@ -92,12 +93,17 @@ public sealed partial class TimelineStrip : UserControl
         var n = _data.BucketCount;
         var step = width / n;
         var barWidth = Math.Max(1, step >= 3 ? step - 1 : step);
-        var scale = (height - 3) / Math.Max(1, _data.MaxTotal);
+        var markWidth = Math.Max(2, barWidth);
+        var barsBottom = height - 1 - TimelineMarks.LaneHeight - TimelineMarks.LaneGap;
+        var laneTop = barsBottom + TimelineMarks.LaneGap;
+        var scale = Math.Max(0, barsBottom - 2) / Math.Max(1, _data.MaxTotal);
 
         // Bars outside the applied window are drawn dimmed, so the range the list is showing stands out.
         var dimOutside = !_window.IsOpen;
         var inside = StackOrder.ToDictionary(level => level, _ => new GeometryGroup());
         var outside = StackOrder.ToDictionary(level => level, _ => new GeometryGroup());
+        var insideMarks = TimelineMarks.Levels.ToDictionary(level => level, _ => new GeometryGroup());
+        var outsideMarks = TimelineMarks.Levels.ToDictionary(level => level, _ => new GeometryGroup());
         for (var bucket = 0; bucket < n; bucket++)
         {
             var total = _data.Totals[bucket];
@@ -106,12 +112,13 @@ public sealed partial class TimelineStrip : UserControl
                 continue;
             }
 
-            var groups = dimOutside && !Overlaps(bucket) ? outside : inside;
+            var dimmed = dimOutside && !Overlaps(bucket);
+            var groups = dimmed ? outside : inside;
 
-            // A bucket with any events is at least 3 px tall so a lone error is not invisible next to a big spike.
+            // A bucket with any events is at least 3 px tall so a few events are not invisible next to a big spike.
             var barHeight = Math.Max(3, total * scale);
             var x = bucket * step;
-            var y = height - 1;
+            var y = barsBottom;
             foreach (var level in StackOrder)
             {
                 var count = _data.CountsByLevel[(int)level][bucket];
@@ -123,6 +130,12 @@ public sealed partial class TimelineStrip : UserControl
                 var segment = barHeight * count / total;
                 y -= segment;
                 groups[level].Children.Add(new RectangleGeometry { Rect = new Windows.Foundation.Rect(x, y, barWidth, segment) });
+            }
+
+            if (_data.WorstLevel(bucket) is { } worst)
+            {
+                var mark = new Windows.Foundation.Rect(x, laneTop, markWidth, TimelineMarks.Height(worst));
+                (dimmed ? outsideMarks : insideMarks)[worst].Children.Add(new RectangleGeometry { Rect = mark });
             }
         }
 
@@ -136,6 +149,33 @@ public sealed partial class TimelineStrip : UserControl
                 }
             }
         }
+
+        foreach (var (marks, opacity) in new[] { (outsideMarks, 0.35), (insideMarks, 1.0) })
+        {
+            foreach (var level in TimelineMarks.Levels)
+            {
+                if (marks[level].Children.Count > 0)
+                {
+                    BarsCanvas.Children.Add(Mark(level, marks[level], opacity));
+                }
+            }
+        }
+    }
+
+    /// <summary>The marks of one level. In high contrast (UX-6) they take the text colour, and their length tells the levels apart.</summary>
+    private Microsoft.UI.Xaml.Shapes.Path Mark(LogLevel level, GeometryGroup data, double opacity)
+    {
+        var path = new Microsoft.UI.Xaml.Shapes.Path { Data = data, Opacity = opacity };
+        if (LogFormat.IsHighContrast)
+        {
+            path.Style = (Style)Resources["HighContrastMarkStyle"];
+        }
+        else
+        {
+            path.Fill = LogFormat.BadgeBackground(level);
+        }
+
+        return path;
     }
 
     /// <summary>Whether a bucket overlaps the applied time window.</summary>

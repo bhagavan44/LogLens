@@ -48,6 +48,20 @@ public sealed class TimelineData
 
     public DateTime BucketStart(int bucket) => Start + (BucketSpan * bucket);
 
+    /// <summary>The worst of Fatal, Error and Warning among a bucket's events; null when it holds none of them.</summary>
+    public LogLevel? WorstLevel(int bucket)
+    {
+        foreach (var level in TimelineMarks.Levels)
+        {
+            if (CountsByLevel[(int)level][bucket] > 0)
+            {
+                return level;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>The bucket containing <paramref name="time"/>, clamped to the histogram's range; -1 for an empty histogram.</summary>
     public int BucketAt(DateTime time)
     {
@@ -63,6 +77,31 @@ public sealed class TimelineData
     /// <summary>The time at <paramref name="fraction"/> (0 … 1) across the histogram.</summary>
     public DateTime TimeAt(double fraction)
         => Start + TimeSpan.FromTicks((long)(Math.Clamp(fraction, 0, 1) * (End - Start).Ticks));
+}
+
+/// <summary>
+/// The lane under the timeline's bars: one mark per bucket with a warning or worse, so that a single error stays visible beside hundreds of
+/// other events. A worse level has a longer mark, so colour is not the only cue (UX-5). Sizes are in device-independent pixels.
+/// </summary>
+public static class TimelineMarks
+{
+    /// <summary>Height of the lane: the longest mark.</summary>
+    public const double LaneHeight = 14;
+
+    /// <summary>Space between the bars and the lane.</summary>
+    public const double LaneGap = 3;
+
+    /// <summary>The levels that get a mark, worst first.</summary>
+    public static IReadOnlyList<LogLevel> Levels { get; } = [LogLevel.Fatal, LogLevel.Error, LogLevel.Warning];
+
+    /// <summary>How far the mark of <paramref name="level"/> reaches down the lane; 0 for a level without a mark.</summary>
+    public static double Height(LogLevel level) => level switch
+    {
+        LogLevel.Fatal => LaneHeight,
+        LogLevel.Error => 10,
+        LogLevel.Warning => 5,
+        _ => 0,
+    };
 }
 
 public static class TimelineBuilder

@@ -197,6 +197,9 @@ Small, quiet corners. Badges are 3 px rounded rectangles (18 px tall). Level str
 ### Filter Chips and Toolbar
 - Standard Fluent toggle buttons and drop-downs, 8 px horizontal padding, 6 px spacing; each level chip leads with its stripe and ends with its count.
 
+### Timeline
+- Bars show how many events each slice of time has, stacked by level. A lane under them marks the worst level of each slice that has a warning or worse: Warning 5 px, Error 10 px, Fatal 14 px long, so a single error is visible and length says what colour says. In high contrast the marks take the text colour.
+
 ### Status Bar
 - Fluent Caption text in secondary colour. The live state text takes green or amber tone, and always writes the state out.
 

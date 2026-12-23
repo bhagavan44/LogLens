@@ -180,5 +180,53 @@ public class AnalysisTests
         Assert.Equal(data.BucketStart(5), data.Start + (data.BucketSpan * 5));
     }
 
+    [Fact]
+    public void A_lone_error_in_a_busy_bucket_is_the_worst_level_of_that_bucket()
+    {
+        var events = Enumerable.Range(0, 400).Select(i => Event(i, 0)).Append(Event(400, 0, LogLevel.Error)).Append(Event(401, 100)).ToArray();
+
+        var data = TimelineBuilder.Build(events, null, buckets: 10);
+
+        Assert.Equal(LogLevel.Error, data.WorstLevel(0));
+        Assert.Null(data.WorstLevel(9));
+    }
+
+    [Theory]
+    [InlineData(LogLevel.Warning, LogLevel.Information, LogLevel.Warning)]
+    [InlineData(LogLevel.Warning, LogLevel.Error, LogLevel.Error)]
+    [InlineData(LogLevel.Fatal, LogLevel.Error, LogLevel.Fatal)]
+    public void The_worst_level_of_a_bucket_wins(LogLevel first, LogLevel second, LogLevel worst)
+    {
+        var data = TimelineBuilder.Build([Event(0, 0, first), Event(1, 0, second)], null);
+
+        Assert.Equal(worst, data.WorstLevel(0));
+    }
+
+    [Theory]
+    [InlineData(LogLevel.Unknown)]
+    [InlineData(LogLevel.Verbose)]
+    [InlineData(LogLevel.Debug)]
+    [InlineData(LogLevel.Information)]
+    public void A_bucket_without_a_warning_or_worse_has_no_mark(LogLevel level)
+    {
+        var data = TimelineBuilder.Build([Event(0, 0, level)], null);
+
+        Assert.Null(data.WorstLevel(0));
+        Assert.Equal(0, TimelineMarks.Height(level));
+    }
+
+    [Fact]
+    public void Worse_levels_have_longer_marks_of_at_least_four_pixels_that_fit_the_lane()
+    {
+        var warning = TimelineMarks.Height(LogLevel.Warning);
+        var error = TimelineMarks.Height(LogLevel.Error);
+        var fatal = TimelineMarks.Height(LogLevel.Fatal);
+
+        Assert.True(warning >= 4);
+        Assert.True(error > warning);
+        Assert.True(fatal > error);
+        Assert.Equal(TimelineMarks.LaneHeight, fatal);
+    }
+
     private static DateTime TimeRangeStart(LogEvent e) => e.Timestamp.DateTime;
 }

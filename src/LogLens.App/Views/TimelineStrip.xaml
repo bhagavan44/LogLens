@@ -9,7 +9,13 @@
     GotFocus="OnGotFocus"
     LostFocus="OnLostFocus"
     AutomationProperties.Name="Timeline histogram"
-    AutomationProperties.HelpText="Events over time, stacked by level. Drag across it, or use the arrow keys (Shift to extend) and Enter, to show only that time range. Escape clears it.">
+    AutomationProperties.HelpText="Events over time, stacked by level, with a mark under each bar that has a warning or worse. Drag across it, or use the arrow keys (Shift to extend) and Enter, to show only that time range. Escape clears it.">
+
+    <UserControl.Resources>
+        <Style x:Key="HighContrastMarkStyle" TargetType="Path">
+            <Setter Property="Fill" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+        </Style>
+    </UserControl.Resources>
 
     <Grid Padding="12,4,12,0" RowSpacing="1">
         <Grid.RowDefinitions>
@@ -18,7 +24,7 @@
         </Grid.RowDefinitions>
 
         <Border
-            Height="44"
+            Height="60"
             CornerRadius="4"
             Background="{ThemeResource LayerFillColorDefaultBrush}"
             BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"

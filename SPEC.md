@@ -179,7 +179,9 @@ statistics and export work on the common `LogEvent` model and never special-case
 ### 3.6 Navigation
 
 - **FR-N1** **Bookmarks** (Ctrl+F2, F2 / Shift+F2), listed in a side panel, remembered per file.
-- **FR-N2** **Timeline** above the grid: event counts over time by level; drag to filter a range.
+- **FR-N2** **Timeline** above the grid: event counts over time by level, and under the bars a mark
+  for the worst level (Warning, Error or Fatal) of each slice, longer for worse levels; drag to filter
+  a range.
 - **FR-N3** Next / previous warning or error (Ctrl+E / Ctrl+Shift+E).
 - **FR-N4** **Find all events containing** a text, across every file of a merged view.
 
