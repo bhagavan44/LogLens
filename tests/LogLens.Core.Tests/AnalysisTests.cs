@@ -168,6 +168,23 @@ public class AnalysisTests
         Assert.All(data.CountsByLevel[(int)LogLevel.Information], count => Assert.Equal(0, count));
     }
 
+    // The events are read twice; a filter with a regular expression must not run twice.
+    [Fact]
+    public void The_timeline_asks_the_filter_once_for_each_event()
+    {
+        LogEvent[] events = [Event(0, 0), Event(1, 10, LogLevel.Error), Unparsed(2)];
+        var asked = new List<int>();
+
+        var data = TimelineBuilder.Build(events, e =>
+        {
+            asked.Add(e.Id);
+            return true;
+        });
+
+        Assert.Equal([0, 1], asked);
+        Assert.Equal(2, data.EventCount);
+    }
+
     [Fact]
     public void Bucket_lookup_is_clamped_to_the_range_and_maps_times_back()
     {

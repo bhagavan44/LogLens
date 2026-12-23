@@ -1,3 +1,4 @@
+using System.Collections;
 using LogLens.Core.Filtering;
 using LogLens.Core.Models;
 
@@ -123,10 +124,10 @@ public static class TimelineBuilder
         ArgumentNullException.ThrowIfNull(events);
         buckets = Math.Max(1, buckets);
 
-        // One pass to collect the timestamps (and find the span), a second cheap one to count.
+        // Two passes, so nothing the size of the log is allocated: a tail has the timeline recounted twice a second (NFR-5).
+        // With a filter, one bit per event remembers what it said, so it runs once.
         var count = events.Count;
-        var ticks = new long[Math.Max(16, Math.Min(count, 1 << 20))];
-        var levels = new byte[ticks.Length];
+        var included = include is null ? null : new BitArray(count);
         var used = 0;
         long min = long.MaxValue, max = long.MinValue;
 
@@ -143,15 +144,12 @@ public static class TimelineBuilder
                 continue;
             }
 
-            var wall = TimeRange.WallClock(e.Timestamp, zone).Ticks;
-            if (used == ticks.Length)
+            if (included is not null)
             {
-                Array.Resize(ref ticks, ticks.Length * 2);
-                Array.Resize(ref levels, levels.Length * 2);
+                included[i] = true;
             }
 
-            ticks[used] = wall;
-            levels[used] = (byte)e.Level;
+            var wall = TimeRange.WallClock(e.Timestamp, zone).Ticks;
             used++;
             min = Math.Min(min, wall);
             max = Math.Max(max, wall);
@@ -183,10 +181,22 @@ public static class TimelineBuilder
         }
 
         var totals = new int[bucketCount];
-        for (var i = 0; i < used; i++)
+        for (var i = 0; i < count; i++)
         {
-            var bucket = (int)Math.Min(bucketCount - 1, (ticks[i] - min) / bucketTicks);
-            byLevel[levels[i]][bucket]++;
+            if ((i & 0xFFFF) == 0)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+
+            var e = events[i];
+            if (included is null ? e.IsUnparsed : !included[i])
+            {
+                continue;
+            }
+
+            var wall = TimeRange.WallClock(e.Timestamp, zone).Ticks;
+            var bucket = (int)Math.Min(bucketCount - 1, (wall - min) / bucketTicks);
+            byLevel[(byte)e.Level][bucket]++;
             totals[bucket]++;
         }
 
