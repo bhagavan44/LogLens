@@ -93,7 +93,8 @@ The **detail pane** on the right has three views: *Event*, *Statistics* and *Boo
 the selected event in one scrolling page: the file name, line and event number, the full message, the
 exception with its stack trace (*Copy exception*) and, under *Raw text*, the event exactly as in the
 file. For structured logs it also shows the message template and every property; the buttons next to a
-value (or right-click it) filter the list to that value or exclude it, and *Copy value* copies it.
+value (or right-click it) filter the list to that value or exclude it, and *Copy value* copies it. Picking
+another row in the list brings *Event* back if you were looking at *Statistics* or *Bookmarks*.
 
 Drag the pane's left edge to size it, or Tab to the edge and use the left and right arrows (Home, or a
 double-click, goes back to the automatic width). *Hide details* at the right of the level buttons,

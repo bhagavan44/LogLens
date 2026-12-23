@@ -1178,6 +1178,9 @@ public sealed partial class LogView : UserControl
 
     // ------------------------------------------------------------------ detail pane and clipboard
 
+    // Picking a row shows that event, whichever view the pane was on. A hidden pane stays hidden.
+    private void OnRowPicked(object? sender, EventArgs e) => ViewModel.DetailView = DetailView.Event;
+
     private void OnDetailTabChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
         => ViewModel.DetailView = sender.SelectedItem == StatisticsTab ? DetailView.Statistics
             : sender.SelectedItem == BookmarksTab ? DetailView.Bookmarks

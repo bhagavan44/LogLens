@@ -605,6 +605,7 @@
                 x:Name="EventGrid"
                 Grid.Row="1"
                 SelectionChanged="OnGridSelectionChanged"
+                RowPicked="OnRowPicked"
                 CopyRequested="OnCopyRequested">
                 <local:LogGrid.ContextFlyout>
                     <MenuFlyout Opening="OnRowMenuOpening">

@@ -144,7 +144,9 @@ statistics and export work on the common `LogEvent` model and never special-case
 ### 3.3 Event detail pane
 
 The pane has three views: **Event**, **Statistics** (§3.7) and **Bookmarks** (FR-N1). The Event view is
-one scrolling page holding FR-D1 … FR-D5, so a stack trace needs no extra click.
+one scrolling page holding FR-D1 … FR-D5, so a stack trace needs no extra click. Picking a row (click,
+movement key or screen reader) shows the Event view; a selection moved by Find, Go to or bookmarks keeps
+the view, and a hidden pane stays hidden.
 
 - **FR-D1** Full message (selectable, copyable).
 - **FR-D2** The exception with its stack trace, when the event has one; *Copy exception*.

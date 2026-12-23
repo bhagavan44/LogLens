@@ -125,6 +125,12 @@ public sealed partial class LogGrid : UserControl
     /// <summary>Raised when the active row or the set of selected rows changes.</summary>
     public event EventHandler? SelectionChanged;
 
+    /// <summary>
+    /// Raised when the user picks a row: a click or tap, a movement key, or a screen reader selecting it. Not when code moves
+    /// the selection (Find, Go to, bookmarks), and not for a right-click, which is only asking for the row's menu.
+    /// </summary>
+    public event EventHandler? RowPicked;
+
     /// <summary>Raised for Ctrl+C (<c>raw: false</c>) and Ctrl+Shift+C (<c>raw: true</c>), FR-G4.</summary>
     public event EventHandler<bool>? CopyRequested;
 
@@ -328,6 +334,10 @@ public sealed partial class LogGrid : UserControl
         _viewport.EnsureVisible(index);
         Render();
         RaiseSelectionChanged();
+        if (change == SelectionChange.Single)
+        {
+            RowPicked?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     // ------------------------------------------------------------------ layout
@@ -499,6 +509,10 @@ public sealed partial class LogGrid : UserControl
 
         // A right-click selects the row but stays unhandled, or the context menu would never open.
         e.Handled = !point.Properties.IsRightButtonPressed;
+        if (e.Handled)
+        {
+            RowPicked?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     private void OnKeyDown(object sender, KeyRoutedEventArgs e)
@@ -540,6 +554,7 @@ public sealed partial class LogGrid : UserControl
             _viewport.EnsureVisible(t);
             Render();
             RaiseSelectionChanged();
+            RowPicked?.Invoke(this, EventArgs.Empty);
             e.Handled = true;
             return;
         }
