@@ -218,8 +218,9 @@ statistics and export work on the common `LogEvent` model and never special-case
 │ [orders-20261113.txt ×] [api-20261113.txt ×] [+]                     ─ □ ×   │
 ├──────────────────────────────────────────────────────────────────────────────┤
 │ File  View  Filter  Tools  Help                                               │
-│ Query: [ @l >= 'Warning' and @m like '%payment%'               ]  [?]         │
-│ Levels: [V] [D] [I 18,402] [W 311] [E 27] [F 1]   Time: [All ▾]  [Tail ▶]     │
+│ Query: [ @l >= 'Warning' and @m like '%payment%'      ]  [?]  [Tail ▶] [⟳]    │
+│ Levels: [V] [D] [I 18,402] [W 311] [E 27] [F 1]   Time: [All ▾]  [Saved ▾]    │
+│ [Only: Payment failed for order # ×]  Clear filters      (only while filtering)│
 ├──────────────────────────────────────────────────────────────────────────────┤
 │ ▁▁▂▁▁▃▁▁▁▁▇▂▁▁▁▁▁▁▁▂▅▁▁▁▁▁▁▁   (timeline, drag to select a range)            │
 ├───────────────────────────────────────────────────────────┬──────────────────┤
@@ -232,6 +233,9 @@ statistics and export work on the common `LogEvent` model and never special-case
 │ 18,741 of 18,741 events · 27 errors · Serilog text · UTF-8 · ● Live           │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
+
+The query row keeps Tail and Pause / Refresh in view at any width; the level row wraps rather than
+scrolls; the line of quick-filter chips and *Clear filters* is there only while something filters.
 
 ### 4.2 UX requirements
 

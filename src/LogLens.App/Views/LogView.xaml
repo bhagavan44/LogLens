@@ -43,9 +43,13 @@
 
         <!-- ===== Filter bar: query (FR-S4), levels (FR-S1), time window (FR-S2), quick-filter chips (FR-S5) ===== -->
         <StackPanel Grid.ColumnSpan="2" Padding="8,0,8,6" Spacing="6">
+            <!-- Tail, Pause and Refresh are pinned here: nothing below can push them out of sight. -->
             <Grid ColumnSpacing="6">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <TextBox
@@ -73,6 +77,49 @@
                         </Flyout>
                     </Button.Flyout>
                 </Button>
+                <!-- Keeps its place while idle, so the query box doesn't change width on every filter pass. -->
+                <ProgressRing Grid.Column="2" Width="16" Height="16" IsActive="{x:Bind ViewModel.IsFiltering, Mode=OneWay}" VerticalAlignment="Center"
+                              AutomationProperties.Name="Filtering" />
+                <ToggleButton
+                    Grid.Column="3"
+                    IsChecked="{x:Bind ViewModel.IsFollowing, Mode=TwoWay}"
+                    IsEnabled="{x:Bind ViewModel.CanFollow, Mode=OneWay}"
+                    VerticalAlignment="Stretch"
+                    FontSize="12"
+                    ToolTipService.ToolTip="Show new events as they are written (Ctrl+T)"
+                    AutomationProperties.Name="Tail">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE768;" FontSize="12" />
+                        <TextBlock Text="Tail" />
+                    </StackPanel>
+                </ToggleButton>
+                <ToggleButton
+                    Grid.Column="4"
+                    IsChecked="{x:Bind ViewModel.IsPaused, Mode=TwoWay}"
+                    Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.IsFollowing), Mode=OneWay}"
+                    VerticalAlignment="Stretch"
+                    FontSize="12"
+                    ToolTipService.ToolTip="Hold back new events so the list stays still; they are kept and shown on resume"
+                    AutomationProperties.Name="Pause tail">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE769;" FontSize="12" />
+                        <TextBlock Text="Pause" />
+                    </StackPanel>
+                </ToggleButton>
+                <Button
+                    Grid.Column="4"
+                    IsEnabled="{x:Bind ViewModel.CanRefresh, Mode=OneWay}"
+                    Visibility="{x:Bind local:LogView.ToVisibilityUnless(ViewModel.IsFollowing), Mode=OneWay}"
+                    VerticalAlignment="Stretch"
+                    FontSize="12"
+                    ToolTipService.ToolTip="Read what was written since (F5)"
+                    AutomationProperties.Name="Refresh"
+                    Click="OnRefreshClick">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE72C;" FontSize="12" />
+                        <TextBlock Text="Refresh" />
+                    </StackPanel>
+                </Button>
             </Grid>
 
             <TextBlock
@@ -83,274 +130,235 @@
                 TextWrapping="Wrap"
                 AutomationProperties.LiveSetting="Polite" />
 
-            <ScrollViewer HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Auto" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <ItemsControl ItemsSource="{x:Bind ViewModel.LevelToggles}" IsTabStop="False">
-                        <!--
-                            The level buttons are neutral: an accent fill would hide the level stripes. On keeps the normal control fill
-                            with the stripe and count; off is faded, struck through and without its stripe. Only these brushes change,
-                            so the hover, pressed, focus and toggle states stay the platform's. High contrast keeps the platform colours.
-                        -->
-                        <ItemsControl.Resources>
-                            <ResourceDictionary>
-                                <ResourceDictionary.ThemeDictionaries>
-                                <ResourceDictionary x:Key="Light">
-                                    <StaticResource x:Key="ToggleButtonBackgroundChecked" ResourceKey="ControlFillColorDefaultBrush" />
-                                    <StaticResource x:Key="ToggleButtonBackgroundCheckedPointerOver" ResourceKey="ControlFillColorSecondaryBrush" />
-                                    <StaticResource x:Key="ToggleButtonBackgroundCheckedPressed" ResourceKey="ControlFillColorTertiaryBrush" />
-                                    <StaticResource x:Key="ToggleButtonBackgroundCheckedDisabled" ResourceKey="ControlFillColorDisabledBrush" />
-                                    <StaticResource x:Key="ToggleButtonForegroundChecked" ResourceKey="TextFillColorPrimaryBrush" />
-                                    <StaticResource x:Key="ToggleButtonForegroundCheckedPointerOver" ResourceKey="TextFillColorPrimaryBrush" />
-                                    <StaticResource x:Key="ToggleButtonForegroundCheckedPressed" ResourceKey="TextFillColorSecondaryBrush" />
-                                    <StaticResource x:Key="ToggleButtonForegroundCheckedDisabled" ResourceKey="TextFillColorDisabledBrush" />
-                                    <StaticResource x:Key="ToggleButtonBorderBrushChecked" ResourceKey="ControlElevationBorderBrush" />
-                                    <StaticResource x:Key="ToggleButtonBorderBrushCheckedPointerOver" ResourceKey="ControlElevationBorderBrush" />
-                                    <StaticResource x:Key="ToggleButtonBorderBrushCheckedPressed" ResourceKey="ControlStrokeColorDefaultBrush" />
-                                    <StaticResource x:Key="ToggleButtonBorderBrushCheckedDisabled" ResourceKey="ControlStrokeColorDefaultBrush" />
-                                    <StaticResource x:Key="ToggleButtonBackground" ResourceKey="SubtleFillColorTransparentBrush" />
-                                    <StaticResource x:Key="ToggleButtonBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
-                                    <StaticResource x:Key="ToggleButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
-                                    <StaticResource x:Key="ToggleButtonBackgroundDisabled" ResourceKey="SubtleFillColorDisabledBrush" />
-                                    <StaticResource x:Key="ToggleButtonForeground" ResourceKey="TextFillColorSecondaryBrush" />
-                                    <StaticResource x:Key="ToggleButtonForegroundPointerOver" ResourceKey="TextFillColorSecondaryBrush" />
-                                    <StaticResource x:Key="ToggleButtonForegroundPressed" ResourceKey="TextFillColorSecondaryBrush" />
-                                    <StaticResource x:Key="ToggleButtonForegroundDisabled" ResourceKey="TextFillColorDisabledBrush" />
-                                    <StaticResource x:Key="ToggleButtonBorderBrush" ResourceKey="ControlStrokeColorDefaultBrush" />
-                                    <StaticResource x:Key="ToggleButtonBorderBrushPointerOver" ResourceKey="ControlStrokeColorDefaultBrush" />
-                                    <StaticResource x:Key="ToggleButtonBorderBrushPressed" ResourceKey="ControlStrokeColorDefaultBrush" />
-                                    <StaticResource x:Key="ToggleButtonBorderBrushDisabled" ResourceKey="ControlStrokeColorDefaultBrush" />
-                                </ResourceDictionary>
-                                <ResourceDictionary x:Key="Dark">
-                                    <StaticResource x:Key="ToggleButtonBackgroundChecked" ResourceKey="ControlFillColorDefaultBrush" />
-                                    <StaticResource x:Key="ToggleButtonBackgroundCheckedPointerOver" ResourceKey="ControlFillColorSecondaryBrush" />
-                                    <StaticResource x:Key="ToggleButtonBackgroundCheckedPressed" ResourceKey="ControlFillColorTertiaryBrush" />
-                                    <StaticResource x:Key="ToggleButtonBackgroundCheckedDisabled" ResourceKey="ControlFillColorDisabledBrush" />
-                                    <StaticResource x:Key="ToggleButtonForegroundChecked" ResourceKey="TextFillColorPrimaryBrush" />
-                                    <StaticResource x:Key="ToggleButtonForegroundCheckedPointerOver" ResourceKey="TextFillColorPrimaryBrush" />
-                                    <StaticResource x:Key="ToggleButtonForegroundCheckedPressed" ResourceKey="TextFillColorSecondaryBrush" />
-                                    <StaticResource x:Key="ToggleButtonForegroundCheckedDisabled" ResourceKey="TextFillColorDisabledBrush" />
-                                    <StaticResource x:Key="ToggleButtonBorderBrushChecked" ResourceKey="ControlElevationBorderBrush" />
-                                    <StaticResource x:Key="ToggleButtonBorderBrushCheckedPointerOver" ResourceKey="ControlElevationBorderBrush" />
-                                    <StaticResource x:Key="ToggleButtonBorderBrushCheckedPressed" ResourceKey="ControlStrokeColorDefaultBrush" />
-                                    <StaticResource x:Key="ToggleButtonBorderBrushCheckedDisabled" ResourceKey="ControlStrokeColorDefaultBrush" />
-                                    <StaticResource x:Key="ToggleButtonBackground" ResourceKey="SubtleFillColorTransparentBrush" />
-                                    <StaticResource x:Key="ToggleButtonBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
-                                    <StaticResource x:Key="ToggleButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
-                                    <StaticResource x:Key="ToggleButtonBackgroundDisabled" ResourceKey="SubtleFillColorDisabledBrush" />
-                                    <StaticResource x:Key="ToggleButtonForeground" ResourceKey="TextFillColorSecondaryBrush" />
-                                    <StaticResource x:Key="ToggleButtonForegroundPointerOver" ResourceKey="TextFillColorSecondaryBrush" />
-                                    <StaticResource x:Key="ToggleButtonForegroundPressed" ResourceKey="TextFillColorSecondaryBrush" />
-                                    <StaticResource x:Key="ToggleButtonForegroundDisabled" ResourceKey="TextFillColorDisabledBrush" />
-                                    <StaticResource x:Key="ToggleButtonBorderBrush" ResourceKey="ControlStrokeColorDefaultBrush" />
-                                    <StaticResource x:Key="ToggleButtonBorderBrushPointerOver" ResourceKey="ControlStrokeColorDefaultBrush" />
-                                    <StaticResource x:Key="ToggleButtonBorderBrushPressed" ResourceKey="ControlStrokeColorDefaultBrush" />
-                                    <StaticResource x:Key="ToggleButtonBorderBrushDisabled" ResourceKey="ControlStrokeColorDefaultBrush" />
-                                </ResourceDictionary>
-                                <ResourceDictionary x:Key="HighContrast">
-                                    <StaticResource x:Key="ToggleButtonBackgroundChecked" ResourceKey="SystemControlHighlightAccentBrush" />
-                                    <StaticResource x:Key="ToggleButtonBackgroundCheckedPointerOver" ResourceKey="SystemColorButtonTextColorBrush" />
-                                    <StaticResource x:Key="ToggleButtonBackgroundCheckedPressed" ResourceKey="SystemColorHighlightTextColorBrush" />
-                                    <StaticResource x:Key="ToggleButtonBackgroundCheckedDisabled" ResourceKey="SystemControlBackgroundBaseLowBrush" />
-                                    <StaticResource x:Key="ToggleButtonForegroundChecked" ResourceKey="SystemControlHighlightAltChromeWhiteBrush" />
-                                    <StaticResource x:Key="ToggleButtonForegroundCheckedPointerOver" ResourceKey="SystemColorButtonFaceColorBrush" />
-                                    <StaticResource x:Key="ToggleButtonForegroundCheckedPressed" ResourceKey="SystemColorHighlightColorBrush" />
-                                    <StaticResource x:Key="ToggleButtonForegroundCheckedDisabled" ResourceKey="SystemControlDisabledBaseMediumLowBrush" />
-                                    <StaticResource x:Key="ToggleButtonBorderBrushChecked" ResourceKey="SystemControlHighlightAltTransparentBrush" />
-                                    <StaticResource x:Key="ToggleButtonBorderBrushCheckedPointerOver" ResourceKey="SystemColorButtonTextColorBrush" />
-                                    <StaticResource x:Key="ToggleButtonBorderBrushCheckedPressed" ResourceKey="SystemColorHighlightTextColorBrush" />
-                                    <StaticResource x:Key="ToggleButtonBorderBrushCheckedDisabled" ResourceKey="SystemControlDisabledTransparentBrush" />
-                                    <StaticResource x:Key="ToggleButtonBackground" ResourceKey="SystemControlBackgroundBaseLowBrush" />
-                                    <StaticResource x:Key="ToggleButtonBackgroundPointerOver" ResourceKey="SystemColorHighlightTextColorBrush" />
-                                    <StaticResource x:Key="ToggleButtonBackgroundPressed" ResourceKey="SystemColorHighlightTextColorBrush" />
-                                    <StaticResource x:Key="ToggleButtonBackgroundDisabled" ResourceKey="SystemControlBackgroundBaseLowBrush" />
-                                    <StaticResource x:Key="ToggleButtonForeground" ResourceKey="SystemControlForegroundBaseHighBrush" />
-                                    <StaticResource x:Key="ToggleButtonForegroundPointerOver" ResourceKey="SystemControlHighlightBaseHighBrush" />
-                                    <StaticResource x:Key="ToggleButtonForegroundPressed" ResourceKey="SystemControlHighlightBaseHighBrush" />
-                                    <StaticResource x:Key="ToggleButtonForegroundDisabled" ResourceKey="SystemControlDisabledBaseMediumLowBrush" />
-                                    <StaticResource x:Key="ToggleButtonBorderBrush" ResourceKey="SystemControlForegroundTransparentBrush" />
-                                    <StaticResource x:Key="ToggleButtonBorderBrushPointerOver" ResourceKey="SystemControlHighlightBaseMediumLowBrush" />
-                                    <StaticResource x:Key="ToggleButtonBorderBrushPressed" ResourceKey="SystemColorHighlightTextColorBrush" />
-                                    <StaticResource x:Key="ToggleButtonBorderBrushDisabled" ResourceKey="SystemControlDisabledTransparentBrush" />
-                                </ResourceDictionary>
-                                </ResourceDictionary.ThemeDictionaries>
+            <local:WrapPanel HorizontalSpacing="8" VerticalSpacing="6">
+                <ItemsControl ItemsSource="{x:Bind ViewModel.LevelToggles}" IsTabStop="False">
+                    <!--
+                        The level buttons are neutral: an accent fill would hide the level stripes. On keeps the normal control fill
+                        with the stripe and count; off is faded, struck through and without its stripe. Only these brushes change,
+                        so the hover, pressed, focus and toggle states stay the platform's. High contrast keeps the platform colours.
+                    -->
+                    <ItemsControl.Resources>
+                        <ResourceDictionary>
+                            <ResourceDictionary.ThemeDictionaries>
+                            <ResourceDictionary x:Key="Light">
+                                <StaticResource x:Key="ToggleButtonBackgroundChecked" ResourceKey="ControlFillColorDefaultBrush" />
+                                <StaticResource x:Key="ToggleButtonBackgroundCheckedPointerOver" ResourceKey="ControlFillColorSecondaryBrush" />
+                                <StaticResource x:Key="ToggleButtonBackgroundCheckedPressed" ResourceKey="ControlFillColorTertiaryBrush" />
+                                <StaticResource x:Key="ToggleButtonBackgroundCheckedDisabled" ResourceKey="ControlFillColorDisabledBrush" />
+                                <StaticResource x:Key="ToggleButtonForegroundChecked" ResourceKey="TextFillColorPrimaryBrush" />
+                                <StaticResource x:Key="ToggleButtonForegroundCheckedPointerOver" ResourceKey="TextFillColorPrimaryBrush" />
+                                <StaticResource x:Key="ToggleButtonForegroundCheckedPressed" ResourceKey="TextFillColorSecondaryBrush" />
+                                <StaticResource x:Key="ToggleButtonForegroundCheckedDisabled" ResourceKey="TextFillColorDisabledBrush" />
+                                <StaticResource x:Key="ToggleButtonBorderBrushChecked" ResourceKey="ControlElevationBorderBrush" />
+                                <StaticResource x:Key="ToggleButtonBorderBrushCheckedPointerOver" ResourceKey="ControlElevationBorderBrush" />
+                                <StaticResource x:Key="ToggleButtonBorderBrushCheckedPressed" ResourceKey="ControlStrokeColorDefaultBrush" />
+                                <StaticResource x:Key="ToggleButtonBorderBrushCheckedDisabled" ResourceKey="ControlStrokeColorDefaultBrush" />
+                                <StaticResource x:Key="ToggleButtonBackground" ResourceKey="SubtleFillColorTransparentBrush" />
+                                <StaticResource x:Key="ToggleButtonBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
+                                <StaticResource x:Key="ToggleButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
+                                <StaticResource x:Key="ToggleButtonBackgroundDisabled" ResourceKey="SubtleFillColorDisabledBrush" />
+                                <StaticResource x:Key="ToggleButtonForeground" ResourceKey="TextFillColorSecondaryBrush" />
+                                <StaticResource x:Key="ToggleButtonForegroundPointerOver" ResourceKey="TextFillColorSecondaryBrush" />
+                                <StaticResource x:Key="ToggleButtonForegroundPressed" ResourceKey="TextFillColorSecondaryBrush" />
+                                <StaticResource x:Key="ToggleButtonForegroundDisabled" ResourceKey="TextFillColorDisabledBrush" />
+                                <StaticResource x:Key="ToggleButtonBorderBrush" ResourceKey="ControlStrokeColorDefaultBrush" />
+                                <StaticResource x:Key="ToggleButtonBorderBrushPointerOver" ResourceKey="ControlStrokeColorDefaultBrush" />
+                                <StaticResource x:Key="ToggleButtonBorderBrushPressed" ResourceKey="ControlStrokeColorDefaultBrush" />
+                                <StaticResource x:Key="ToggleButtonBorderBrushDisabled" ResourceKey="ControlStrokeColorDefaultBrush" />
                             </ResourceDictionary>
-                        </ItemsControl.Resources>
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal" Spacing="4" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:LevelToggle">
-                                <ToggleButton
-                                    IsChecked="{x:Bind IsOn, Mode=TwoWay}"
-                                    Padding="8,4"
-                                    FontSize="12"
-                                    ToolTipService.ToolTip="{x:Bind Description, Mode=OneWay}"
-                                    AutomationProperties.Name="{x:Bind Description, Mode=OneWay}">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <!-- Off keeps the stripe's space, so the button doesn't change size. -->
-                                        <Grid Width="4" Height="14" VerticalAlignment="Center" Opacity="{x:Bind local:LogView.ToOpacity(IsOn), Mode=OneWay}">
-                                            <Rectangle RadiusX="2" RadiusY="2" Style="{x:Bind local:LogFormat.MarkStyle(Level)}" />
-                                            <Rectangle RadiusX="2" RadiusY="2" Fill="{ThemeResource LevelChipMarkOverlayBrush}" />
-                                        </Grid>
-                                        <TextBlock Text="{x:Bind Label}" FontWeight="Medium" VerticalAlignment="Center"
-                                                   TextDecorations="{x:Bind local:LogView.ToStrikethrough(IsOn), Mode=OneWay}" />
-                                        <TextBlock Text="{x:Bind CountText, Mode=OneWay}" VerticalAlignment="Center" />
-                                    </StackPanel>
-                                </ToggleButton>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-
-                    <ComboBox
-                        ItemsSource="{x:Bind ViewModel.MinLevelOptions}"
-                        SelectedIndex="{x:Bind ViewModel.MinLevelIndex, Mode=TwoWay}"
-                        PlaceholderText="Custom levels"
-                        FontSize="12"
-                        MinWidth="160"
-                        AutomationProperties.Name="Minimum level" />
-
-                    <DropDownButton
-                        x:Name="TimeButton"
-                        Content="{x:Bind ViewModel.TimeButtonLabel, Mode=OneWay}"
-                        FontSize="12"
-                        AutomationProperties.Name="Time window">
-                        <DropDownButton.Flyout>
-                            <Flyout Placement="BottomEdgeAlignedLeft">
-                                <StackPanel Width="340" Spacing="8">
-                                    <TextBlock Text="Last part of the log" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <Button Content="5 min" Tag="300" Click="OnLastClick" />
-                                        <Button Content="15 min" Tag="900" Click="OnLastClick" />
-                                        <Button Content="1 hour" Tag="3600" Click="OnLastClick" />
-                                        <Button Content="24 hours" Tag="86400" Click="OnLastClick" />
-                                    </StackPanel>
-                                    <TextBlock Text="Around the selected event" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <Button Content="± 30 s" Tag="30" Click="OnAroundClick" />
-                                        <Button Content="± 5 min" Tag="300" Click="OnAroundClick" />
-                                        <Button Content="± 1 hour" Tag="3600" Click="OnAroundClick" />
-                                    </StackPanel>
-                                    <TextBlock Text="Custom range" Style="{StaticResource BodyStrongTextBlockStyle}" />
-                                    <TextBox Header="From" Text="{x:Bind ViewModel.TimeFromText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="2026-11-13 08:00:00  (or just 08:00)"
-                                             FontFamily="Cascadia Mono, Consolas" FontSize="12" KeyDown="OnTimeBoxKeyDown" />
-                                    <TextBox Header="To" Text="{x:Bind ViewModel.TimeToText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Leave empty for no end"
-                                             FontFamily="Cascadia Mono, Consolas" FontSize="12" KeyDown="OnTimeBoxKeyDown" />
-                                    <TextBlock Text="{x:Bind ViewModel.TimeError, Mode=OneWay}"
-                                               Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasTimeError), Mode=OneWay}"
-                                               Foreground="{ThemeResource SystemFillColorCriticalBrush}" FontSize="12" TextWrapping="Wrap" />
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <Button Content="Apply" Style="{StaticResource AccentButtonStyle}" Click="OnApplyTimeClick" />
-                                        <Button Content="Clear time filter" Click="OnClearTimeClick" />
-                                    </StackPanel>
-                                    <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                               Text="Times are the ones shown in the grid." />
+                            <ResourceDictionary x:Key="Dark">
+                                <StaticResource x:Key="ToggleButtonBackgroundChecked" ResourceKey="ControlFillColorDefaultBrush" />
+                                <StaticResource x:Key="ToggleButtonBackgroundCheckedPointerOver" ResourceKey="ControlFillColorSecondaryBrush" />
+                                <StaticResource x:Key="ToggleButtonBackgroundCheckedPressed" ResourceKey="ControlFillColorTertiaryBrush" />
+                                <StaticResource x:Key="ToggleButtonBackgroundCheckedDisabled" ResourceKey="ControlFillColorDisabledBrush" />
+                                <StaticResource x:Key="ToggleButtonForegroundChecked" ResourceKey="TextFillColorPrimaryBrush" />
+                                <StaticResource x:Key="ToggleButtonForegroundCheckedPointerOver" ResourceKey="TextFillColorPrimaryBrush" />
+                                <StaticResource x:Key="ToggleButtonForegroundCheckedPressed" ResourceKey="TextFillColorSecondaryBrush" />
+                                <StaticResource x:Key="ToggleButtonForegroundCheckedDisabled" ResourceKey="TextFillColorDisabledBrush" />
+                                <StaticResource x:Key="ToggleButtonBorderBrushChecked" ResourceKey="ControlElevationBorderBrush" />
+                                <StaticResource x:Key="ToggleButtonBorderBrushCheckedPointerOver" ResourceKey="ControlElevationBorderBrush" />
+                                <StaticResource x:Key="ToggleButtonBorderBrushCheckedPressed" ResourceKey="ControlStrokeColorDefaultBrush" />
+                                <StaticResource x:Key="ToggleButtonBorderBrushCheckedDisabled" ResourceKey="ControlStrokeColorDefaultBrush" />
+                                <StaticResource x:Key="ToggleButtonBackground" ResourceKey="SubtleFillColorTransparentBrush" />
+                                <StaticResource x:Key="ToggleButtonBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
+                                <StaticResource x:Key="ToggleButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
+                                <StaticResource x:Key="ToggleButtonBackgroundDisabled" ResourceKey="SubtleFillColorDisabledBrush" />
+                                <StaticResource x:Key="ToggleButtonForeground" ResourceKey="TextFillColorSecondaryBrush" />
+                                <StaticResource x:Key="ToggleButtonForegroundPointerOver" ResourceKey="TextFillColorSecondaryBrush" />
+                                <StaticResource x:Key="ToggleButtonForegroundPressed" ResourceKey="TextFillColorSecondaryBrush" />
+                                <StaticResource x:Key="ToggleButtonForegroundDisabled" ResourceKey="TextFillColorDisabledBrush" />
+                                <StaticResource x:Key="ToggleButtonBorderBrush" ResourceKey="ControlStrokeColorDefaultBrush" />
+                                <StaticResource x:Key="ToggleButtonBorderBrushPointerOver" ResourceKey="ControlStrokeColorDefaultBrush" />
+                                <StaticResource x:Key="ToggleButtonBorderBrushPressed" ResourceKey="ControlStrokeColorDefaultBrush" />
+                                <StaticResource x:Key="ToggleButtonBorderBrushDisabled" ResourceKey="ControlStrokeColorDefaultBrush" />
+                            </ResourceDictionary>
+                            <ResourceDictionary x:Key="HighContrast">
+                                <StaticResource x:Key="ToggleButtonBackgroundChecked" ResourceKey="SystemControlHighlightAccentBrush" />
+                                <StaticResource x:Key="ToggleButtonBackgroundCheckedPointerOver" ResourceKey="SystemColorButtonTextColorBrush" />
+                                <StaticResource x:Key="ToggleButtonBackgroundCheckedPressed" ResourceKey="SystemColorHighlightTextColorBrush" />
+                                <StaticResource x:Key="ToggleButtonBackgroundCheckedDisabled" ResourceKey="SystemControlBackgroundBaseLowBrush" />
+                                <StaticResource x:Key="ToggleButtonForegroundChecked" ResourceKey="SystemControlHighlightAltChromeWhiteBrush" />
+                                <StaticResource x:Key="ToggleButtonForegroundCheckedPointerOver" ResourceKey="SystemColorButtonFaceColorBrush" />
+                                <StaticResource x:Key="ToggleButtonForegroundCheckedPressed" ResourceKey="SystemColorHighlightColorBrush" />
+                                <StaticResource x:Key="ToggleButtonForegroundCheckedDisabled" ResourceKey="SystemControlDisabledBaseMediumLowBrush" />
+                                <StaticResource x:Key="ToggleButtonBorderBrushChecked" ResourceKey="SystemControlHighlightAltTransparentBrush" />
+                                <StaticResource x:Key="ToggleButtonBorderBrushCheckedPointerOver" ResourceKey="SystemColorButtonTextColorBrush" />
+                                <StaticResource x:Key="ToggleButtonBorderBrushCheckedPressed" ResourceKey="SystemColorHighlightTextColorBrush" />
+                                <StaticResource x:Key="ToggleButtonBorderBrushCheckedDisabled" ResourceKey="SystemControlDisabledTransparentBrush" />
+                                <StaticResource x:Key="ToggleButtonBackground" ResourceKey="SystemControlBackgroundBaseLowBrush" />
+                                <StaticResource x:Key="ToggleButtonBackgroundPointerOver" ResourceKey="SystemColorHighlightTextColorBrush" />
+                                <StaticResource x:Key="ToggleButtonBackgroundPressed" ResourceKey="SystemColorHighlightTextColorBrush" />
+                                <StaticResource x:Key="ToggleButtonBackgroundDisabled" ResourceKey="SystemControlBackgroundBaseLowBrush" />
+                                <StaticResource x:Key="ToggleButtonForeground" ResourceKey="SystemControlForegroundBaseHighBrush" />
+                                <StaticResource x:Key="ToggleButtonForegroundPointerOver" ResourceKey="SystemControlHighlightBaseHighBrush" />
+                                <StaticResource x:Key="ToggleButtonForegroundPressed" ResourceKey="SystemControlHighlightBaseHighBrush" />
+                                <StaticResource x:Key="ToggleButtonForegroundDisabled" ResourceKey="SystemControlDisabledBaseMediumLowBrush" />
+                                <StaticResource x:Key="ToggleButtonBorderBrush" ResourceKey="SystemControlForegroundTransparentBrush" />
+                                <StaticResource x:Key="ToggleButtonBorderBrushPointerOver" ResourceKey="SystemControlHighlightBaseMediumLowBrush" />
+                                <StaticResource x:Key="ToggleButtonBorderBrushPressed" ResourceKey="SystemColorHighlightTextColorBrush" />
+                                <StaticResource x:Key="ToggleButtonBorderBrushDisabled" ResourceKey="SystemControlDisabledTransparentBrush" />
+                            </ResourceDictionary>
+                            </ResourceDictionary.ThemeDictionaries>
+                        </ResourceDictionary>
+                    </ItemsControl.Resources>
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <local:WrapPanel HorizontalSpacing="4" VerticalSpacing="4" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:LevelToggle">
+                            <ToggleButton
+                                IsChecked="{x:Bind IsOn, Mode=TwoWay}"
+                                Padding="8,4"
+                                FontSize="12"
+                                ToolTipService.ToolTip="{x:Bind Description, Mode=OneWay}"
+                                AutomationProperties.Name="{x:Bind Description, Mode=OneWay}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <!-- Off keeps the stripe's space, so the button doesn't change size. -->
+                                    <Grid Width="4" Height="14" VerticalAlignment="Center" Opacity="{x:Bind local:LogView.ToOpacity(IsOn), Mode=OneWay}">
+                                        <Rectangle RadiusX="2" RadiusY="2" Style="{x:Bind local:LogFormat.MarkStyle(Level)}" />
+                                        <Rectangle RadiusX="2" RadiusY="2" Fill="{ThemeResource LevelChipMarkOverlayBrush}" />
+                                    </Grid>
+                                    <TextBlock Text="{x:Bind Label}" FontWeight="Medium" VerticalAlignment="Center"
+                                               TextDecorations="{x:Bind local:LogView.ToStrikethrough(IsOn), Mode=OneWay}" />
+                                    <TextBlock Text="{x:Bind CountText, Mode=OneWay}" VerticalAlignment="Center" />
                                 </StackPanel>
-                            </Flyout>
-                        </DropDownButton.Flyout>
-                    </DropDownButton>
+                            </ToggleButton>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
 
-                    <!-- FR-S7: recall a named query and level choice; the menu is filled from the settings when it opens. -->
-                    <DropDownButton
-                        x:Name="SavedFiltersButton"
-                        FontSize="12"
-                        ToolTipService.ToolTip="Recall a saved filter, or save the current query and levels under a name"
-                        AutomationProperties.Name="Saved filters">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon Glyph="&#xE734;" FontSize="12" />
-                            <TextBlock Text="Saved" />
-                        </StackPanel>
-                        <DropDownButton.Flyout>
-                            <MenuFlyout x:Name="SavedFiltersMenu" Placement="BottomEdgeAlignedLeft" Opening="OnSavedFiltersMenuOpening" />
-                        </DropDownButton.Flyout>
-                    </DropDownButton>
+                <ComboBox
+                    ItemsSource="{x:Bind ViewModel.MinLevelOptions}"
+                    SelectedIndex="{x:Bind ViewModel.MinLevelIndex, Mode=TwoWay}"
+                    PlaceholderText="Custom levels"
+                    FontSize="12"
+                    MinWidth="160"
+                    AutomationProperties.Name="Minimum level" />
 
-                    <!-- FR-S6: the hide rules from the settings apply to every log; one click shows the hidden events for a moment. -->
-                    <ToggleButton
-                        IsChecked="{x:Bind ViewModel.HideRulesOn, Mode=TwoWay}"
-                        Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasHideRules), Mode=OneWay}"
-                        FontSize="12"
-                        ToolTipService.ToolTip="{x:Bind ViewModel.HideRulesList, Mode=OneWay}"
-                        AutomationProperties.Name="{x:Bind ViewModel.HideRulesLabel, Mode=OneWay}"
-                        AutomationProperties.HelpText="Switch off to show the events the hide rules leave out. Edit the rules in Settings.">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon Glyph="&#xED1A;" FontSize="12" />
-                            <TextBlock Text="{x:Bind ViewModel.HideRulesLabel, Mode=OneWay}" />
-                        </StackPanel>
-                    </ToggleButton>
+                <DropDownButton
+                    x:Name="TimeButton"
+                    Content="{x:Bind ViewModel.TimeButtonLabel, Mode=OneWay}"
+                    FontSize="12"
+                    AutomationProperties.Name="Time window">
+                    <DropDownButton.Flyout>
+                        <Flyout Placement="BottomEdgeAlignedLeft">
+                            <StackPanel Width="340" Spacing="8">
+                                <TextBlock Text="Last part of the log" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Button Content="5 min" Tag="300" Click="OnLastClick" />
+                                    <Button Content="15 min" Tag="900" Click="OnLastClick" />
+                                    <Button Content="1 hour" Tag="3600" Click="OnLastClick" />
+                                    <Button Content="24 hours" Tag="86400" Click="OnLastClick" />
+                                </StackPanel>
+                                <TextBlock Text="Around the selected event" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Button Content="± 30 s" Tag="30" Click="OnAroundClick" />
+                                    <Button Content="± 5 min" Tag="300" Click="OnAroundClick" />
+                                    <Button Content="± 1 hour" Tag="3600" Click="OnAroundClick" />
+                                </StackPanel>
+                                <TextBlock Text="Custom range" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                <TextBox Header="From" Text="{x:Bind ViewModel.TimeFromText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="2026-11-13 08:00:00  (or just 08:00)"
+                                         FontFamily="Cascadia Mono, Consolas" FontSize="12" KeyDown="OnTimeBoxKeyDown" />
+                                <TextBox Header="To" Text="{x:Bind ViewModel.TimeToText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Leave empty for no end"
+                                         FontFamily="Cascadia Mono, Consolas" FontSize="12" KeyDown="OnTimeBoxKeyDown" />
+                                <TextBlock Text="{x:Bind ViewModel.TimeError, Mode=OneWay}"
+                                           Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasTimeError), Mode=OneWay}"
+                                           Foreground="{ThemeResource SystemFillColorCriticalBrush}" FontSize="12" TextWrapping="Wrap" />
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Button Content="Apply" Style="{StaticResource AccentButtonStyle}" Click="OnApplyTimeClick" />
+                                    <Button Content="Clear time filter" Click="OnClearTimeClick" />
+                                </StackPanel>
+                                <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           Text="Times are the ones shown in the grid." />
+                            </StackPanel>
+                        </Flyout>
+                    </DropDownButton.Flyout>
+                </DropDownButton>
 
-                    <Button
-                        Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasActivePin), Mode=OneWay}"
-                        FontSize="12"
-                        ToolTipService.ToolTip="Showing only events like this one. Click to remove."
-                        AutomationProperties.Name="Remove the show-only filter"
-                        Click="OnClearPinClick">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock Text="{x:Bind ViewModel.ActivePinLabel, Mode=OneWay}" TextTrimming="CharacterEllipsis" MaxWidth="320" />
-                            <FontIcon Glyph="&#xE711;" FontSize="10" />
-                        </StackPanel>
-                    </Button>
+                <!-- FR-S7: recall a named query and level choice; the menu is filled from the settings when it opens. -->
+                <DropDownButton
+                    x:Name="SavedFiltersButton"
+                    FontSize="12"
+                    ToolTipService.ToolTip="Recall a saved filter, or save the current query and levels under a name"
+                    AutomationProperties.Name="Saved filters">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE734;" FontSize="12" />
+                        <TextBlock Text="Saved" />
+                    </StackPanel>
+                    <DropDownButton.Flyout>
+                        <MenuFlyout x:Name="SavedFiltersMenu" Placement="BottomEdgeAlignedLeft" Opening="OnSavedFiltersMenuOpening" />
+                    </DropDownButton.Flyout>
+                </DropDownButton>
 
-                    <Button
-                        Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasHiddenGroups), Mode=OneWay}"
-                        FontSize="12"
-                        ToolTipService.ToolTip="{x:Bind ViewModel.HiddenGroupsList, Mode=OneWay}"
-                        AutomationProperties.Name="Show the hidden kinds of event again"
-                        Click="OnClearHiddenGroupsClick">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock Text="{x:Bind ViewModel.HiddenGroupsLabel, Mode=OneWay}" TextTrimming="CharacterEllipsis" MaxWidth="320" />
-                            <FontIcon Glyph="&#xE711;" FontSize="10" />
-                        </StackPanel>
-                    </Button>
+                <!-- FR-S6: the hide rules from the settings apply to every log; one click shows the hidden events for a moment. -->
+                <ToggleButton
+                    IsChecked="{x:Bind ViewModel.HideRulesOn, Mode=TwoWay}"
+                    Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasHideRules), Mode=OneWay}"
+                    FontSize="12"
+                    ToolTipService.ToolTip="{x:Bind ViewModel.HideRulesList, Mode=OneWay}"
+                    AutomationProperties.Name="{x:Bind ViewModel.HideRulesLabel, Mode=OneWay}"
+                    AutomationProperties.HelpText="Switch off to show the events the hide rules leave out. Edit the rules in Settings.">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xED1A;" FontSize="12" />
+                        <TextBlock Text="{x:Bind ViewModel.HideRulesLabel, Mode=OneWay}" />
+                    </StackPanel>
+                </ToggleButton>
+            </local:WrapPanel>
 
-                    <HyperlinkButton
-                        Content="Clear filters"
-                        FontSize="12"
-                        Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasActiveFilters), Mode=OneWay}"
-                        Click="OnClearFiltersClick" />
+            <!-- Only there while something filters: the quick filters as removable chips, and Clear filters. -->
+            <local:WrapPanel HorizontalSpacing="8" VerticalSpacing="6"
+                             Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasClearableFilters), Mode=OneWay}">
+                <Button
+                    Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasActivePin), Mode=OneWay}"
+                    FontSize="12"
+                    ToolTipService.ToolTip="Showing only events like this one. Click to remove."
+                    AutomationProperties.Name="Remove the show-only filter"
+                    Click="OnClearPinClick">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{x:Bind ViewModel.ActivePinLabel, Mode=OneWay}" TextTrimming="CharacterEllipsis" MaxWidth="320" />
+                        <FontIcon Glyph="&#xE711;" FontSize="10" />
+                    </StackPanel>
+                </Button>
 
-                    <ProgressRing Width="16" Height="16" IsActive="{x:Bind ViewModel.IsFiltering, Mode=OneWay}" VerticalAlignment="Center"
-                                  AutomationProperties.Name="Filtering" />
+                <Button
+                    Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.HasHiddenGroups), Mode=OneWay}"
+                    FontSize="12"
+                    ToolTipService.ToolTip="{x:Bind ViewModel.HiddenGroupsList, Mode=OneWay}"
+                    AutomationProperties.Name="Show the hidden kinds of event again"
+                    Click="OnClearHiddenGroupsClick">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{x:Bind ViewModel.HiddenGroupsLabel, Mode=OneWay}" TextTrimming="CharacterEllipsis" MaxWidth="320" />
+                        <FontIcon Glyph="&#xE711;" FontSize="10" />
+                    </StackPanel>
+                </Button>
 
-                    <!-- ===== Live log (FR-T1, FR-T5, FR-T7) ===== -->
-                    <AppBarSeparator Padding="0" />
-                    <ToggleButton
-                        IsChecked="{x:Bind ViewModel.IsFollowing, Mode=TwoWay}"
-                        IsEnabled="{x:Bind ViewModel.CanFollow, Mode=OneWay}"
-                        FontSize="12"
-                        ToolTipService.ToolTip="Show new events as they are written (Ctrl+T)"
-                        AutomationProperties.Name="Tail">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon Glyph="&#xE768;" FontSize="12" />
-                            <TextBlock Text="Tail" />
-                        </StackPanel>
-                    </ToggleButton>
-                    <ToggleButton
-                        IsChecked="{x:Bind ViewModel.IsPaused, Mode=TwoWay}"
-                        Visibility="{x:Bind local:LogView.ToVisibility(ViewModel.IsFollowing), Mode=OneWay}"
-                        FontSize="12"
-                        ToolTipService.ToolTip="Hold back new events so the list stays still; they are kept and shown on resume"
-                        AutomationProperties.Name="Pause tail">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon Glyph="&#xE769;" FontSize="12" />
-                            <TextBlock Text="Pause" />
-                        </StackPanel>
-                    </ToggleButton>
-                    <Button
-                        IsEnabled="{x:Bind ViewModel.CanRefresh, Mode=OneWay}"
-                        Visibility="{x:Bind local:LogView.ToVisibilityUnless(ViewModel.IsFollowing), Mode=OneWay}"
-                        FontSize="12"
-                        ToolTipService.ToolTip="Read what was written since (F5)"
-                        AutomationProperties.Name="Refresh"
-                        Click="OnRefreshClick">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon Glyph="&#xE72C;" FontSize="12" />
-                            <TextBlock Text="Refresh" />
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
-            </ScrollViewer>
+                <HyperlinkButton
+                    Content="Clear filters"
+                    FontSize="12"
+                    Click="OnClearFiltersClick" />
+            </local:WrapPanel>
         </StackPanel>
 
         <!-- ===== Find bar, Ctrl+F (FR-S3) ===== -->

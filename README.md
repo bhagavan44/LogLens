@@ -98,7 +98,9 @@ and *Copy value* copies it.
 ### Finding things
 
 The **filter bar** above the list narrows it down; all filters combine, the status bar shows how many
-events are left (*120 of 5,000 events*), and *Clear filters* removes them all at once.
+events are left (*120 of 5,000 events*), and *Clear filters* removes them all at once. *Tail* and
+*Pause* or *Refresh* stay at the right of the query box, and the row of levels and filters wraps in a
+narrow window.
 
 - **Levels**: one button per level with its count; click to show or hide that level, or pick a
   minimum such as *Warning and above*. A button that is on shows its level's colour; one that is off
@@ -118,7 +120,8 @@ events are left (*120 of 5,000 events*), and *Clear filters* removes them all at
   query stays applied until you fix it. Click **?** for the syntax.
 - **Quick filters**: right-click an event to show only, or hide, events like it (the same message
   with different numbers, ids or quoted values), show only or hide its level, or show the events
-  within ± 30 s of it. Active quick filters show as chips you can click to remove.
+  within ± 30 s of it. Active quick filters show as chips on a line of their own, next to *Clear
+  filters*; click a chip to remove it.
 - **Saved filters**: *Saved ▸ Save current filter…* keeps the query and the level buttons under a name;
   pick it from the *Saved* menu of any log to apply it again (the tick shows the one in force), or delete
   it there.

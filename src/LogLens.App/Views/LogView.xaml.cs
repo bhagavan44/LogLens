@@ -724,11 +724,33 @@ public sealed partial class LogView : UserControl
         }
     }
 
-    private void OnClearFiltersClick(object sender, RoutedEventArgs e) => ClearFilters();
+    private void OnClearFiltersClick(object sender, RoutedEventArgs e)
+    {
+        ClearFilters();
+        KeepKeyboardFocus(sender);
+    }
 
-    private void OnClearPinClick(object sender, RoutedEventArgs e) => ViewModel.ClearPin();
+    private void OnClearPinClick(object sender, RoutedEventArgs e)
+    {
+        ViewModel.ClearPin();
+        KeepKeyboardFocus(sender);
+    }
 
-    private void OnClearHiddenGroupsClick(object sender, RoutedEventArgs e) => ViewModel.ClearHiddenGroups();
+    private void OnClearHiddenGroupsClick(object sender, RoutedEventArgs e)
+    {
+        ViewModel.ClearHiddenGroups();
+        KeepKeyboardFocus(sender);
+    }
+
+    // The button just used goes away with its filter (and the whole line with the last one): a keyboard user lands on the query box
+    // instead of being dropped at the start of the window.
+    private void KeepKeyboardFocus(object used)
+    {
+        if (used is Control { FocusState: FocusState.Keyboard })
+        {
+            QueryBox.Focus(FocusState.Keyboard);
+        }
+    }
 
     private void OnLastClick(object sender, RoutedEventArgs e)
     {

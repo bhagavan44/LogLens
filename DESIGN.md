@@ -167,7 +167,7 @@ Stripes and timeline shapes are thin graphics and need 3:1 against their surface
 
 ## Layout
 
-A single full-window grid under a tab strip in the title bar: query bar, filter row (level chips, filters, Tail, Refresh), the log grid with its sortable header, the detail pane on the right, and a status bar below. Spacing is a 2 / 4 / 6 / 8 / 12 px rhythm: 8 px page and row padding, 6 px between toolbar items, 4 px inside tight groups.
+A single full-window grid under a tab strip in the title bar: query bar with Tail and Pause or Refresh at its right, a filter row (level chips, filters) that wraps, a line of quick-filter chips and Clear filters while something filters, the log grid with its sortable header, the detail pane on the right, and a status bar below. Spacing is a 2 / 4 / 6 / 8 / 12 px rhythm: 8 px page and row padding, 6 px between toolbar items, 4 px inside tight groups.
 
 Every row has the same height: 24 px at 12 px text in Comfortable density, 18 px in Compact, growing by whole text lines when messages wrap (two lines). Column widths are fixed defaults the user can drag: Time 160 px (104 px when the log is on one day and the header carries the date), Level 40 px, Context 200 px, Source 160 px. The header and the rows share one metrics source so they cannot drift.
 
@@ -204,6 +204,7 @@ Small, quiet corners. Badges are 3 px rounded rectangles (18 px tall). Level str
 
 ### Filter Chips and Toolbar
 - Standard Fluent toggle buttons and drop-downs, 8 px horizontal padding, 6 px spacing; each level chip leads with its stripe and ends with its count.
+- No row of controls scrolls sideways: the filter row wraps. Tail, Pause and Refresh are pinned at the right of the query row. Clear filters sits with the quick-filter chips on a line that is only there while something filters; the hide rules don't count, they keep their own toggle.
 - Level chips are neutral, not accent-filled: an accent fill hides the stripe. On is the normal control fill with stripe and count. Off has no fill and secondary text, a struck-through label and no stripe. Only the brushes are replaced, so hover, pressed, focus, disabled and toggle states stay Fluent's; high contrast keeps the platform colours.
 
 ### Timeline

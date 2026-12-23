@@ -1,4 +1,5 @@
 using LogLens.Core.Models;
+using LogLens.Core.Settings;
 
 namespace LogLens.ViewModels.Tests;
 
@@ -745,5 +746,26 @@ public class LogViewModelQuickFilterTests
 
         Assert.True(vm.ShowNoMatches);
         Assert.Empty(vm.View);
+    }
+
+    [Fact]
+    public async Task Clear_filters_is_offered_only_for_what_it_would_remove()
+    {
+        var vm = Docs.Vm();
+        vm.SetHideRules([new HideRule { Name = "Noise", Query = "@m contains 'cache'" }]);
+        await vm.WhenSettledAsync();
+
+        // The hide rules filter, but they have their own button and stay on.
+        Assert.True(vm.HasActiveFilters);
+        Assert.False(vm.HasClearableFilters);
+
+        vm.HideLevel(LogLevel.Error);
+        await vm.WhenSettledAsync();
+        Assert.True(vm.HasClearableFilters);
+
+        vm.ClearFilters();
+        await vm.WhenSettledAsync();
+        Assert.False(vm.HasClearableFilters);
+        Assert.Equal(5, vm.View.Count);
     }
 }
