@@ -68,7 +68,7 @@ public sealed partial class LogRow : UserControl
         // The badge grows with the text but always fits a compact row.
         LevelText.FontSize = Math.Max(8, metrics.FontSize - 1);
         LevelBadge.Height = Math.Min(Math.Round(metrics.FontSize * 1.5), metrics.RowHeight - 2);
-        ExceptionIcon.FontSize = metrics.FontSize;
+        ExceptionIcon.Width = ExceptionIcon.Height = Math.Min(metrics.FontSize, 16); // the marker's column is 16 wide
         TimeColumn.Width = new GridLength(metrics.TimeColumnWidth);
         LevelColumn.Width = new GridLength(metrics.LevelColumnWidth);
         SourceColumn.Width = new GridLength(metrics.SourceColumnWidth);

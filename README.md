@@ -74,7 +74,7 @@ the *Open with* menu in *Settings*.
 
 The **event list** shows one row per event: time (as logged, or in your time zone or UTC, see
 [Settings](#settings)), level and the first line of the message.
-A ⚠ marks events that carry an exception. Lines that don't match the format are shown as *unparsed*
+A small stack-trace icon (three lines) marks events that carry an exception. Lines that don't match the format are shown as *unparsed*
 rows instead of being dropped.
 
 **Formats.** LogLens recognises each file's format from its first lines: Serilog text with the default

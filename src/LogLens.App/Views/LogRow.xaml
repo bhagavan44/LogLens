@@ -35,8 +35,13 @@
                     BorderBrush="{ThemeResource TextFillColorPrimaryBrush}" BorderThickness="0">
                 <TextBlock x:Name="LevelText" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" />
             </Border>
-            <FontIcon x:Name="ExceptionIcon" Grid.Column="2" Glyph="&#xE7BA;" FontSize="12" VerticalAlignment="Center"
-                      Foreground="{ThemeResource SystemFillColorCautionBrush}" Visibility="Collapsed" />
+            <!-- The exception marker: a neutral stack trace (lines, the later ones indented). Severity is the badge's job, so no colour. -->
+            <Viewbox x:Name="ExceptionIcon" Grid.Column="2" Width="12" Height="12" VerticalAlignment="Center" Visibility="Collapsed">
+                <Grid Width="16" Height="16">
+                    <Path Data="M2.5,4 H13.5 M5,8 H13.5 M5,12 H11" Stroke="{ThemeResource TextFillColorSecondaryBrush}" StrokeThickness="1.5"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                </Grid>
+            </Viewbox>
             <!-- The logging class (SourceContext), for formats that have one. -->
             <TextBlock x:Name="ContextText" Grid.Column="3" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxLines="1"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="Collapsed" />

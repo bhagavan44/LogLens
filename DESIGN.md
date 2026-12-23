@@ -195,7 +195,7 @@ Small, quiet corners. Badges are 3 px rounded rectangles (18 px tall). Level str
 - **High contrast:** no fill; a 1 px outline and system text colour (Unparsed has no badge).
 
 ### Log Row
-- **Cells:** time (secondary text, tabular), level badge, exception marker (a caution-coloured icon), optional Context, message (one line, trimmed with an ellipsis), optional Source.
+- **Cells:** time (secondary text, tabular), level badge, exception marker (a stack-trace glyph in secondary text, never a severity colour), optional Context, message (one line, trimmed with an ellipsis), optional Source.
 - **States:** hover is a 6% text wash; selected is a 30% accent wash and removes the level tint; the active row has a 1 px focus outline; a bookmarked row has a 4 px accent bar at its left edge.
 - **Level tint:** Warning, Error and Fatal rows carry a translucent hue wash (see Colors).
 
