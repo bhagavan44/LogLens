@@ -55,7 +55,11 @@ public sealed partial class LogView : UserControl
             Subscribe();
             EventGrid.Focus(FocusState.Programmatic);
         };
-        Unloaded += (_, _) => Unsubscribe();
+        Unloaded += (_, _) =>
+        {
+            CloseSuggestions(); // another tab comes forward
+            Unsubscribe();
+        };
     }
 
     public LogViewModel ViewModel { get; }
@@ -164,6 +168,14 @@ public sealed partial class LogView : UserControl
         else if (e.PropertyName == nameof(LogViewModel.ShowNoMatches))
         {
             AnnounceNoMatches();
+        }
+        else if (e.PropertyName == nameof(LogViewModel.Suggestions))
+        {
+            ShowSuggestions();
+        }
+        else if (e.PropertyName == nameof(LogViewModel.SuggestionIndex))
+        {
+            ShowHighlightedSuggestion();
         }
     }
 
@@ -846,6 +858,127 @@ public sealed partial class LogView : UserControl
     }
 
     // ------------------------------------------------------------------ filter bar
+
+    // Keys the list takes while it is open; everything else, and Enter and Tab with nothing highlighted, does what it always does.
+    private void OnQueryPreviewKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (IsDown(VirtualKey.Shift) || IsDown(VirtualKey.Control))
+        {
+            return;
+        }
+
+        var open = ViewModel.HasSuggestions;
+        switch (e.Key)
+        {
+            case VirtualKey.Down or VirtualKey.Up when open:
+                ViewModel.MoveSuggestion(e.Key == VirtualKey.Down ? 1 : -1);
+                e.Handled = true;
+                break;
+            case VirtualKey.Down:
+                ViewModel.Suggest(QueryBox.Text, QueryBox.SelectionStart, requested: true);
+                e.Handled = ViewModel.HasSuggestions;
+                break;
+            case VirtualKey.Enter or VirtualKey.Tab when open && ViewModel.SuggestionIndex >= 0:
+                AcceptSuggestion(null);
+                e.Handled = true;
+                break;
+            case VirtualKey.Enter or VirtualKey.Tab when open:
+                CloseSuggestions();
+                break;
+            case VirtualKey.Escape when open:
+                CloseSuggestions();
+                e.Handled = true;
+                break;
+        }
+    }
+
+    private void OnQueryTextChanged(object sender, TextChangedEventArgs e)
+    {
+        // Text set by a click elsewhere (a saved filter, a property, Clear filters) opens nothing.
+        if (QueryBox.FocusState != FocusState.Unfocused)
+        {
+            ViewModel.Suggest(QueryBox.Text, QueryBox.SelectionStart);
+        }
+    }
+
+    // The caret moved: the list belongs to the word it is in now.
+    private void OnQuerySelectionChanged(object sender, RoutedEventArgs e)
+    {
+        if (!ViewModel.HasSuggestions)
+        {
+            return;
+        }
+
+        if (QueryBox.SelectionLength > 0)
+        {
+            CloseSuggestions();
+        }
+        else
+        {
+            ViewModel.Suggest(QueryBox.Text, QueryBox.SelectionStart);
+        }
+    }
+
+    private void OnQueryGotFocus(object sender, RoutedEventArgs e) => ViewModel.PrepareSuggestions();
+
+    private void OnQueryLostFocus(object sender, RoutedEventArgs e) => CloseSuggestions();
+
+    private void OnSuggestionClick(object sender, ItemClickEventArgs e) => AcceptSuggestion(SuggestionList.Items.IndexOf(e.ClickedItem));
+
+    private void AcceptSuggestion(int? index)
+    {
+        if (ViewModel.AcceptSuggestion(index) is { } caret)
+        {
+            QueryBox.Text = ViewModel.QueryText;
+            QueryBox.SelectionStart = caret;
+        }
+    }
+
+    private void CloseSuggestions()
+    {
+        ViewModel.CloseSuggestions();
+        SuggestionPopup.IsOpen = false;
+    }
+
+    private void ShowSuggestions()
+    {
+        var wasOpen = SuggestionPopup.IsOpen;
+        SuggestionList.ItemsSource = ViewModel.Suggestions;
+        SuggestionPopup.IsOpen = ViewModel.HasSuggestions && QueryBox.FocusState != FocusState.Unfocused;
+        if (SuggestionPopup.IsOpen && !wasOpen)
+        {
+            var count = ViewModel.Suggestions.Count;
+            Announce(string.Create(CultureInfo.InvariantCulture, $"{count} {(count == 1 ? "suggestion" : "suggestions")}. Down to choose."));
+        }
+    }
+
+    // The focus stays in the query box, so the highlighted line has to be said.
+    private void ShowHighlightedSuggestion()
+    {
+        var index = ViewModel.SuggestionIndex;
+        SuggestionList.SelectedIndex = index;
+        if (index < 0 || index >= ViewModel.Suggestions.Count)
+        {
+            return;
+        }
+
+        var item = ViewModel.Suggestions[index];
+        SuggestionList.ScrollIntoView(item);
+        var description = item.Description.Length > 0 ? ", " + item.Description : string.Empty;
+        Announce(string.Create(CultureInfo.InvariantCulture, $"{item.Text}{description}, {index + 1} of {ViewModel.Suggestions.Count}"));
+    }
+
+    private void Announce(string text)
+    {
+        if (Microsoft.UI.Xaml.Automation.Peers.FrameworkElementAutomationPeer.CreatePeerForElement(QueryBox) is { } peer)
+        {
+            peer.RaiseNotificationEvent(
+                Microsoft.UI.Xaml.Automation.Peers.AutomationNotificationKind.ActionCompleted,
+                Microsoft.UI.Xaml.Automation.Peers.AutomationNotificationProcessing.MostRecent,
+                text,
+                "Suggestions");
+        }
+    }
 
     private void OnQueryKeyDown(object sender, KeyRoutedEventArgs e)
     {

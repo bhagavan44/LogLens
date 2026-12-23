@@ -166,7 +166,11 @@ one scrolling page holding FR-D1 … FR-D5, so a stack trace needs no extra clic
 - **FR-S4** **Query bar** with a small expression language: `= != < <= > >=`, `and or not`, `in`,
   `like`, `contains`, `startswith`, `exists()`, fields `@l @t @m @x @mt`, and properties by name
   (`RequestId`, a dotted path such as `Http.Status`, or `@p['Any name']`). Errors shown inline with
-  their position; an invalid query keeps the last valid one applied.
+  their position; an invalid query keeps the last valid one applied. While typing, a list suggests
+  fields (built-in ones and the property names seen in the log), operators, common values and
+  `and` / `or`. Up and Down move, Enter or Tab accepts, Esc closes the list before it clears the query,
+  and Enter with no line highlighted applies the query. Names and values are read off the UI thread and
+  capped (200 names, 50 values each, 100 characters a value).
 - **FR-S5** **Quick filters** from the context menu: show / hide events like this one, show only /
   hide this level, ±30 s around this event.
 - **FR-S6** **Hide rules**: saved queries whose matches are left out of every log, with a one-click

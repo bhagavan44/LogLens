@@ -64,6 +64,7 @@ public sealed partial class MainWindow
             ("Ctrl+Shift+F", "Find all events containing…"),
             ("Ctrl+L", "Filter query"),
             ("Enter / Esc (in the query bar)", "Apply the query now / clear it"),
+            ("↓ ↑, then Enter or Tab (in the query bar)", "Choose a suggestion and write it; Esc closes the list"),
             ("Ctrl+G", "Go to event number or time"),
             ("Ctrl+E / Ctrl+Shift+E", "Next / previous warning or error"),
             ("Ctrl+F2", "Toggle bookmark"),

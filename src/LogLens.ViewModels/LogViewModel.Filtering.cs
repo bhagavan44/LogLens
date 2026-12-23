@@ -550,9 +550,10 @@ public sealed partial class LogViewModel
             var search = _lastScheduledSearch;
             var analysis = _lastAnalysis;
             var count = _lastCount;
-            await Task.WhenAll(apply, search, analysis, count);
+            var vocabulary = _lastVocabularyRead;
+            await Task.WhenAll(apply, search, analysis, count, vocabulary);
             if (ReferenceEquals(apply, _lastQueuedApply) && ReferenceEquals(search, _lastScheduledSearch) && ReferenceEquals(analysis, _lastAnalysis)
-                && ReferenceEquals(count, _lastCount))
+                && ReferenceEquals(count, _lastCount) && ReferenceEquals(vocabulary, _lastVocabularyRead))
             {
                 return;
             }

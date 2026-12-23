@@ -255,6 +255,7 @@ public sealed partial class LogViewModel : IDisposable
 
     public void Dispose()
     {
+        _disposed = true;
         _bookmarkService.Changed -= OnBookmarkServiceChanged;
         StopLoading();
         _filterCancellation?.Cancel();
@@ -484,11 +485,14 @@ public sealed partial class LogViewModel : IDisposable
                 PendingNewEvents += netNew;
             }
         }
+
+        UpdateVocabulary(change.FirstChangedIndex);
     }
 
     private void ApplyReset(ResetBatch reset)
     {
         Document.Clear();
+        ResetVocabulary();
         SelectedEvent = null;
         _matches = [];
         View.SetFilter(_activePredicate is null ? null : []);

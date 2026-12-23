@@ -207,6 +207,10 @@ Small, quiet corners. Badges are 3 px rounded rectangles (18 px tall). Level str
 - No row of controls scrolls sideways: the filter row wraps. Tail, Pause and Refresh are pinned at the right of the query row. Clear filters sits with the quick-filter chips on a line that is only there while something filters; the hide rules don't count, they keep their own toggle.
 - Level chips are neutral, not accent-filled: an accent fill hides the stripe. On is the normal control fill with stripe and count. Off has no fill and secondary text, a struck-through label and no stripe. Only the brushes are replaced, so hover, pressed, focus, disabled and toggle states stay Fluent's; high contrast keeps the platform colours.
 
+### Query Suggestions
+- A flyout-like list under the query bar, never focused: the caret stays in the box. Solid layer fill, flyout stroke, the platform's overlay corners, no custom shadow. Each line is the text to be written in the code font, with what it means in caption text at the right.
+- No line is highlighted until Down or Up, so Enter keeps applying the query and Tab keeps moving focus. The highlight is the platform's list selection, and a screen reader is told the count when the list opens and each line as it is highlighted.
+
 ### Empty Results
 - When the filters leave nothing, the list area explains it instead of showing a blank grid: a subtitle heading, one line per filter in force with a divider under it (what it is, how many events it hides in caption text, a Remove button), then Clear filters. At most 460 px wide, centred, scrolling if it has to. No colour: nothing here is a severity.
 

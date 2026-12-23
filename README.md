@@ -123,6 +123,11 @@ narrow window.
   text in quotes, numbers, `true`, `false` and `null`. Text comparisons ignore case; a number matches a
   property holding that number; an event without the property matches no comparison except `= null`. A mistake is shown under the bar with its position, and the last valid
   query stays applied until you fix it. Click **?** for the syntax.
+  While you type, a list suggests what can come next: a field (the built-in ones and the property names
+  seen in this log), then an operator, then a value, then `and` / `or`. **Down** and **Up** choose a line
+  and **Enter** or **Tab** writes it; clicking one works too. **Esc** closes the list, and **Down** opens
+  it again. With no line chosen, Enter applies the query as usual and Tab moves on. Values are offered for
+  `@l` and for properties: the most frequent of the first 50 different ones each property had.
 - **Quick filters**: right-click an event to show only, or hide, events like it (the same message
   with different numbers, ids or quoted values), show only or hide its level, or show the events
   within ± 30 s of it. Active quick filters show as chips on a line of their own, next to *Clear
@@ -177,6 +182,7 @@ in a merged view of that file.
 | F3 / Shift+F3 (or Enter / Shift+Enter in the find box) | Next / previous match |
 | Esc (in the find box) | Close the find bar |
 | Ctrl+L | Go to the query bar; Enter applies at once, Esc clears it |
+| ↓ ↑, then Enter or Tab (in the query bar) | Choose a suggestion and write it; Esc closes the list first |
 | Ctrl+Shift+F | Find all events containing a text |
 | Ctrl+G | Go to an event number or a time |
 | Ctrl+E / Ctrl+Shift+E | Next / previous warning or error |

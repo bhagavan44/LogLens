@@ -5,6 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:LogLens.App.Views"
     xmlns:analysis="using:LogLens.Core.Analysis"
+    xmlns:filtering="using:LogLens.Core.Filtering"
     xmlns:vm="using:LogLens.ViewModels"
     SizeChanged="OnViewSizeChanged">
 
@@ -61,8 +62,58 @@
                     FontFamily="Cascadia Mono, Consolas"
                     FontSize="12"
                     AutomationProperties.Name="Filter query"
-                    AutomationProperties.HelpText="Press Enter to apply now, Escape to clear."
-                    KeyDown="OnQueryKeyDown" />
+                    AutomationProperties.HelpText="Suggestions appear while you type: Down and Up choose one, Enter or Tab writes it, Escape closes the list. With none chosen, Enter applies the query and Escape clears it."
+                    KeyDown="OnQueryKeyDown"
+                    PreviewKeyDown="OnQueryPreviewKeyDown"
+                    TextChanged="OnQueryTextChanged"
+                    SelectionChanged="OnQuerySelectionChanged"
+                    GotFocus="OnQueryGotFocus"
+                    LostFocus="OnQueryLostFocus" />
+                <!-- Suggestions (FR-S4). The list never takes the focus: the keys and the caret stay in the query box. -->
+                <Popup
+                    x:Name="SuggestionPopup"
+                    PlacementTarget="{x:Bind QueryBox}"
+                    DesiredPlacement="BottomEdgeAlignedLeft">
+                    <Border
+                        Background="{ThemeResource SolidBackgroundFillColorTertiaryBrush}"
+                        BorderBrush="{ThemeResource SurfaceStrokeColorFlyoutBrush}"
+                        BorderThickness="1"
+                        CornerRadius="{ThemeResource OverlayCornerRadius}"
+                        Padding="0,2">
+                        <ListView
+                            x:Name="SuggestionList"
+                            MinWidth="320"
+                            MaxWidth="560"
+                            MaxHeight="300"
+                            IsItemClickEnabled="True"
+                            ItemClick="OnSuggestionClick"
+                            SelectionMode="Single"
+                            IsTabStop="False"
+                            AllowFocusOnInteraction="False"
+                            AutomationProperties.Name="Suggestions">
+                            <ListView.ItemContainerStyle>
+                                <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                                    <Setter Property="MinHeight" Value="30" />
+                                    <Setter Property="AllowFocusOnInteraction" Value="False" />
+                                </Style>
+                            </ListView.ItemContainerStyle>
+                            <ListView.ItemTemplate>
+                                <DataTemplate x:DataType="filtering:QuerySuggestion">
+                                    <Grid ColumnSpacing="24" AutomationProperties.Name="{x:Bind Text}" AutomationProperties.HelpText="{x:Bind Description}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{x:Bind Text}" FontFamily="Cascadia Mono, Consolas" FontSize="12"
+                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{x:Bind Description}" Style="{StaticResource CaptionTextBlockStyle}"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+                    </Border>
+                </Popup>
                 <Button Grid.Column="1" Content="?" VerticalAlignment="Stretch" AutomationProperties.Name="Filter syntax help"
                         ToolTipService.ToolTip="Filter syntax">
                     <Button.Flyout>
