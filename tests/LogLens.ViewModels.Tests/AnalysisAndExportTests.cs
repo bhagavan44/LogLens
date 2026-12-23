@@ -114,6 +114,20 @@ public class AnalysisViewModelTests
     }
 
     [Fact]
+    public void The_detail_pane_button_says_what_a_click_will_do()
+    {
+        var vm = Docs.Vm();
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        Assert.Equal("Hide details", vm.DetailPaneAction);
+
+        vm.DetailPaneHidden = true;
+
+        Assert.Equal("Show details", vm.DetailPaneAction);
+        Assert.Contains(nameof(vm.DetailPaneAction), changed);
+    }
+
+    [Fact]
     public async Task A_hidden_detail_pane_shows_no_view_and_computes_no_statistics()
     {
         var vm = Docs.Vm();

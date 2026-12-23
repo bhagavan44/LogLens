@@ -400,6 +400,9 @@ public sealed partial class LogView : UserControl
         }
     }
 
+    private void OnDetailPaneButtonClick(object sender, RoutedEventArgs e)
+        => _settings.Update(s => s with { DetailPaneHidden = !s.DetailPaneHidden }); // as View ▸ Details pane does
+
     private void OnViewSizeChanged(object sender, SizeChangedEventArgs e) => ApplyDetailPane();
 
     private void OnPaneDragStarted(object? sender, EventArgs e) => _paneDragStart = DetailColumn.ActualWidth;

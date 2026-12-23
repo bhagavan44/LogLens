@@ -152,8 +152,9 @@ one scrolling page holding FR-D1 … FR-D5, so a stack trace needs no extra clic
 - **FR-D4** Metadata: file name, line / byte offset, event number.
 - **FR-D5** *(structured formats)* Message template and a properties table with *Filter to this
   value* / *Exclude this value*.
-- **FR-D6** The pane can be resized (drag or arrow keys) and hidden (*View ▸ Details pane*, Ctrl+D); both
-  are remembered per PC, not exported. Statistics and Bookmarks show a hidden pane.
+- **FR-D6** The pane can be resized (drag or arrow keys) and hidden (*Hide details* / *Show
+  details* beside the level buttons, *View ▸ Details pane*, Ctrl+D); both are remembered per PC, not
+  exported. Statistics and Bookmarks show a hidden pane.
 
 ### 3.4 Filtering and search
 

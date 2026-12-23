@@ -226,7 +226,7 @@ Small, quiet corners. Badges are 3 px rounded rectangles (18 px tall). Level str
 
 ### Detail Pane
 - Three views chosen at the top: Event, Statistics (about the whole list) and Bookmarks. Event is one scrolling column: header with the level stripe, level name, full timestamp and location; the message; the exception with its Copy exception button, only when there is one; template and properties for structured logs; and a collapsed Raw text expander. Sections are headed in Body Strong and spaced 14 px apart. Exception and raw text are set in the code font, wrap, and are selectable.
-- Two fifths of the window (280 to 640 px) until sized. A grip on its left edge (a 3 by 32 px pill in a 9 px strip) resizes it with the pointer or the arrow keys and leaves the list at least 320 px; Ctrl+D hides it.
+- Two fifths of the window (280 to 640 px) until sized. A grip on its left edge (a 3 by 32 px pill in a 9 px strip) resizes it with the pointer or the arrow keys and leaves the list at least 320 px. A flat button at the right end of the level row, "Hide details" or "Show details", hides and shows it, as Ctrl+D does.
 
 ### Tab Strip
 - Fluent TabView in the title bar, tabs on the bottom edge, the selected tab outlined in the accent colour.

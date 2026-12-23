@@ -96,9 +96,10 @@ file. For structured logs it also shows the message template and every property;
 value (or right-click it) filter the list to that value or exclude it, and *Copy value* copies it.
 
 Drag the pane's left edge to size it, or Tab to the edge and use the left and right arrows (Home, or a
-double-click, goes back to the automatic width). *View ▸ Details pane* (Ctrl+D) hides and shows it;
-opening *Statistics* or *Bookmarks* brings it back. The width and whether it is hidden are remembered on
-this PC and, like the column layout, are not part of exported settings.
+double-click, goes back to the automatic width). *Hide details* at the right of the level buttons,
+*View ▸ Details pane* and Ctrl+D hide and show it; opening *Statistics* or *Bookmarks* brings it back.
+The width and whether it is hidden are remembered on this PC and, like the column layout, are not part of
+exported settings.
 
 ### Finding things
 
