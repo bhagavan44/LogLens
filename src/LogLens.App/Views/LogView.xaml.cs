@@ -11,6 +11,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage.Pickers;
 using Windows.System;
@@ -54,12 +55,20 @@ public sealed partial class LogView : UserControl
             Subscribe();
             EventGrid.Focus(FocusState.Programmatic);
         };
-        Unloaded += (_, _) => Unsubscribe();
+        Unloaded += (_, _) =>
+        {
+            CloseSuggestions(); // another tab comes forward
+            Unsubscribe();
+        };
     }
 
     public LogViewModel ViewModel { get; }
 
     private TextBlock[] HeaderTexts => [TimeHeaderText, LevelHeaderText, ContextHeaderText, MessageHeaderText, SourceHeaderText];
+    private bool _announcedNoMatches;
+    private double? _paneWidth; // null = automatic
+    private double _paneDragStart;
+    private TextBox? _selectionBox; // the detail text box selected in last (find all)
 
     /// <summary>The query bar, where the first-run hint points (UX-7).</summary>
     public FrameworkElement FilterTarget => QueryBox;
@@ -80,6 +89,13 @@ public sealed partial class LogView : UserControl
 
     public static Visibility ToVisibilityUnless(bool hidden) => hidden ? Visibility.Collapsed : Visibility.Visible;
 
+    /// <summary>The stripe of a level button shows only while the level is on.</summary>
+    public static double ToOpacity(bool shown) => shown ? 1 : 0;
+
+    /// <summary>The label of a level button that is off is struck through.</summary>
+    public static Windows.UI.Text.TextDecorations ToStrikethrough(bool on)
+        => on ? Windows.UI.Text.TextDecorations.None : Windows.UI.Text.TextDecorations.Strikethrough;
+
     /// <summary>"12,345", for the count of a statistics row.</summary>
     public static string FormatCount(int count) => count.ToString("N0", CultureInfo.InvariantCulture);
 
@@ -99,7 +115,8 @@ public sealed partial class LogView : UserControl
 
         // The order, the layout and the rows may have changed while this tab was in the background.
         SyncOrder();
-        ApplyLayout();
+        SyncTimeColumn();
+        SyncDetailView();
 
         // Rows that arrived before the view was loaded, or while its tab was in the background (where a tail kept following the end).
         var followLatest = ViewModel.FollowLatest;
@@ -131,14 +148,52 @@ public sealed partial class LogView : UserControl
         {
             ApplyLayout(); // a merged view gets its Source column once the files are known, a structured log its Context column once detected
         }
-        else if (e.PropertyName == nameof(LogViewModel.HasStructuredFields) && !ViewModel.HasStructuredFields && DetailTabs.SelectedItem == PropertiesTab)
+        else if (e.PropertyName is nameof(LogViewModel.DetailView) or nameof(LogViewModel.HasStructuredFields))
         {
-            DetailTabs.SelectedItem = MessageTab;
+            SyncDetailView();
+        }
+        else if (e.PropertyName == nameof(LogViewModel.SelectedEvent))
+        {
+            EventPanel.ChangeView(null, 0, null, disableAnimation: true); // the next event is read from its top
+            _selectionBox = null;
+            SyncDetailView(); // the properties section needs a selection
         }
         else if (e.PropertyName == nameof(LogViewModel.NewestFirst))
         {
             UpdateTimeHeader();
         }
+        else if (e.PropertyName == nameof(LogViewModel.ColumnTimeDisplay))
+        {
+            SyncTimeColumn(); // the log now spans one day, or more than one
+        }
+        else if (e.PropertyName == nameof(LogViewModel.ShowNoMatches))
+        {
+            AnnounceNoMatches();
+        }
+        else if (e.PropertyName == nameof(LogViewModel.Suggestions))
+        {
+            ShowSuggestions();
+        }
+        else if (e.PropertyName == nameof(LogViewModel.SuggestionIndex))
+        {
+            ShowHighlightedSuggestion();
+        }
+    }
+
+    // Said once when the list empties: the panel that replaces it doesn't take focus.
+    private void AnnounceNoMatches()
+    {
+        if (ViewModel.ShowNoMatches && !_announcedNoMatches
+            && Microsoft.UI.Xaml.Automation.Peers.FrameworkElementAutomationPeer.CreatePeerForElement(EventGrid) is { } peer)
+        {
+            peer.RaiseNotificationEvent(
+                Microsoft.UI.Xaml.Automation.Peers.AutomationNotificationKind.ActionCompleted,
+                Microsoft.UI.Xaml.Automation.Peers.AutomationNotificationProcessing.MostRecent,
+                "No events match these filters",
+                "NoMatches");
+        }
+
+        _announcedNoMatches = ViewModel.ShowNoMatches;
     }
 
     // ------------------------------------------------------------------ view options (settings, FR-G1, FR-G3, FR-G6)
@@ -156,6 +211,9 @@ public sealed partial class LogView : UserControl
         ViewModel.NewestFirst = settings.NewestFirst;
         ViewModel.SetTimeDisplay(settings.ToTimeDisplay());
         ViewModel.SetHideRules(settings.HideRules);
+        ViewModel.DetailPaneHidden = settings.DetailPaneHidden;
+        _paneWidth = settings.DetailPaneWidth;
+        ApplyDetailPane();
 
         var font = LogFormat.TextFont(settings.FontFamily);
         EventGrid.TextFont = font;
@@ -173,7 +231,7 @@ public sealed partial class LogView : UserControl
         }
 
         SyncOrder();
-        ApplyLayout();
+        SyncTimeColumn();
     }
 
     /// <summary>What the Time column shows (View ▸ Time column, FR-G5).</summary>
@@ -184,7 +242,7 @@ public sealed partial class LogView : UserControl
         {
             field = value;
             EventGrid.TimeMode = value;
-            UpdateTimeHeader();
+            SyncTimeColumn();
         }
     }
 
@@ -199,13 +257,37 @@ public sealed partial class LogView : UserControl
         UpdateTimeHeader();
     }
 
-    /// <summary>The Time column's header says what the cells hold, with a down arrow while the newest event is listed first.</summary>
-    private void UpdateTimeHeader() => TimeHeaderText.Text = TimeMode switch
+    /// <summary>
+    /// The day the header gives. Only in the timestamp mode: the relative modes need the header for their own name, so their anchor rows keep
+    /// the full timestamp.
+    /// </summary>
+    private DateOnly? HeaderDay => TimeMode == TimeColumnMode.Timestamp ? ViewModel.ColumnDay : null;
+
+    /// <summary>Brings the Time column's cells, header and width in line with the mode and the day the log covers.</summary>
+    private void SyncTimeColumn()
     {
-        TimeColumnMode.SincePrevious => "Since previous",
-        TimeColumnMode.SinceSelected => "Since selected",
-        _ => "Time",
-    } + (ViewModel.NewestFirst ? " ↓" : string.Empty);
+        EventGrid.CellTimeDisplay = ViewModel.TimeDisplay.ForColumn(HeaderDay);
+        UpdateTimeHeader();
+        ApplyLayout();
+    }
+
+    /// <summary>
+    /// The Time column's header says what the cells hold (the date, when they show only the time), with a down arrow while the newest event is
+    /// listed first.
+    /// </summary>
+    private void UpdateTimeHeader()
+    {
+        var day = HeaderDay;
+        var title = TimeMode switch
+        {
+            TimeColumnMode.SincePrevious => "Since previous",
+            TimeColumnMode.SinceSelected => "Since selected",
+            _ => day is { } d ? TimeDisplay.DayHeader(d) : "Time",
+        };
+        TimeHeaderText.Text = title + (ViewModel.NewestFirst ? " ↓" : string.Empty);
+        AutomationProperties.SetName(TimeHeaderText, day is null ? TimeHeaderText.Text : $"Time, {TimeHeaderText.Text}");
+        ToolTipService.SetToolTip(TimeHeaderText, day is null ? null : "Every event is on this day, so the rows show the time only.");
+    }
 
     /// <summary>Sizes the header and the rows to the column layout and the wrap option; a hidden column is 0 wide.</summary>
     private void ApplyLayout()
@@ -216,8 +298,9 @@ public sealed partial class LogView : UserControl
             ViewModel.IsMerged,
             _applied.FontSize,
             _applied.RowDensity,
-            _applied.TimestampFormat,
-            hasContext: ViewModel.HasSourceContext);
+            HeaderDay is null ? _applied.TimestampFormat : TimeDisplay.TimeOfDayFormat,
+            hasContext: ViewModel.HasSourceContext,
+            dateInHeader: HeaderDay is not null);
         foreach (var header in HeaderTexts)
         {
             header.FontSize = _metrics.FontSize;
@@ -289,6 +372,84 @@ public sealed partial class LogView : UserControl
         PreviewColumns(layout);
         _settings.Update(s => s with { Columns = _columns });
     }
+
+    // ------------------------------------------------------------------ detail pane size (FR-D6)
+
+    // The window's width decides how wide the pane can be; a hidden pane takes none of it.
+    private void ApplyDetailPane()
+    {
+        var hidden = ViewModel.DetailPaneHidden;
+        if (hidden && XamlRoot is not null && FocusManager.GetFocusedElement(XamlRoot) is DependencyObject focused && IsInDetailPane(focused))
+        {
+            EventGrid.Focus(FocusState.Programmatic); // don't leave the keyboard in something that just went away
+        }
+
+        DetailPane.Visibility = PaneGrip.Visibility = ToVisibility(!hidden);
+        if (ActualWidth > 0 || hidden)
+        {
+            DetailColumn.Width = new GridLength(hidden ? 0 : DetailPaneSize.Width(_paneWidth, ActualWidth));
+        }
+    }
+
+    private bool IsInDetailPane(DependencyObject element)
+    {
+        for (var node = element; node is not null; node = VisualTreeHelper.GetParent(node))
+        {
+            if (ReferenceEquals(node, DetailPane) || ReferenceEquals(node, PaneGrip))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void ShowDetailPane()
+    {
+        if (_settings.Current.DetailPaneHidden)
+        {
+            _settings.Update(s => s with { DetailPaneHidden = false }); // every tab follows through SettingsService.Changed
+        }
+    }
+
+    private void OnDetailPaneButtonClick(object sender, RoutedEventArgs e)
+        => _settings.Update(s => s with { DetailPaneHidden = !s.DetailPaneHidden }); // as View ▸ Details pane does
+
+    private void OnViewSizeChanged(object sender, SizeChangedEventArgs e) => ApplyDetailPane();
+
+    private void OnPaneDragStarted(object? sender, EventArgs e) => _paneDragStart = DetailColumn.ActualWidth;
+
+    private void OnPaneDragDelta(object? sender, double delta) => PreviewPaneWidth(_paneDragStart + delta);
+
+    // A click on the grip without a drag leaves an automatic width automatic.
+    private void OnPaneDragCompleted(object? sender, EventArgs e)
+    {
+        if (_paneWidth != _settings.Current.DetailPaneWidth)
+        {
+            SavePaneWidth();
+        }
+    }
+
+    private void OnPaneNudged(object? sender, double delta)
+    {
+        PreviewPaneWidth(DetailColumn.ActualWidth + delta);
+        SavePaneWidth();
+    }
+
+    private void OnPaneReset(object? sender, EventArgs e)
+    {
+        _paneWidth = null;
+        ApplyDetailPane();
+        SavePaneWidth();
+    }
+
+    private void PreviewPaneWidth(double width)
+    {
+        _paneWidth = Math.Round(Math.Clamp(width, DetailPaneSize.MinWidth, DetailPaneSize.Max(ActualWidth)));
+        ApplyDetailPane();
+    }
+
+    private void SavePaneWidth() => _settings.Update(s => s with { DetailPaneWidth = _paneWidth });
 
     // ------------------------------------------------------------------ saved filters (FR-S7)
 
@@ -385,8 +546,17 @@ public sealed partial class LogView : UserControl
 
     private void OnTimelineClearRequested(object? sender, EventArgs e) => ViewModel.ClearTime();
 
-    /// <summary>View ▸ Statistics: shows the statistics in the detail pane, or goes back to the message.</summary>
-    public void ToggleStatistics() => DetailTabs.SelectedItem = ViewModel.StatisticsVisible ? MessageTab : StatisticsTab;
+    /// <summary>View ▸ Statistics: shows the statistics in the detail pane, or goes back to the event.</summary>
+    public void ToggleStatistics()
+    {
+        var show = !ViewModel.StatisticsVisible; // false while the pane is hidden, so that shows it
+        if (show)
+        {
+            ShowDetailPane();
+        }
+
+        ViewModel.StatisticsVisible = show;
+    }
 
     private void OnTopMessageClick(object sender, ItemClickEventArgs e)
     {
@@ -536,8 +706,17 @@ public sealed partial class LogView : UserControl
 
     public void ClearBookmarks() => ViewModel.ClearBookmarks();
 
-    /// <summary>View ▸ Bookmarks: shows or hides the bookmarks panel.</summary>
-    public void ToggleBookmarksPanel() => ViewModel.BookmarksPanelVisible = !ViewModel.BookmarksPanelVisible;
+    /// <summary>View ▸ Bookmarks: shows the bookmarks in the detail pane, or goes back to the event.</summary>
+    public void ToggleBookmarksPanel()
+    {
+        var show = !ViewModel.BookmarksPanelVisible;
+        if (show)
+        {
+            ShowDetailPane();
+        }
+
+        ViewModel.BookmarksPanelVisible = show;
+    }
 
     private void OnBookmarksChanged(object? sender, EventArgs e)
     {
@@ -549,6 +728,7 @@ public sealed partial class LogView : UserControl
     {
         BookmarkHint.Text = text;
         BookmarkHint.Visibility = Visibility.Visible;
+        ShowDetailPane();
         ViewModel.BookmarksPanelVisible = true;
     }
 
@@ -581,12 +761,6 @@ public sealed partial class LogView : UserControl
 
     private void OnClearBookmarksClick(object sender, RoutedEventArgs e) => ClearBookmarks();
 
-    private void OnCloseBookmarksPanelClick(object sender, RoutedEventArgs e)
-    {
-        ViewModel.BookmarksPanelVisible = false;
-        EventGrid.Focus(FocusState.Programmatic);
-    }
-
     private void OnRowBookmarkClick(object sender, RoutedEventArgs e) => ToggleBookmark();
 
     // ------------------------------------------------------------------ find all events containing (FR-N4)
@@ -616,15 +790,29 @@ public sealed partial class LogView : UserControl
     /// <summary>The first line of the text selected in the detail pane, if any.</summary>
     private string? SelectedDetailText()
     {
-        foreach (var box in new[] { MessageBox, ExceptionBox, RawBox })
-        {
-            if (box.Visibility == Visibility.Visible && box.SelectedText?.Trim() is { Length: > 0 } selected)
-            {
-                return Core.Models.LogText.FirstLine(selected).Trim();
-            }
-        }
+        var showing = ViewModel.DetailView == DetailView.Event && (_selectionBox != RawBox || RawSection.IsExpanded);
+        return showing && _selectionBox?.SelectedText?.Trim() is { Length: > 0 } selected
+            ? Core.Models.LogText.FirstLine(selected).Trim()
+            : null;
+    }
 
-        return null;
+    // The message, exception and raw text are all on screen at once: the one selected in last is the one meant.
+    private void OnDetailSelectionChanged(object sender, RoutedEventArgs e)
+    {
+        if (sender is TextBox { SelectionLength: > 0 } box)
+        {
+            _selectionBox = box;
+        }
+    }
+
+    // Clicking into a tall text box must not scroll the view to the box's top: the text being picked would move away under the pointer.
+    // Only that request is dropped; following the caret, and tabbing to a box, scroll as usual.
+    private void OnDetailBoxBringIntoView(UIElement sender, BringIntoViewRequestedEventArgs e)
+    {
+        if (sender is TextBox { FocusState: FocusState.Pointer } box && e.TargetRect.Height >= box.ActualHeight - 1)
+        {
+            e.Handled = true;
+        }
     }
 
     private async void OnRowFindAllClick(object sender, RoutedEventArgs e) => await FindAllAsync();
@@ -686,6 +874,127 @@ public sealed partial class LogView : UserControl
 
     // ------------------------------------------------------------------ filter bar
 
+    // Keys the list takes while it is open; everything else, and Enter and Tab with nothing highlighted, does what it always does.
+    private void OnQueryPreviewKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (IsDown(VirtualKey.Shift) || IsDown(VirtualKey.Control))
+        {
+            return;
+        }
+
+        var open = ViewModel.HasSuggestions;
+        switch (e.Key)
+        {
+            case VirtualKey.Down or VirtualKey.Up when open:
+                ViewModel.MoveSuggestion(e.Key == VirtualKey.Down ? 1 : -1);
+                e.Handled = true;
+                break;
+            case VirtualKey.Down:
+                ViewModel.Suggest(QueryBox.Text, QueryBox.SelectionStart, requested: true);
+                e.Handled = ViewModel.HasSuggestions;
+                break;
+            case VirtualKey.Enter or VirtualKey.Tab when open && ViewModel.SuggestionIndex >= 0:
+                AcceptSuggestion(null);
+                e.Handled = true;
+                break;
+            case VirtualKey.Enter or VirtualKey.Tab when open:
+                CloseSuggestions();
+                break;
+            case VirtualKey.Escape when open:
+                CloseSuggestions();
+                e.Handled = true;
+                break;
+        }
+    }
+
+    private void OnQueryTextChanged(object sender, TextChangedEventArgs e)
+    {
+        // Text set by a click elsewhere (a saved filter, a property, Clear filters) opens nothing.
+        if (QueryBox.FocusState != FocusState.Unfocused)
+        {
+            ViewModel.Suggest(QueryBox.Text, QueryBox.SelectionStart);
+        }
+    }
+
+    // The caret moved: the list belongs to the word it is in now.
+    private void OnQuerySelectionChanged(object sender, RoutedEventArgs e)
+    {
+        if (!ViewModel.HasSuggestions)
+        {
+            return;
+        }
+
+        if (QueryBox.SelectionLength > 0)
+        {
+            CloseSuggestions();
+        }
+        else
+        {
+            ViewModel.Suggest(QueryBox.Text, QueryBox.SelectionStart);
+        }
+    }
+
+    private void OnQueryGotFocus(object sender, RoutedEventArgs e) => ViewModel.PrepareSuggestions();
+
+    private void OnQueryLostFocus(object sender, RoutedEventArgs e) => CloseSuggestions();
+
+    private void OnSuggestionClick(object sender, ItemClickEventArgs e) => AcceptSuggestion(SuggestionList.Items.IndexOf(e.ClickedItem));
+
+    private void AcceptSuggestion(int? index)
+    {
+        if (ViewModel.AcceptSuggestion(index) is { } caret)
+        {
+            QueryBox.Text = ViewModel.QueryText;
+            QueryBox.SelectionStart = caret;
+        }
+    }
+
+    private void CloseSuggestions()
+    {
+        ViewModel.CloseSuggestions();
+        SuggestionPopup.IsOpen = false;
+    }
+
+    private void ShowSuggestions()
+    {
+        var wasOpen = SuggestionPopup.IsOpen;
+        SuggestionList.ItemsSource = ViewModel.Suggestions;
+        SuggestionPopup.IsOpen = ViewModel.HasSuggestions && QueryBox.FocusState != FocusState.Unfocused;
+        if (SuggestionPopup.IsOpen && !wasOpen)
+        {
+            var count = ViewModel.Suggestions.Count;
+            Announce(string.Create(CultureInfo.InvariantCulture, $"{count} {(count == 1 ? "suggestion" : "suggestions")}. Down to choose."));
+        }
+    }
+
+    // The focus stays in the query box, so the highlighted line has to be said.
+    private void ShowHighlightedSuggestion()
+    {
+        var index = ViewModel.SuggestionIndex;
+        SuggestionList.SelectedIndex = index;
+        if (index < 0 || index >= ViewModel.Suggestions.Count)
+        {
+            return;
+        }
+
+        var item = ViewModel.Suggestions[index];
+        SuggestionList.ScrollIntoView(item);
+        var description = item.Description.Length > 0 ? ", " + item.Description : string.Empty;
+        Announce(string.Create(CultureInfo.InvariantCulture, $"{item.Text}{description}, {index + 1} of {ViewModel.Suggestions.Count}"));
+    }
+
+    private void Announce(string text)
+    {
+        if (Microsoft.UI.Xaml.Automation.Peers.FrameworkElementAutomationPeer.CreatePeerForElement(QueryBox) is { } peer)
+        {
+            peer.RaiseNotificationEvent(
+                Microsoft.UI.Xaml.Automation.Peers.AutomationNotificationKind.ActionCompleted,
+                Microsoft.UI.Xaml.Automation.Peers.AutomationNotificationProcessing.MostRecent,
+                text,
+                "Suggestions");
+        }
+    }
+
     private void OnQueryKeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (e.Key == VirtualKey.Enter)
@@ -701,11 +1010,65 @@ public sealed partial class LogView : UserControl
         }
     }
 
-    private void OnClearFiltersClick(object sender, RoutedEventArgs e) => ClearFilters();
+    private void OnClearFiltersClick(object sender, RoutedEventArgs e)
+    {
+        ClearFilters();
+        KeepKeyboardFocus(sender);
+    }
 
-    private void OnClearPinClick(object sender, RoutedEventArgs e) => ViewModel.ClearPin();
+    private void OnClearPinClick(object sender, RoutedEventArgs e)
+    {
+        ViewModel.ClearPin();
+        KeepKeyboardFocus(sender);
+    }
 
-    private void OnClearHiddenGroupsClick(object sender, RoutedEventArgs e) => ViewModel.ClearHiddenGroups();
+    private void OnClearHiddenGroupsClick(object sender, RoutedEventArgs e)
+    {
+        ViewModel.ClearHiddenGroups();
+        KeepKeyboardFocus(sender);
+    }
+
+    // Removing one filter can leave the list empty with other lines, so the keyboard stays in the empty list; once events are back, it
+    // moves to them.
+    private async void OnRemoveFilterClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: ActiveFilter filter } button)
+        {
+            return;
+        }
+
+        var keyboard = button.FocusState == FocusState.Keyboard;
+        var index = ViewModel.NoMatchFilters.IndexOf(filter);
+        filter.Remove();
+        if (!keyboard)
+        {
+            return;
+        }
+
+        await ViewModel.WhenSettledAsync();
+        if (!ViewModel.ShowNoMatches)
+        {
+            EventGrid.Focus(FocusState.Keyboard);
+            return;
+        }
+
+        NoMatchList.UpdateLayout();
+        var next = Math.Clamp(index, 0, Math.Max(0, ViewModel.NoMatchFilters.Count - 1));
+        if (NoMatchList.ContainerFromIndex(next) is { } container && FocusManager.FindFirstFocusableElement(container) is Control control)
+        {
+            control.Focus(FocusState.Keyboard);
+        }
+    }
+
+    // The button just used goes away with its filter (and the whole line with the last one): a keyboard user lands on the query box
+    // instead of being dropped at the start of the window.
+    private void KeepKeyboardFocus(object used)
+    {
+        if (used is Control { FocusState: FocusState.Keyboard })
+        {
+            QueryBox.Focus(FocusState.Keyboard);
+        }
+    }
 
     private void OnLastClick(object sender, RoutedEventArgs e)
     {
@@ -827,18 +1190,33 @@ public sealed partial class LogView : UserControl
 
     // ------------------------------------------------------------------ detail pane and clipboard
 
-    private void OnDetailTabChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
-    {
-        var selected = sender.SelectedItem;
-        MessageBox.Visibility = selected == MessageTab ? Visibility.Visible : Visibility.Collapsed;
-        ExceptionBox.Visibility = selected == ExceptionTab ? Visibility.Visible : Visibility.Collapsed;
-        RawBox.Visibility = selected == RawTab ? Visibility.Visible : Visibility.Collapsed;
-        PropertiesPanel.Visibility = selected == PropertiesTab ? Visibility.Visible : Visibility.Collapsed;
-        StatisticsPanel.Visibility = selected == StatisticsTab ? Visibility.Visible : Visibility.Collapsed;
-        CopyExceptionButton.Visibility = ExceptionBox.Visibility;
+    // Picking a row shows that event, whichever view the pane was on. A hidden pane stays hidden.
+    private void OnRowPicked(object? sender, EventArgs e) => ViewModel.DetailView = DetailView.Event;
 
-        // The statistics are only computed (and kept up to date) while they are showing.
-        ViewModel.StatisticsVisible = selected == StatisticsTab;
+    private void OnDetailTabChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
+        => ViewModel.DetailView = sender.SelectedItem == StatisticsTab ? DetailView.Statistics
+            : sender.SelectedItem == BookmarksTab ? DetailView.Bookmarks
+            : DetailView.Event;
+
+    // The view-model says which view shows: the tabs, the menu and the bookmark keys all go through it.
+    private void SyncDetailView()
+    {
+        var view = ViewModel.DetailView;
+        var tab = view switch
+        {
+            DetailView.Statistics => StatisticsTab,
+            DetailView.Bookmarks => BookmarksTab,
+            _ => EventTab,
+        };
+        if (DetailTabs.SelectedItem != tab)
+        {
+            DetailTabs.SelectedItem = tab;
+        }
+
+        EventPanel.Visibility = ToVisibility(view == DetailView.Event);
+        StatisticsPanel.Visibility = ToVisibility(view == DetailView.Statistics);
+        BookmarksPanel.Visibility = ToVisibility(view == DetailView.Bookmarks);
+        PropertiesSection.Visibility = ToVisibility(ViewModel.HasStructuredFields && ViewModel.HasSelection);
     }
 
     // ----- properties (FR-D5) -----

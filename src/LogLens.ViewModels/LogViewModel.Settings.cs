@@ -23,6 +23,30 @@ public sealed partial class LogViewModel
 
     private TimestampZone Zone => TimeDisplay.Zone;
 
+    private readonly SingleDayTracker _day = new();
+
+    /// <summary>
+    /// The day the Time column's header gives because every event is on it, so the cells show the time only; null when the cells carry full
+    /// timestamps (several days, or a format the user picked).
+    /// </summary>
+    public DateOnly? ColumnDay { get; private set; }
+
+    /// <summary>How the Time column's cells are written. <see cref="TimeDisplay"/> stays the full form, for copy and screen readers.</summary>
+    public TimeDisplay ColumnTimeDisplay => TimeDisplay.ForColumn(ColumnDay);
+
+    /// <summary>Looks again at which day the events from <paramref name="firstChanged"/> on fall, after they or the settings changed.</summary>
+    private void RefreshColumnDay(int firstChanged)
+    {
+        _day.Update(Document.Events, firstChanged, TimeDisplay);
+        var day = TimeDisplay.Format == TimeDisplay.DefaultFormat ? _day.Day : null;
+        if (day != ColumnDay)
+        {
+            ColumnDay = day;
+            OnPropertyChanged(nameof(ColumnDay));
+            OnPropertyChanged(nameof(ColumnTimeDisplay));
+        }
+    }
+
     /// <summary>Shows timestamps in another zone or format; filters on time are read in the new zone from now on.</summary>
     public void SetTimeDisplay(TimeDisplay display)
     {
@@ -35,6 +59,8 @@ public sealed partial class LogViewModel
         var zoneChanged = display.Zone != TimeDisplay.Zone;
         TimeDisplay = display;
         OnPropertyChanged(nameof(TimeDisplay));
+        OnPropertyChanged(nameof(ColumnTimeDisplay));
+        RefreshColumnDay(0);
         OnPropertyChanged(nameof(DetailHeader));
         OnPropertyChanged(nameof(StatisticsSummary));
         RefreshBookmarkItems();

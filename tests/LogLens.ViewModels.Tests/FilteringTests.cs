@@ -1,4 +1,6 @@
+using LogLens.Core.Filtering;
 using LogLens.Core.Models;
+using LogLens.Core.Settings;
 
 namespace LogLens.ViewModels.Tests;
 
@@ -745,5 +747,121 @@ public class LogViewModelQuickFilterTests
 
         Assert.True(vm.ShowNoMatches);
         Assert.Empty(vm.View);
+    }
+
+    private static string[] Lines(LogViewModel vm) => vm.NoMatchFilters.Select(f => $"{f.Label} | {f.CountText}").ToArray();
+
+    [Fact]
+    public async Task An_empty_list_names_each_filter_and_how_much_it_hides()
+    {
+        var vm = Docs.Vm();
+        vm.HideLevel(LogLevel.Debug);
+        vm.QueryText = "@m contains 'Order'";
+        vm.TimeFromText = "08:30";
+        Assert.True(vm.ApplyTimeBoxes());
+        await vm.WhenSettledAsync();
+
+        Assert.True(vm.ShowNoMatches);
+        Assert.Equal(
+            [
+                "Hidden levels: DBG | hides 1 event",
+                "Query: @m contains 'Order' | hides 3 events",
+                "Time: 11-13 08:30:00 – … | hides 6 events",
+            ],
+            Lines(vm));
+        Assert.Equal("Remove filter: Hidden levels: DBG", vm.NoMatchFilters[0].RemoveName);
+    }
+
+    [Fact]
+    public async Task Removing_one_line_leaves_the_other_filters_on()
+    {
+        var vm = Docs.Vm();
+        vm.HideLevel(LogLevel.Debug);
+        vm.QueryText = "@m contains 'cache'";
+        await vm.WhenSettledAsync();
+        Assert.True(vm.ShowNoMatches);
+
+        vm.NoMatchFilters.Single(f => f.Kind == FilterKind.Levels).Remove();
+        await vm.WhenSettledAsync();
+
+        Assert.False(vm.ShowNoMatches);
+        Assert.Empty(vm.NoMatchFilters);
+        Assert.Equal("@m contains 'cache'", vm.QueryText);
+        Assert.Equal(["cache hit"], Messages(vm));
+        Assert.All(vm.LevelToggles, t => Assert.True(t.IsOn));
+    }
+
+    [Fact]
+    public async Task Quick_filters_hide_rules_and_only_matches_can_each_be_removed()
+    {
+        var vm = Docs.Vm();
+        vm.SetHideRules([new HideRule { Name = "Noise", Query = "@m contains 'cache'" }]);
+        vm.HideLike(vm.View.First(e => e.Level == LogLevel.Warning));
+        vm.HideLike(vm.View.First(e => e.Level == LogLevel.Fatal));
+        vm.ShowOnlyLike(vm.View.First(e => e.Level == LogLevel.Error));
+        vm.FindBarVisible = true;
+        vm.SearchText = "nowhere";
+        vm.OnlyMatches = true;
+        await vm.WhenSettledAsync();
+
+        Assert.Equal(
+            [FilterKind.Pin, FilterKind.HiddenGroup, FilterKind.HiddenGroup, FilterKind.HideRules, FilterKind.OnlyMatches],
+            vm.NoMatchFilters.Select(f => f.Kind));
+        Assert.Equal("Hide rules: Noise", vm.NoMatchFilters[3].Label);
+        Assert.Equal("Only matches: \"nowhere\"", vm.NoMatchFilters[4].Label);
+        Assert.Equal("hides 6 events", vm.NoMatchFilters[4].CountText);
+
+        vm.NoMatchFilters[1].Remove(); // one hidden kind, not both
+        await vm.WhenSettledAsync();
+        Assert.Single(vm.NoMatchFilters, f => f.Kind == FilterKind.HiddenGroup);
+
+        vm.NoMatchFilters.Single(f => f.Kind == FilterKind.OnlyMatches).Remove();
+        await vm.WhenSettledAsync();
+        Assert.False(vm.OnlyMatches);
+        Assert.Equal(["Payment failed for order 2"], Messages(vm));
+
+        vm.ClearPin();
+        vm.HideLevel(LogLevel.Error);
+        vm.HideLevel(LogLevel.Information);
+        vm.HideLevel(LogLevel.Fatal);
+        vm.HideLevel(LogLevel.Warning);
+        await vm.WhenSettledAsync();
+        vm.NoMatchFilters.Single(f => f.Kind == FilterKind.HideRules).Remove();
+        await vm.WhenSettledAsync();
+        Assert.False(vm.HideRulesOn);
+        Assert.Equal(["cache hit"], Messages(vm));
+    }
+
+    [Fact]
+    public async Task Counts_that_would_take_too_long_are_left_out()
+    {
+        var vm = Docs.Vm();
+        vm.CountBudget = TimeSpan.FromTicks(-1);
+        vm.QueryText = "@m contains 'nothing like this'";
+        await vm.WhenSettledAsync();
+
+        var line = Assert.Single(vm.NoMatchFilters);
+        Assert.Equal(string.Empty, line.CountText);
+    }
+
+    [Fact]
+    public async Task Clear_filters_is_offered_only_for_what_it_would_remove()
+    {
+        var vm = Docs.Vm();
+        vm.SetHideRules([new HideRule { Name = "Noise", Query = "@m contains 'cache'" }]);
+        await vm.WhenSettledAsync();
+
+        // The hide rules filter, but they have their own button and stay on.
+        Assert.True(vm.HasActiveFilters);
+        Assert.False(vm.HasClearableFilters);
+
+        vm.HideLevel(LogLevel.Error);
+        await vm.WhenSettledAsync();
+        Assert.True(vm.HasClearableFilters);
+
+        vm.ClearFilters();
+        await vm.WhenSettledAsync();
+        Assert.False(vm.HasClearableFilters);
+        Assert.Equal(5, vm.View.Count);
     }
 }

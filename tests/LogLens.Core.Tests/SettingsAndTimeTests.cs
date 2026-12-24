@@ -211,6 +211,8 @@ public class SettingsModelTests
         Assert.Equal(TimestampZone.AsLogged, s.TimestampZone);
         Assert.Equal(TimeDisplay.DefaultFormat, s.TimestampFormat);
         Assert.Equal(new ColumnLayout(), s.Columns);
+        Assert.Null((broken with { DetailPaneWidth = double.NaN }).Normalised().DetailPaneWidth);
+        Assert.Equal(280, (broken with { DetailPaneWidth = -5 }).Normalised().DetailPaneWidth);
         Assert.Equal([new HideRule { Name = "Noise", Query = "@l = 'Verbose'" }], s.HideRules);
         Assert.Equal([new SavedFilter { Name = "Errors", Query = string.Empty }], s.SavedFilters); // names are unique, ignoring case
         Assert.Equal(AppSettings.MinFontSize, (broken with { FontSize = 1 }).Normalised().FontSize);
@@ -252,9 +254,11 @@ public class SettingsModelTests
             [nameof(AppSettings.TailByDefault)] = new() { TailByDefault = true },
             [nameof(AppSettings.NewestFirst)] = new() { NewestFirst = true },
             [nameof(AppSettings.WrapMessages)] = new() { WrapMessages = true },
-            [nameof(AppSettings.ShowTimeline)] = new() { ShowTimeline = true },
+            [nameof(AppSettings.ShowTimeline)] = new() { ShowTimeline = false },
             [nameof(AppSettings.Columns)] = new() { Columns = new ColumnLayout { ShowLevel = false } },
             [nameof(AppSettings.HintsSeen)] = new() { HintsSeen = true },
+            [nameof(AppSettings.DetailPaneHidden)] = new() { DetailPaneHidden = true },
+            [nameof(AppSettings.DetailPaneWidth)] = new() { DetailPaneWidth = 400 },
             [nameof(AppSettings.HideRules)] = new() { HideRules = [new HideRule { Query = "@m = 'x'" }] },
             [nameof(AppSettings.SavedFilters)] = new() { SavedFilters = [new SavedFilter { Name = "n" }] },
             [nameof(AppSettings.CustomTemplates)] = new() { CustomTemplates = [new CustomTemplate("n", "{Timestamp} {Level} {Message}")] },
@@ -272,17 +276,28 @@ public class SettingsModelTests
     [Fact]
     public void Only_the_portable_part_travels_to_another_pc()
     {
-        var here = new AppSettings { Theme = ThemePreference.Dark, HintsSeen = true, Columns = new ColumnLayout { TimeWidth = 99 } };
+        var here = new AppSettings
+        {
+            Theme = ThemePreference.Dark,
+            HintsSeen = true,
+            Columns = new ColumnLayout { TimeWidth = 99 },
+            DetailPaneHidden = true,
+            DetailPaneWidth = 444,
+        };
 
         var portable = here.Portable();
         Assert.Equal(ThemePreference.Dark, portable.Theme);
         Assert.False(portable.HintsSeen);
         Assert.Equal(new ColumnLayout(), portable.Columns);
+        Assert.False(portable.DetailPaneHidden);
+        Assert.Null(portable.DetailPaneWidth);
 
         var imported = new AppSettings { Theme = ThemePreference.Light }.WithMachineStateOf(here);
         Assert.Equal(ThemePreference.Light, imported.Theme);
         Assert.True(imported.HintsSeen);
         Assert.Equal(here.Columns, imported.Columns);
+        Assert.True(imported.DetailPaneHidden);
+        Assert.Equal(444, imported.DetailPaneWidth);
     }
 
     [Fact]

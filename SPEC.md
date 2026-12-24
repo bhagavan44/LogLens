@@ -135,29 +135,45 @@ statistics and export work on the common `LogEvent` model and never special-case
 - **FR-G3** Oldest first by default; *Newest first* as an option.
 - **FR-G4** Multi-select; Ctrl+C copies rows as tab-separated text, Ctrl+Shift+C as raw lines.
 - **FR-G5** Timestamps shown *as logged*, *local* or *UTC*, with a selectable format; relative
-  times (since the previous / selected event) as a toggle.
+  times (since the previous / selected event) as a toggle. In the default format, a log whose events
+  all fall on one day (in the zone shown) lists the time only, with the date in the column header.
+  Copy, export and screen reader names keep the full timestamp.
 - **FR-G6** *Wrap long messages* toggle. Every row keeps the same height.
 - **FR-G7** *Go to event #* and *Go to time*.
 
 ### 3.3 Event detail pane
 
+The pane has three views: **Event**, **Statistics** (§3.7) and **Bookmarks** (FR-N1). The Event view is
+one scrolling page holding FR-D1 … FR-D5, so a stack trace needs no extra click. Picking a row (click,
+movement key or screen reader) shows the Event view; a selection moved by Find, Go to or bookmarks keeps
+the view, and a hidden pane stays hidden.
+
 - **FR-D1** Full message (selectable, copyable).
-- **FR-D2** Exception panel with the stack trace; *Copy exception*.
-- **FR-D3** Raw tab with the original line(s) exactly as in the file.
+- **FR-D2** The exception with its stack trace, when the event has one; *Copy exception*.
+- **FR-D3** The original line(s) exactly as in the file, in a collapsible *Raw text* section.
 - **FR-D4** Metadata: file name, line / byte offset, event number.
 - **FR-D5** *(structured formats)* Message template and a properties table with *Filter to this
   value* / *Exclude this value*.
+- **FR-D6** The pane can be resized (drag or arrow keys) and hidden (*Hide details* / *Show
+  details* beside the level buttons, *View ▸ Details pane*, Ctrl+D); both are remembered per PC, not
+  exported. Statistics and Bookmarks show a hidden pane.
 
 ### 3.4 Filtering and search
 
-- **FR-S1** **Level filter**: per-level toggles with live counts, and a *minimum level* pick.
+- **FR-S1** **Level filter**: per-level toggles with live counts, and a *minimum level* pick. The
+  toggles are neutral so their severity stripes stand out; an off toggle is faded, struck through and
+  has no stripe.
 - **FR-S2** **Time filter**: last N minutes, ± N seconds around the selected event, custom range.
 - **FR-S3** **Find**: case, whole word, regex, include exception text; matches highlighted; F3 /
   Shift+F3; *only matches* with ± context events.
 - **FR-S4** **Query bar** with a small expression language: `= != < <= > >=`, `and or not`, `in`,
   `like`, `contains`, `startswith`, `exists()`, fields `@l @t @m @x @mt`, and properties by name
   (`RequestId`, a dotted path such as `Http.Status`, or `@p['Any name']`). Errors shown inline with
-  their position; an invalid query keeps the last valid one applied.
+  their position; an invalid query keeps the last valid one applied. While typing, a list suggests
+  fields (built-in ones and the property names seen in the log), operators, common values and
+  `and` / `or`. Up and Down move, Enter or Tab accepts, Esc closes the list before it clears the query,
+  and Enter with no line highlighted applies the query. Names and values are read off the UI thread and
+  capped (200 names, 50 values each, 100 characters a value).
 - **FR-S5** **Quick filters** from the context menu: show / hide events like this one, show only /
   hide this level, ±30 s around this event.
 - **FR-S6** **Hide rules**: saved queries whose matches are left out of every log, with a one-click
@@ -178,14 +194,16 @@ statistics and export work on the common `LogEvent` model and never special-case
 
 ### 3.6 Navigation
 
-- **FR-N1** **Bookmarks** (Ctrl+F2, F2 / Shift+F2), listed in a side panel, remembered per file.
-- **FR-N2** **Timeline** above the grid: event counts over time by level; drag to filter a range.
+- **FR-N1** **Bookmarks** (Ctrl+F2, F2 / Shift+F2), listed in the detail pane's Bookmarks view, remembered per file.
+- **FR-N2** **Timeline** above the grid: event counts over time by level, and under the bars a mark
+  for the worst level (Warning, Error or Fatal) of each slice, longer for worse levels; drag to filter
+  a range. Shown by default; *View ▸ Timeline* hides it.
 - **FR-N3** Next / previous warning or error (Ctrl+E / Ctrl+Shift+E).
 - **FR-N4** **Find all events containing** a text, across every file of a merged view.
 
 ### 3.7 Statistics
 
-- **FR-X1** Panel for the filtered set: totals, per-level counts, time span, most frequent messages
+- **FR-X1** A view of the detail pane for the filtered set: totals, per-level counts, time span, most frequent messages
   and exceptions (grouped by normalised message).
 - **FR-X2** Clicking a row filters to it.
 
@@ -202,6 +220,9 @@ statistics and export work on the common `LogEvent` model and never special-case
 - **FR-P4** Hide rules, saved filters, export / import settings for another PC.
 - **FR-P5** Per-user *Open with* registration for `.log`, `.clef` (optionally `.txt`, `.json`).
 - **FR-P6** `--data-dir <folder>` keeps all settings and state in that folder (portable use).
+- **FR-P7** The Settings dialog lists its sections and shows one at a time, with one Save and Cancel
+  for all of them; nothing is applied until Save. If any section has an error, Save opens that section
+  and moves the focus to the field.
 
 ## 4. User interface
 
@@ -212,28 +233,34 @@ statistics and export work on the common `LogEvent` model and never special-case
 │ [orders-20261113.txt ×] [api-20261113.txt ×] [+]                     ─ □ ×   │
 ├──────────────────────────────────────────────────────────────────────────────┤
 │ File  View  Filter  Tools  Help                                               │
-│ Query: [ @l >= 'Warning' and @m like '%payment%'               ]  [?]         │
-│ Levels: [V] [D] [I 18,402] [W 311] [E 27] [F 1]   Time: [All ▾]  [Tail ▶]     │
+│ Query: [ @l >= 'Warning' and @m like '%payment%'      ]  [?]  [Tail ▶] [⟳]    │
+│ Levels: [V] [D] [I 18,402] [W 311] [E 27] [F 1]   Time: [All ▾]  [Saved ▾]    │
+│ [Only: Payment failed for order # ×]  Clear filters      (only while filtering)│
 ├──────────────────────────────────────────────────────────────────────────────┤
 │ ▁▁▂▁▁▃▁▁▁▁▇▂▁▁▁▁▁▁▁▂▅▁▁▁▁▁▁▁   (timeline, drag to select a range)            │
 ├───────────────────────────────────────────────────────────┬──────────────────┤
-│ Time          Lvl  Message                                │ Message          │
-│ 10:15:32.123  INF  Order 42 shipped                       │ Exception        │
-│ 10:15:32.410  WRN  Retry 2/3 for payment gateway          │ Raw              │
-│▌10:15:33.002  ERR  Payment failed for order 42            │                  │
-│ 10:15:33.100  INF  Order 43 shipped                       │                  │
+│ Time          Lvl  Message                                │ Event Stats Marks│
+│ 10:15:32.123  INF  Order 42 shipped                       │ ERR 10:15:33.002 │
+│ 10:15:32.410  WRN  Retry 2/3 for payment gateway          │ Payment failed … │
+│▌10:15:33.002  ERR  Payment failed for order 42            │ Exception  [Copy]│
+│ 10:15:33.100  INF  Order 43 shipped                       │ ▸ Raw text       │
 ├───────────────────────────────────────────────────────────┴──────────────────┤
 │ 18,741 of 18,741 events · 27 errors · Serilog text · UTF-8 · ● Live           │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
+The query row keeps Tail and Pause / Refresh in view at any width; the level row wraps rather than
+scrolls; the line of quick-filter chips and *Clear filters* is there only while something filters.
+
 ### 4.2 UX requirements
 
 - **UX-1** Keyboard-first: Ctrl+O open, Ctrl+F find, F3 / Shift+F3, Ctrl+G go to, Ctrl+L query bar,
-  Ctrl+T tail, Ctrl+W close tab, Esc clears, F1 shortcut list.
+  Ctrl+T tail, Ctrl+D details pane, Ctrl+W close tab, Esc clears, F1 shortcut list.
 - **UX-2** Empty state on launch: drop zone, recent files and an *Open* button.
 - **UX-3** Useful error states: file not found, access denied, "0 events parsed — check the format",
-  query errors with their position.
+  query errors with their position. When the filters leave nothing, list each filter in force with a
+  button to remove just that one, *Clear filters*, and how many events each hides on its own (counted
+  off the UI thread, and left out if that would take longer than the NFR-4 target).
 - **UX-4** Large files load in the background with progress and cancel; the grid is usable as soon
   as the first rows are parsed.
 - **UX-5** Accessibility: full keyboard navigation, UI Automation names, a screen-reader-friendly

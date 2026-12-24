@@ -77,7 +77,7 @@ public sealed partial class LogRow : UserControl
         // The badge grows with the text but always fits a compact row.
         LevelText.FontSize = Math.Max(8, metrics.FontSize - 1);
         LevelBadge.Height = Math.Min(Math.Round(metrics.FontSize * 1.5), metrics.RowHeight - 2);
-        ExceptionIcon.FontSize = metrics.FontSize;
+        ExceptionIcon.Width = ExceptionIcon.Height = Math.Min(metrics.FontSize, 16); // the marker's column is 16 wide
         TimeColumn.Width = new GridLength(metrics.TimeColumnWidth);
         LevelColumn.Width = new GridLength(metrics.LevelColumnWidth);
         SourceColumn.Width = new GridLength(metrics.SourceColumnWidth);
@@ -110,13 +110,14 @@ public sealed partial class LogRow : UserControl
         bool bookmarked,
         LogEvent? timeReference,
         TimeColumnMode timeMode,
-        TimeDisplay timeDisplay)
+        TimeDisplay timeDisplay,
+        TimeDisplay cellTimeDisplay)
     {
-        var time = timeDisplay.Time(e); // screen readers always get the timestamp
+        var time = timeDisplay.Time(e); // screen readers always get the whole timestamp
         var message = LogText.FirstLine(e.Message);
 
         // FR-G5: the cell shows the timestamp in the chosen zone and format, or the time since the row before it in time or the selected event.
-        TimeText.Text = timeDisplay.TimeCell(e, timeReference, timeMode);
+        TimeText.Text = cellTimeDisplay.TimeCell(e, timeReference, timeMode);
         LevelText.Text = LogText.LevelAbbreviation(e.Level);
         if (LogFormat.IsHighContrast)
         {
@@ -173,7 +174,7 @@ public sealed partial class LogRow : UserControl
             MessageText.Foreground = text;
             SourceText.Foreground = text;
             LevelText.Foreground = text;
-            ExceptionIcon.Foreground = text;
+            ExceptionMark.Stroke = text;
             LevelBadge.BorderBrush = text;
             BookmarkMark.Background = text;
             FocusRect.BorderBrush = text;
@@ -186,7 +187,7 @@ public sealed partial class LogRow : UserControl
             ContextText.ClearValue(TextBlock.ForegroundProperty);
             MessageText.ClearValue(TextBlock.ForegroundProperty);
             SourceText.ClearValue(TextBlock.ForegroundProperty);
-            ExceptionIcon.ClearValue(IconElement.ForegroundProperty);
+            ExceptionMark.ClearValue(Microsoft.UI.Xaml.Shapes.Shape.StrokeProperty);
             LevelBadge.ClearValue(Border.BorderBrushProperty);
             BookmarkMark.ClearValue(Border.BackgroundProperty);
             FocusRect.ClearValue(Border.BorderBrushProperty);

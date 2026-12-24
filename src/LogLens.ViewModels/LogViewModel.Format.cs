@@ -25,7 +25,7 @@ public sealed partial class LogViewModel
     /// <summary>The format the user chose for this log (FR-F1); null when it is detected.</summary>
     public ILogFormat? ChosenFormat { get; init; }
 
-    /// <summary>The format's events have properties or a message template: the detail pane shows its Properties tab.</summary>
+    /// <summary>The format's events have properties or a message template: the Event view shows its properties section.</summary>
     public bool HasStructuredFields => (Document.Format.Fields & (LogFields.Properties | LogFields.MessageTemplate)) != 0;
 
     /// <summary>The format's events name their logging class (<c>SourceContext</c>): the grid can show a Context column.</summary>
@@ -47,7 +47,7 @@ public sealed partial class LogViewModel
     public IReadOnlyList<PropertyRow> SelectedProperties
         => SelectedEvent?.Properties is { } properties ? [.. properties.Select(p => new PropertyRow(p.Key, p.Value))] : [];
 
-    /// <summary>What the Properties tab says when there is nothing to list.</summary>
+    /// <summary>What the properties section says when there is nothing to list.</summary>
     public string NoPropertiesText => SelectedEvent switch
     {
         null => string.Empty,

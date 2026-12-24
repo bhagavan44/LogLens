@@ -71,9 +71,22 @@ public static class QueryParser
 
     // ------------------------------------------------------------------ lexer
 
-    private enum T { Word, Field, String, Number, Op, LParen, RParen, LBracket, RBracket, Comma, End }
+    internal enum T { Word, Field, String, Number, Op, LParen, RParen, LBracket, RBracket, Comma, End }
 
-    private readonly record struct Token(T Kind, string Text, int Pos, int Length, string? Str = null, double Num = 0);
+    internal readonly record struct Token(T Kind, string Text, int Pos, int Length, string? Str = null, double Num = 0);
+
+    /// <summary>The tokens of <paramref name="text"/> for the suggestions; null when it can't be split into them.</summary>
+    internal static IReadOnlyList<Token>? TryTokenize(string text)
+    {
+        try
+        {
+            return Lexer.Tokenize(text);
+        }
+        catch (QueryException)
+        {
+            return null;
+        }
+    }
 
     private static class Lexer
     {
@@ -214,7 +227,7 @@ public static class QueryParser
 
     private sealed record NullLiteral(Token Token) : Literal(Token);
 
-    private static readonly HashSet<string> Keywords = new(StringComparer.OrdinalIgnoreCase)
+    internal static readonly HashSet<string> Keywords = new(StringComparer.OrdinalIgnoreCase)
     {
         "and", "or", "not", "in", "like", "contains", "startswith", "endswith", "matches", "exists", "null", "true", "false",
     };

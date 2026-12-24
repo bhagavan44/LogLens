@@ -41,7 +41,7 @@ public class LogViewModelTests
         vm.SelectedEvent = vm.Events[2];
 
         Assert.False(vm.HasException);
-        Assert.Equal("No exception was logged with this event.", vm.ExceptionText);
+        Assert.Equal(string.Empty, vm.ExceptionText);
         Assert.Equal("Message with an embedded newline:\nsecond line", vm.MessageText);
     }
 

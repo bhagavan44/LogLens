@@ -32,6 +32,9 @@ public readonly record struct GridMetrics(
     /// <summary>Fits <c>yyyy-MM-dd HH:mm:ss.fff</c> at the default font size with tabular numerals.</summary>
     public const double DefaultTimeColumnWidth = 160;
 
+    /// <summary>Narrowest Time column whose header, a date and the sort arrow, is not cut off. The header's text size is fixed.</summary>
+    public const double DatedHeaderTimeColumnWidth = 104;
+
     public const double DefaultLevelColumnWidth = 40;
 
     /// <summary>The file name column of a merged view (FR-O4) until the user drags it.</summary>
@@ -64,6 +67,7 @@ public readonly record struct GridMetrics(
     /// <param name="density">Compact rows have less space around the text (FR-P2).</param>
     /// <param name="timeFormat">Format of the Time column (FR-G5); the column is sized to fit it unless the user dragged it.</param>
     /// <param name="hasContext">The log's format has a <c>SourceContext</c>, so it can show a Context column.</param>
+    /// <param name="dateInHeader">The Time header gives the date, so the column must be wide enough for it.</param>
     public static GridMetrics For(
         ColumnLayout? columns,
         bool wrapMessages,
@@ -71,7 +75,8 @@ public readonly record struct GridMetrics(
         double fontSize = DefaultFontSize,
         RowDensity density = RowDensity.Comfortable,
         string? timeFormat = null,
-        bool hasContext = false)
+        bool hasContext = false,
+        bool dateInHeader = false)
     {
         var layout = (columns ?? new ColumnLayout()).Normalised();
         var size = double.IsFinite(fontSize) ? Math.Clamp(fontSize, AppSettings.MinFontSize, AppSettings.MaxFontSize) : DefaultFontSize;
@@ -85,7 +90,7 @@ public readonly record struct GridMetrics(
 
         return new GridMetrics(
             row,
-            layout.ShowTime ? layout.TimeWidth ?? TimeWidthFor(size, timeFormat) : 0,
+            layout.ShowTime ? layout.TimeWidth ?? Math.Max(TimeWidthFor(size, timeFormat), dateInHeader ? DatedHeaderTimeColumnWidth : 0) : 0,
             layout.ShowLevel ? Math.Round(DefaultLevelColumnWidth * size / DefaultFontSize) : 0,
             hasSource && layout.ShowSource ? layout.SourceWidth ?? DefaultSourceColumnWidth : 0,
             lines,
