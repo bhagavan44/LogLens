@@ -539,7 +539,7 @@
                 <TextBlock x:Name="TimeHeaderText" Text="Time" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                 <TextBlock x:Name="LevelHeaderText" Grid.Column="1" Text="Level" FontWeight="SemiBold" VerticalAlignment="Center" />
                 <TextBlock x:Name="ContextHeaderText" Grid.Column="3" Text="Context" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                <TextBlock Grid.Column="4" Text="Message" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock x:Name="MessageHeaderText" Grid.Column="4" Text="Message" FontWeight="SemiBold" VerticalAlignment="Center" />
                 <TextBlock x:Name="SourceHeaderText" Grid.Column="5" Text="Source" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
 
                 <!-- Draggable column edges; the negative margin puts each grip over the gap next to its column. -->
@@ -699,11 +699,13 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <SelectorBar x:Name="DetailTabs" SelectionChanged="OnDetailTabChanged" AutomationProperties.Name="Detail view">
-                <SelectorBarItem x:Name="EventTab" Text="Event" IsSelected="True" />
-                <SelectorBarItem x:Name="StatisticsTab" Text="Statistics" />
-                <SelectorBarItem x:Name="BookmarksTab" Text="Bookmarks" />
-            </SelectorBar>
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Auto" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
+                <SelectorBar x:Name="DetailTabs" SelectionChanged="OnDetailTabChanged" AutomationProperties.Name="Detail view">
+                    <SelectorBarItem x:Name="EventTab" Text="Event" IsSelected="True" />
+                    <SelectorBarItem x:Name="StatisticsTab" Text="Statistics" />
+                    <SelectorBarItem x:Name="BookmarksTab" Text="Bookmarks" />
+                </SelectorBar>
+            </ScrollViewer>
 
             <!-- ===== Event: header, message, exception, properties and raw text in one scroll ===== -->
             <ScrollViewer x:Name="EventPanel" Grid.Row="1" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Event">

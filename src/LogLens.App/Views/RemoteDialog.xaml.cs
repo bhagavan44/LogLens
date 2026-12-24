@@ -70,6 +70,18 @@ public sealed partial class RemoteDialog : ContentDialog, ISshPrompt
         _initialPatterns = patterns;
         _pickKeyFile = pickKeyFile;
         InitializeComponent();
+        DialogFit.Attach(this, room =>
+        {
+            var width = room.FitWidth(720);
+            Root.Width = width;
+            Root.MaxHeight = room.FitHeight(430);
+
+            // The folders column and the pattern box under it share one width, a third of the dialog up to 230; the file list takes the rest.
+            var folders = Math.Clamp(width * 0.32, 140, 230);
+            FolderColumn.Width = PatternFolderColumn.Width = new GridLength(folders);
+            SortBox.Width = Math.Clamp(width - folders - 128, 140, 190);
+            PromptPassword.Width = Math.Min(360, width);
+        });
         ShowHosts();
         ShowStage(Stage.Hosts);
     }

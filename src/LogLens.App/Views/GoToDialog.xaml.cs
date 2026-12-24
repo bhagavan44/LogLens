@@ -12,6 +12,7 @@ public sealed partial class GoToDialog : ContentDialog
     {
         _resolve = resolve ?? throw new ArgumentNullException(nameof(resolve));
         InitializeComponent();
+        DialogFit.Attach(this, room => ContentPanel.MinWidth = room.FitWidth(340));
         Opened += (_, _) => InputBox.Focus(FocusState.Programmatic);
     }
 

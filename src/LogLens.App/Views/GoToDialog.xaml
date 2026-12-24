@@ -9,7 +9,7 @@
     DefaultButton="Primary"
     PrimaryButtonClick="OnGoClick">
 
-    <StackPanel Spacing="8" MinWidth="340">
+    <StackPanel x:Name="ContentPanel" Spacing="8" MinWidth="340">
         <TextBox
             x:Name="InputBox"
             PlaceholderText="1200   or   08:00:05   or   2026-11-13 08:00"

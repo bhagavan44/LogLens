@@ -19,6 +19,7 @@ public sealed partial class LogRow : UserControl
     private static readonly Brush HighlightForeground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x14, 0x14, 0x14));
 
     private bool _selected;
+    private bool _onHighlight;
     private GridMetrics? _metrics;
     private FontFamily? _font;
 
@@ -28,6 +29,14 @@ public sealed partial class LogRow : UserControl
 
         // Inter is proportional: tabular numerals keep the timestamps lined up in a column.
         Typography.SetNumeralAlignment(TimeText, FontNumeralAlignment.Tabular);
+
+        // The text of an event is evidence: Inter's contextual alternates would draw "1920x1080" as "1920×1080" and "->" as "→". The time cell
+        // keeps them, because all it has is digits and colons, and the colon sits better between digits.
+        foreach (var text in new[] { ContextText, MessageText, SourceText })
+        {
+            Typography.SetContextualAlternates(text, false);
+        }
+
         SetFont(LogFormat.DefaultTextFont);
         Apply(GridMetrics.Default);
     }
@@ -137,7 +146,9 @@ public sealed partial class LogRow : UserControl
         WarningTint.Visibility = !selected && e.Level == LogLevel.Warning ? Visibility.Visible : Visibility.Collapsed;
         ErrorTint.Visibility = !selected && e.Level == LogLevel.Error ? Visibility.Visible : Visibility.Collapsed;
         FatalTint.Visibility = !selected && e.Level == LogLevel.Fatal ? Visibility.Visible : Visibility.Collapsed;
-        SelectedBg.Visibility = selected ? Visibility.Visible : Visibility.Collapsed;
+        var onHighlight = selected && LogFormat.IsHighContrast;
+        SelectedBg.Visibility = selected && !onHighlight ? Visibility.Visible : Visibility.Collapsed;
+        ShowHighContrastSelection(onHighlight);
         HoverBg.Visibility = Visibility.Collapsed;
         FocusRect.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
 
@@ -145,6 +156,43 @@ public sealed partial class LogRow : UserControl
         AutomationProperties.SetName(
             this,
             $"{(bookmarked ? "Bookmarked, " : string.Empty)}{LogText.LevelName(e.Level)}, {time}, {message}{(e.Exception is null ? string.Empty : ", has exception")}{(context is null ? string.Empty : ", in " + context)}{(source is null ? string.Empty : ", from " + source)}");
+    }
+
+    /// <summary>
+    /// High contrast (UX-6): a selected row is the system Highlight colour, opaque, with HighlightText on everything in it. That is the pair
+    /// Windows keeps readable in every high-contrast theme; the accent wash used in the light and dark themes is not, and an accent mark
+    /// (the bookmark bar) would vanish on a Highlight fill. Rows are pooled, so the cells are put back when the row is bound to something else.
+    /// </summary>
+    private void ShowHighContrastSelection(bool on)
+    {
+        SelectedHighContrastBg.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        if (on)
+        {
+            var text = HighlightTextSwatch.Background;
+            TimeText.Foreground = text;
+            ContextText.Foreground = text;
+            MessageText.Foreground = text;
+            SourceText.Foreground = text;
+            LevelText.Foreground = text;
+            ExceptionMark.Stroke = text;
+            LevelBadge.BorderBrush = text;
+            BookmarkMark.Background = text;
+            FocusRect.BorderBrush = text;
+            _onHighlight = true;
+        }
+        else if (_onHighlight)
+        {
+            // Back to the styles' theme brushes. The level text is not touched: Bind sets it for every row, in both modes.
+            TimeText.ClearValue(TextBlock.ForegroundProperty);
+            ContextText.ClearValue(TextBlock.ForegroundProperty);
+            MessageText.ClearValue(TextBlock.ForegroundProperty);
+            SourceText.ClearValue(TextBlock.ForegroundProperty);
+            ExceptionMark.ClearValue(Microsoft.UI.Xaml.Shapes.Shape.StrokeProperty);
+            LevelBadge.ClearValue(Border.BorderBrushProperty);
+            BookmarkMark.ClearValue(Border.BackgroundProperty);
+            FocusRect.ClearValue(Border.BorderBrushProperty);
+            _onHighlight = false;
+        }
     }
 
     private void ApplyHighlights(string text, Func<string, IReadOnlyList<(int Start, int Length)>>? highlighter)

@@ -64,6 +64,7 @@ public sealed partial class LogView : UserControl
 
     public LogViewModel ViewModel { get; }
 
+    private TextBlock[] HeaderTexts => [TimeHeaderText, LevelHeaderText, ContextHeaderText, MessageHeaderText, SourceHeaderText];
     private bool _announcedNoMatches;
     private double? _paneWidth; // null = automatic
     private double _paneDragStart;
@@ -223,6 +224,12 @@ public sealed partial class LogView : UserControl
             box.FontSize = settings.FontSize;
         }
 
+        // The column labels are set in the log font, so a label never outsizes the cells under it (FontSize follows the metrics in ApplyLayout).
+        foreach (var header in HeaderTexts)
+        {
+            header.FontFamily = font;
+        }
+
         SyncOrder();
         SyncTimeColumn();
     }
@@ -294,6 +301,11 @@ public sealed partial class LogView : UserControl
             HeaderDay is null ? _applied.TimestampFormat : TimeDisplay.TimeOfDayFormat,
             hasContext: ViewModel.HasSourceContext,
             dateInHeader: HeaderDay is not null);
+        foreach (var header in HeaderTexts)
+        {
+            header.FontSize = _metrics.FontSize;
+        }
+
         HeaderTimeColumn.Width = new GridLength(_metrics.TimeColumnWidth);
         HeaderLevelColumn.Width = new GridLength(_metrics.LevelColumnWidth);
         HeaderSourceColumn.Width = new GridLength(_metrics.SourceColumnWidth);

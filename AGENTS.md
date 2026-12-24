@@ -42,11 +42,13 @@ the format interface (see *Formats* below).
 dotnet build LogLens.sln -c Release
 dotnet test LogLens.sln -c Release
 pwsh build/publish.ps1            # single-file exe in artifacts/
+pwsh build/measure-perf.ps1       # load, scroll and tail timings of the published exe (SPEC §4)
 ```
 
 Before calling a task done, run the build and the tests. Run the publish script too if packaging,
 XAML or the Windows App SDK changed, and **start the published exe under its artifact name** from
-an otherwise empty folder.
+an otherwise empty folder. Run `measure-perf.ps1` too if loading, scrolling, filtering or tailing changed (add `-SizeMb 100` for the
+1 M-row case); it uses its own scratch folder and log, and drives the window through UI Automation, so it never touches your files or other windows.
 
 **Run a build with `--data-dir <scratch folder>`** so it does not touch the real profile
 (`%APPDATA%\LogLens`, `%LOCALAPPDATA%\LogLens`).

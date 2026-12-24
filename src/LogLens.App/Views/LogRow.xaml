@@ -7,6 +7,28 @@
     PointerEntered="OnPointerEntered"
     PointerExited="OnPointerExited">
 
+    <UserControl.Resources>
+        <!--
+            The normal colours of the cells that change on a selected row in high contrast (LogRow.ShowHighContrastSelection). They are styles,
+            not local values, so clearing the local value brings back the theme-aware brush without looking anything up in code.
+        -->
+        <Style x:Key="SecondaryCellStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+        </Style>
+        <Style x:Key="ExceptionMarkStyle" TargetType="Path">
+            <Setter Property="Stroke" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+        </Style>
+        <Style x:Key="BadgeOutlineStyle" TargetType="Border">
+            <Setter Property="BorderBrush" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+        </Style>
+        <Style x:Key="BookmarkMarkStyle" TargetType="Border">
+            <Setter Property="Background" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+        </Style>
+        <Style x:Key="FocusOutlineStyle" TargetType="Border">
+            <Setter Property="BorderBrush" Value="{ThemeResource ControlStrongStrokeColorDefaultBrush}" />
+        </Style>
+    </UserControl.Resources>
+
     <!-- Height, widths and message lines come from GridMetrics (LogRow.Apply); they must match the header in LogView.xaml. -->
     <Grid x:Name="RowRoot">
         <!-- Level tint of warnings, errors and fatals, under the state overlays; only one is shown, and none on a selected row. -->
@@ -17,6 +39,10 @@
         <!-- Theme-aware state overlays: brushes come from theme resources, opacity does the tinting. -->
         <Border x:Name="HoverBg" Background="{ThemeResource TextFillColorPrimaryBrush}" Opacity="0.06" Visibility="Collapsed" />
         <Border x:Name="SelectedBg" Background="{ThemeResource AccentFillColorDefaultBrush}" Opacity="0.30" Visibility="Collapsed" />
+        <!-- High contrast (UX-6): the selected row is the system Highlight colour, opaque, with HighlightText on its content. -->
+        <Border x:Name="SelectedHighContrastBg" Background="{ThemeResource LogRowHighlightBrush}" Visibility="Collapsed" />
+        <!-- Not drawn: only carries the HighlightText brush, which a theme resource gives in XAML but code cannot look up per theme. -->
+        <Border x:Name="HighlightTextSwatch" Background="{ThemeResource LogRowHighlightTextBrush}" Visibility="Collapsed" IsHitTestVisible="False" />
 
         <Grid ColumnSpacing="8" Padding="8,0,8,0" IsHitTestVisible="False">
             <Grid.ColumnDefinitions>
@@ -29,33 +55,33 @@
             </Grid.ColumnDefinitions>
 
             <!-- The time is the key to the row, not its content: secondary text lets the message lead. -->
-            <TextBlock x:Name="TimeText" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            <TextBlock x:Name="TimeText" VerticalAlignment="Center" Style="{StaticResource SecondaryCellStyle}" />
             <!-- In high contrast (UX-6) the fill is dropped and the theme brush below (a system colour there) draws the outline and the text. -->
             <Border x:Name="LevelBadge" Grid.Column="1" CornerRadius="3" Height="18" VerticalAlignment="Center"
-                    BorderBrush="{ThemeResource TextFillColorPrimaryBrush}" BorderThickness="0">
-                <TextBlock x:Name="LevelText" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" />
+                    Style="{StaticResource BadgeOutlineStyle}" BorderThickness="0">
+                <TextBlock x:Name="LevelText" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" CharacterSpacing="40" />
             </Border>
             <!-- The exception marker: a neutral stack trace (lines, the later ones indented). Severity is the badge's job, so no colour. -->
             <Viewbox x:Name="ExceptionIcon" Grid.Column="2" Width="12" Height="12" VerticalAlignment="Center" Visibility="Collapsed">
                 <Grid Width="16" Height="16">
-                    <Path Data="M2.5,4 H13.5 M5,8 H13.5 M5,12 H11" Stroke="{ThemeResource TextFillColorSecondaryBrush}" StrokeThickness="1.5"
+                    <Path Data="M2.5,4 H13.5 M5,8 H13.5 M5,12 H11" x:Name="ExceptionMark" Style="{StaticResource ExceptionMarkStyle}" StrokeThickness="1.5"
                           StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                 </Grid>
             </Viewbox>
             <!-- The logging class (SourceContext), for formats that have one. -->
             <TextBlock x:Name="ContextText" Grid.Column="3" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxLines="1"
-                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="Collapsed" />
+                       Style="{StaticResource SecondaryCellStyle}" Visibility="Collapsed" />
             <TextBlock x:Name="MessageText" Grid.Column="4" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxLines="1" />
             <!-- FR-O4: the file of each event, in a merged view only. -->
             <TextBlock x:Name="SourceText" Grid.Column="5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxLines="1"
-                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="Collapsed" />
+                       Style="{StaticResource SecondaryCellStyle}" Visibility="Collapsed" />
         </Grid>
 
         <!-- FR-N1: a bookmarked event; also said in the row's accessible name. -->
         <Border x:Name="BookmarkMark" Width="4" HorizontalAlignment="Left" Visibility="Collapsed" IsHitTestVisible="False"
-                Background="{ThemeResource AccentFillColorDefaultBrush}" />
+                Style="{StaticResource BookmarkMarkStyle}" />
 
         <Border x:Name="FocusRect" Visibility="Collapsed" IsHitTestVisible="False" CornerRadius="3"
-                BorderBrush="{ThemeResource ControlStrongStrokeColorDefaultBrush}" BorderThickness="1" />
+                Style="{StaticResource FocusOutlineStyle}" BorderThickness="1" />
     </Grid>
 </UserControl>

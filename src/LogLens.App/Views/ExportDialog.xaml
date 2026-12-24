@@ -9,7 +9,7 @@
     DefaultButton="Primary">
 
     <!-- FR-E1: the listed events (all filters applied) or just the selected rows, in one of five formats. -->
-    <StackPanel Spacing="14" MinWidth="380">
+    <StackPanel x:Name="ContentPanel" Spacing="14" MinWidth="380">
         <ComboBox
             x:Name="FormatBox"
             Header="Format"

@@ -61,10 +61,15 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
 
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
-        AppWindow.Resize(new Windows.Graphics.SizeInt32(1280, 800));
+        ApplyInitialSize();
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(TitleDragRegion);
-        Root.Loaded += (_, _) => UpdateTitleBarInset();
+        Root.Loaded += (_, _) =>
+        {
+            UpdateTitleBarInset();
+            OnWindowScaleChanged();
+            Root.XamlRoot.Changed += (_, _) => OnWindowScaleChanged(); // the minimum is in device pixels: it follows a change of display scale
+        };
         Root.SizeChanged += (_, _) => UpdateTitleBarInset(); // also catches a change of display scale
 
         // UX-7: Mica on Windows 11; a solid themed background where it isn't supported (Windows 10).

@@ -17,13 +17,19 @@
             <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
 
-        <!-- Only the rows that fit on screen exist as visuals (see LogGrid.xaml.cs); the scroll bar stands in for the whole list. -->
+        <!-- Only the rows that fit on screen exist as visuals (see LogGrid.xaml.cs); the scroll bar stands in for the whole list.
+             A finger or pen drags the list (ManipulationMode) and a tap selects; the mouse selects on press. -->
         <Canvas
             x:Name="RowsHost"
             Background="Transparent"
             SizeChanged="OnHostSizeChanged"
+            ManipulationMode="TranslateY,TranslateInertia"
             PointerPressed="OnPointerPressed"
-            PointerWheelChanged="OnPointerWheelChanged" />
+            PointerWheelChanged="OnPointerWheelChanged"
+            Tapped="OnTapped"
+            ContextRequested="OnContextRequested"
+            ManipulationStarted="OnManipulationStarted"
+            ManipulationDelta="OnManipulationDelta" />
 
         <primitives:ScrollBar
             x:Name="VerticalBar"

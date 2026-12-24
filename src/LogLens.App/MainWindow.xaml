@@ -286,7 +286,7 @@
         <TeachingTip
             x:Name="FilterTip"
             Title="Find what matters"
-            Subtitle="Type a query such as @l >= 'Warning' (Ctrl&#x2060;+&#x2060;L); ? lists the syntax. Right-click a row to show or hide events like it. Saved keeps a filter for later."
+            Subtitle="Type a query such as @l&#xA0;&gt;=&#xA0;'Warning' (Ctrl&#x2060;+&#x2060;L); ? lists the syntax. Right-click a row to show or hide events like it. Saved keeps a filter for later."
             PreferredPlacement="Bottom"
             ActionButtonContent="Next"
             CloseButtonContent="Skip"
