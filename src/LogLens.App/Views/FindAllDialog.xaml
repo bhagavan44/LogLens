@@ -9,7 +9,7 @@
     DefaultButton="Primary">
 
     <!-- FR-N4: follow an order number or request id through a log (across every file of a merged view). -->
-    <StackPanel Spacing="12" MinWidth="380">
+    <StackPanel x:Name="ContentPanel" Spacing="12" MinWidth="380">
         <TextBox
             x:Name="InputBox"
             Header="Text to find"

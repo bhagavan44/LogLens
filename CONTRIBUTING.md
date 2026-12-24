@@ -36,6 +36,7 @@ dotnet build LogLens.sln -c Release
 | `dotnet build LogLens.sln -c Release` | Builds every project |
 | `dotnet test LogLens.sln -c Release` | Runs the unit tests, as CI does |
 | `pwsh build/publish.ps1` | Produces the portable single-file exe in `artifacts/` |
+| `pwsh build/measure-perf.ps1` | Times load, scrolling and tailing of the published exe against the budgets in SPEC.md section 4 (`-SizeMb 100` for the stress case) |
 
 When you run a build you made, start it with `--data-dir <scratch folder>` so it keeps its
 settings and state there instead of in your real profile.

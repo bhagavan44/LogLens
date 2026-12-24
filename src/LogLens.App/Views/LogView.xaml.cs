@@ -59,6 +59,8 @@ public sealed partial class LogView : UserControl
 
     public LogViewModel ViewModel { get; }
 
+    private TextBlock[] HeaderTexts => [TimeHeaderText, LevelHeaderText, ContextHeaderText, MessageHeaderText, SourceHeaderText];
+
     /// <summary>The query bar, where the first-run hint points (UX-7).</summary>
     public FrameworkElement FilterTarget => QueryBox;
 
@@ -164,6 +166,12 @@ public sealed partial class LogView : UserControl
             box.FontSize = settings.FontSize;
         }
 
+        // The column labels are set in the log font, so a label never outsizes the cells under it (FontSize follows the metrics in ApplyLayout).
+        foreach (var header in HeaderTexts)
+        {
+            header.FontFamily = font;
+        }
+
         SyncOrder();
         ApplyLayout();
     }
@@ -210,6 +218,11 @@ public sealed partial class LogView : UserControl
             _applied.RowDensity,
             _applied.TimestampFormat,
             hasContext: ViewModel.HasSourceContext);
+        foreach (var header in HeaderTexts)
+        {
+            header.FontSize = _metrics.FontSize;
+        }
+
         HeaderTimeColumn.Width = new GridLength(_metrics.TimeColumnWidth);
         HeaderLevelColumn.Width = new GridLength(_metrics.LevelColumnWidth);
         HeaderSourceColumn.Width = new GridLength(_metrics.SourceColumnWidth);

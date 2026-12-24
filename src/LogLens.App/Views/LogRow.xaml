@@ -59,7 +59,7 @@
             <!-- In high contrast (UX-6) the fill is dropped and the theme brush below (a system colour there) draws the outline and the text. -->
             <Border x:Name="LevelBadge" Grid.Column="1" CornerRadius="3" Height="18" VerticalAlignment="Center"
                     Style="{StaticResource BadgeOutlineStyle}" BorderThickness="0">
-                <TextBlock x:Name="LevelText" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" />
+                <TextBlock x:Name="LevelText" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" CharacterSpacing="40" />
             </Border>
             <FontIcon x:Name="ExceptionIcon" Grid.Column="2" Glyph="&#xE7BA;" FontSize="12" VerticalAlignment="Center"
                       Style="{StaticResource ExceptionMarkStyle}" Visibility="Collapsed" />

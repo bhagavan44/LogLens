@@ -125,6 +125,10 @@
         "displayName": "Row text",
         "purpose": "Time, message, context and source cells; user-sized 9-20 px, 12 px default."
       },
+      "column-header": {
+        "displayName": "Column header",
+        "purpose": "Time, Level, Message, Context and Source labels; the row text size, semibold."
+      },
       "badge-label": {
         "displayName": "Badge label",
         "purpose": "Three-letter level inside the level badge."
@@ -246,6 +250,11 @@
       {
         "name": "The Tabular Rule",
         "body": "Anything that aligns in a column (timestamps, counts) uses tabular numerals.",
+        "section": "typography"
+      },
+      {
+        "name": "The Verbatim Rule",
+        "body": "The text of an event is shown as written: contextual alternates are off for message, context and source text, so 1920x1080 is not drawn as 1920\u00d71080 or -> as \u2192. The time cell keeps them.",
         "section": "typography"
       },
       {

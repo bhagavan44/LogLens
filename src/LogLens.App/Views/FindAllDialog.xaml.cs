@@ -9,6 +9,7 @@ public sealed partial class FindAllDialog : ContentDialog
     public FindAllDialog(string text, int contextEvents, bool merged)
     {
         InitializeComponent();
+        DialogFit.Attach(this, room => ContentPanel.MinWidth = room.FitWidth(380));
         InputBox.Text = text ?? string.Empty;
         ContextBox.Value = contextEvents;
         HintText.Text = merged

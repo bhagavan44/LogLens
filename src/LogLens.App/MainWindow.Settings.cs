@@ -94,15 +94,17 @@ public sealed partial class MainWindow
             grid.Children.Add(action);
         }
 
+        var scroller = new ScrollViewer { Content = grid, MaxHeight = 520, Padding = new Thickness(0, 0, 16, 0) };
         var dialog = new ContentDialog
         {
             XamlRoot = Root.XamlRoot,
             RequestedTheme = Root.ActualTheme,
             Title = "Keyboard shortcuts",
-            Content = new ScrollViewer { Content = grid, MaxHeight = 520, Padding = new Thickness(0, 0, 16, 0) },
+            Content = scroller,
             CloseButtonText = "Close",
             DefaultButton = ContentDialogButton.Close,
         };
+        DialogFit.Attach(dialog, room => scroller.MaxHeight = room.FitHeight(520));
         await dialog.ShowAsync();
     }
 }

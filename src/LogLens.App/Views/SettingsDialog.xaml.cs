@@ -41,6 +41,11 @@ public sealed partial class SettingsDialog : ContentDialog
         _hwnd = hwnd;
         _base = current;
         InitializeComponent();
+        DialogFit.Attach(this, room =>
+        {
+            Scroller.Width = room.FitWidth(720);
+            Scroller.MaxHeight = room.FitHeight(620);
+        });
 
         foreach (var font in SuggestedFonts)
         {

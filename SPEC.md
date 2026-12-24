@@ -241,6 +241,10 @@ statistics and export work on the common `LogEvent` model and never special-case
 - **UX-6** Per-monitor DPI and high-contrast mode.
 - **UX-7** Windows 11 look: Fluent controls, Mica (solid on Windows 10), tab strip in the title bar,
   `InfoBar` for non-blocking errors.
+- **UX-8** Small windows and touch: the window opens at 1280 × 800 DIPs (not pixels), within the monitor's
+  work area, and cannot be made smaller than 640 × 420 DIPs; Tail, Pause and Refresh keep one place at the
+  right of the filter bar; dialogs shrink with the window instead of running out of sight; a finger or pen
+  drags the event list, and a tap selects a row.
 
 ## 5. Non-functional requirements
 
