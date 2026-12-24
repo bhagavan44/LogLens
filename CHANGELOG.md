@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.4.0](https://github.com/bhagavan44/LogLens/compare/v1.3.0...v1.4.0) (2026-12-24)
+
+
+### Features
+
+* query suggestions, single event view and design review fixes ([#50](https://github.com/bhagavan44/LogLens/issues/50)) ([da81d8f](https://github.com/bhagavan44/LogLens/commit/da81d8f660bb3f9962a41624461a6f1a7bc29cb6))
+
+
+### Documentation
+
+* add the LogLens code signing policy ([#47](https://github.com/bhagavan44/LogLens/issues/47)) ([1e2453e](https://github.com/bhagavan44/LogLens/commit/1e2453ec3e7a1d8ae332576a083aec95e5352796))
+
 ## [1.3.0](https://github.com/bhagavan44/LogLens/compare/v1.2.4...v1.3.0) (2026-12-21)
 
 
