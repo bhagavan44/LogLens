@@ -20,18 +20,73 @@
                     <SolidColorBrush x:Key="LogRowWarningTintBrush" Color="#30F2B100" />
                     <SolidColorBrush x:Key="LogRowErrorTintBrush" Color="#1EC62828" />
                     <SolidColorBrush x:Key="LogRowFatalTintBrush" Color="#2E7B1043" />
+                    <SolidColorBrush x:Key="LevelMarkUnknownBrush" Color="#8A8A8A" />
+                    <SolidColorBrush x:Key="LevelMarkVerboseBrush" Color="#6B6B6B" />
+                    <SolidColorBrush x:Key="LevelMarkDebugBrush" Color="#4F6A78" />
+                    <SolidColorBrush x:Key="LevelMarkInformationBrush" Color="#1565C0" />
+                    <SolidColorBrush x:Key="LevelMarkWarningBrush" Color="#F2B100" />
+                    <SolidColorBrush x:Key="LevelMarkErrorBrush" Color="#C62828" />
+                    <SolidColorBrush x:Key="LevelMarkFatalBrush" Color="#7B1043" />
+                    <SolidColorBrush x:Key="LevelChipMarkOverlayBrush" Color="Transparent" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
                     <SolidColorBrush x:Key="LogRowWarningTintBrush" Color="#28F2B100" />
                     <SolidColorBrush x:Key="LogRowErrorTintBrush" Color="#30EF5350" />
                     <SolidColorBrush x:Key="LogRowFatalTintBrush" Color="#4AA3237A" />
+                    <SolidColorBrush x:Key="LevelMarkUnknownBrush" Color="#8A8A8A" />
+                    <SolidColorBrush x:Key="LevelMarkVerboseBrush" Color="#9A9A9A" />
+                    <SolidColorBrush x:Key="LevelMarkDebugBrush" Color="#8FA8B5" />
+                    <SolidColorBrush x:Key="LevelMarkInformationBrush" Color="#5AA2F0" />
+                    <SolidColorBrush x:Key="LevelMarkWarningBrush" Color="#F2B100" />
+                    <SolidColorBrush x:Key="LevelMarkErrorBrush" Color="#F0625F" />
+                    <SolidColorBrush x:Key="LevelMarkFatalBrush" Color="#E79AC6" />
+                    <SolidColorBrush x:Key="LevelChipMarkOverlayBrush" Color="Transparent" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="HighContrast">
                     <SolidColorBrush x:Key="LogRowWarningTintBrush" Color="Transparent" />
                     <SolidColorBrush x:Key="LogRowErrorTintBrush" Color="Transparent" />
                     <SolidColorBrush x:Key="LogRowFatalTintBrush" Color="Transparent" />
+                    <SolidColorBrush x:Key="LevelMarkUnknownBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="LevelMarkVerboseBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="LevelMarkDebugBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="LevelMarkInformationBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="LevelMarkWarningBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="LevelMarkErrorBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="LevelMarkFatalBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="LevelChipMarkOverlayBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
+
+            <!--
+                Severity marks: the level stripes and the timeline. The badge colours are too deep for thin marks on a dark surface (graphics
+                need 3:1), so dark has its own, lighter set; badges are the same in both. In high contrast (UX-6) every mark takes a system
+                colour, and the level written beside it, or a mark's length, tells the levels apart. A level chip that is on sits on the
+                highlight colour there, so an overlay gives its stripe the highlight text colour. Styles, so a theme change reaches them.
+            -->
+            <Style x:Key="LevelMarkUnknownStyle" TargetType="Shape">
+                <Setter Property="Fill" Value="{ThemeResource LevelMarkUnknownBrush}" />
+            </Style>
+            <Style x:Key="LevelMarkVerboseStyle" TargetType="Shape">
+                <Setter Property="Fill" Value="{ThemeResource LevelMarkVerboseBrush}" />
+            </Style>
+            <Style x:Key="LevelMarkDebugStyle" TargetType="Shape">
+                <Setter Property="Fill" Value="{ThemeResource LevelMarkDebugBrush}" />
+            </Style>
+            <Style x:Key="LevelMarkInformationStyle" TargetType="Shape">
+                <Setter Property="Fill" Value="{ThemeResource LevelMarkInformationBrush}" />
+            </Style>
+            <Style x:Key="LevelMarkWarningStyle" TargetType="Shape">
+                <Setter Property="Fill" Value="{ThemeResource LevelMarkWarningBrush}" />
+            </Style>
+            <Style x:Key="LevelMarkErrorStyle" TargetType="Shape">
+                <Setter Property="Fill" Value="{ThemeResource LevelMarkErrorBrush}" />
+            </Style>
+            <Style x:Key="LevelMarkFatalStyle" TargetType="Shape">
+                <Setter Property="Fill" Value="{ThemeResource LevelMarkFatalBrush}" />
+            </Style>
+            <Style x:Key="LevelMarkUnparsedStyle" TargetType="Shape">
+                <Setter Property="Fill" Value="Transparent" />
+            </Style>
 
             <!-- Error text in dialogs built in code (SSH questions): the brush comes through a style so it follows the dialog's theme. -->
             <Style x:Key="ErrorTextStyle" TargetType="TextBlock">

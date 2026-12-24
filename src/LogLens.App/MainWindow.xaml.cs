@@ -462,6 +462,7 @@ public sealed partial class MainWindow : Window
     {
         var settings = _settings.Current;
         var log = ViewModel.CurrentLog;
+        DetailPaneItem.IsChecked = !settings.DetailPaneHidden;
         TimelineItem.IsChecked = settings.ShowTimeline;
         NewestFirstItem.IsChecked = settings.NewestFirst;
         WrapItem.IsChecked = settings.WrapMessages;
@@ -532,6 +533,12 @@ public sealed partial class MainWindow : Window
     {
         var on = TimelineItem.IsChecked;
         _settings.Update(s => s with { ShowTimeline = on });
+    }
+
+    private void OnDetailPaneClick(object sender, RoutedEventArgs e)
+    {
+        var hidden = !DetailPaneItem.IsChecked;
+        _settings.Update(s => s with { DetailPaneHidden = hidden });
     }
 
     private void OnNewestFirstClick(object sender, RoutedEventArgs e)

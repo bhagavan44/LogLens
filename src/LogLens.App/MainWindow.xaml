@@ -188,8 +188,13 @@
                     </MenuFlyoutItem.KeyboardAccelerators>
                 </MenuFlyoutItem>
                 <MenuFlyoutSeparator />
-                <ToggleMenuFlyoutItem x:Name="BookmarksPanelItem" Text="Bookmarks panel" Click="OnBookmarksPanelClick" IsEnabled="False" />
+                <ToggleMenuFlyoutItem x:Name="BookmarksPanelItem" Text="Bookmarks" Click="OnBookmarksPanelClick" IsEnabled="False" />
                 <MenuFlyoutSeparator />
+                <ToggleMenuFlyoutItem x:Name="DetailPaneItem" Text="Details pane" Click="OnDetailPaneClick">
+                    <ToggleMenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Modifiers="Control" Key="D" />
+                    </ToggleMenuFlyoutItem.KeyboardAccelerators>
+                </ToggleMenuFlyoutItem>
                 <ToggleMenuFlyoutItem x:Name="TimelineItem" Text="Timeline" Click="OnTimelineClick" />
                 <ToggleMenuFlyoutItem x:Name="StatisticsItem" Text="Statistics" Click="OnStatisticsClick" IsEnabled="False" />
                 <MenuFlyoutSeparator />

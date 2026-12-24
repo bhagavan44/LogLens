@@ -74,7 +74,7 @@ the *Open with* menu in *Settings*.
 
 The **event list** shows one row per event: time (as logged, or in your time zone or UTC, see
 [Settings](#settings)), level and the first line of the message.
-A ⚠ marks events that carry an exception. Lines that don't match the format are shown as *unparsed*
+A small stack-trace icon (three lines) marks events that carry an exception. Lines that don't match the format are shown as *unparsed*
 rows instead of being dropped.
 
 **Formats.** LogLens recognises each file's format from its first lines: Serilog text with the default
@@ -89,19 +89,29 @@ log4net's `%logger`, or a template with `{SourceContext}`) get a **Context** col
 format it is the `SourceContext` property. Level names such as `TRACE`, `INFO`, `WARN`, `NOTICE` or
 `CRITICAL` are understood, also in the query bar (`@l >= 'WARN'`).
 
-The **detail pane** on the right shows the selected event: the full message, the exception with its
-stack trace (*Copy exception*), and the raw text exactly as in the file, with the file name, line
-and event number above. For structured logs the **Properties** tab shows the message template and every
-property; the buttons next to a value (or right-click it) filter the list to that value or exclude it,
-and *Copy value* copies it.
+The **detail pane** on the right has three views: *Event*, *Statistics* and *Bookmarks*. *Event* shows
+the selected event in one scrolling page: the file name, line and event number, the full message, the
+exception with its stack trace (*Copy exception*) and, under *Raw text*, the event exactly as in the
+file. For structured logs it also shows the message template and every property; the buttons next to a
+value (or right-click it) filter the list to that value or exclude it, and *Copy value* copies it. Picking
+another row in the list brings *Event* back if you were looking at *Statistics* or *Bookmarks*.
+
+Drag the pane's left edge to size it, or Tab to the edge and use the left and right arrows (Home, or a
+double-click, goes back to the automatic width). *Hide details* at the right of the level buttons,
+*View ▸ Details pane* and Ctrl+D hide and show it; opening *Statistics* or *Bookmarks* brings it back.
+The width and whether it is hidden are remembered on this PC and, like the column layout, are not part of
+exported settings.
 
 ### Finding things
 
 The **filter bar** above the list narrows it down; all filters combine, the status bar shows how many
-events are left (*120 of 5,000 events*), and *Clear filters* removes them all at once.
+events are left (*120 of 5,000 events*), and *Clear filters* removes them all at once. *Tail* and
+*Pause* or *Refresh* stay at the right of the query box, and the row of levels and filters wraps in a
+narrow window.
 
 - **Levels**: one button per level with its count; click to show or hide that level, or pick a
-  minimum such as *Warning and above*. Unparsed lines get a button of their own.
+  minimum such as *Warning and above*. A button that is on shows its level's colour; one that is off
+  is faded and struck through. Unparsed lines get a button of their own.
 - **Time**: the last 5 minutes … 24 hours of the log (counted back from its last event), ± 30 s …
   1 hour around the selected event, or a custom *From* / *To* range. A time without a date, such as
   `08:15`, uses the date of the first event.
@@ -115,9 +125,18 @@ events are left (*120 of 5,000 events*), and *Clear filters* removes them all at
   text in quotes, numbers, `true`, `false` and `null`. Text comparisons ignore case; a number matches a
   property holding that number; an event without the property matches no comparison except `= null`. A mistake is shown under the bar with its position, and the last valid
   query stays applied until you fix it. Click **?** for the syntax.
+  While you type, a list suggests what can come next: a field (the built-in ones and the property names
+  seen in this log), then an operator, then a value, then `and` / `or`. **Down** and **Up** choose a line
+  and **Enter** or **Tab** writes it; clicking one works too. **Esc** closes the list, and **Down** opens
+  it again. With no line chosen, Enter applies the query as usual and Tab moves on. Values are offered for
+  `@l` and for properties: the most frequent of the first 50 different ones each property had.
 - **Quick filters**: right-click an event to show only, or hide, events like it (the same message
   with different numbers, ids or quoted values), show only or hide its level, or show the events
-  within ± 30 s of it. Active quick filters show as chips you can click to remove.
+  within ± 30 s of it. Active quick filters show as chips on a line of their own, next to *Clear
+  filters*; click a chip to remove it.
+- **Nothing left?** When the filters leave no event, the list names each one in force (levels, query,
+  time range, quick filters, hide rules, *Only matches*) with how many events it hides and a *Remove*
+  button for just that one. The counts are left out if a log is too large to count quickly.
 - **Saved filters**: *Saved ▸ Save current filter…* keeps the query and the level buttons under a name;
   pick it from the *Saved* menu of any log to apply it again (the tick shows the one in force), or delete
   it there.
@@ -146,8 +165,8 @@ view it covers every file.
 Ctrl+Shift+E jump to the next / previous warning, error or fatal event.
 
 **Bookmarks** mark events to come back to: Ctrl+F2 (or right-click ▸ *Bookmark*) toggles one, and F2 /
-Shift+F2 step through them. *View ▸ Bookmarks panel* lists them with a note you can type for each; click
-one to go to it. Bookmarks are remembered per file, so they are there the next time you open it, also
+Shift+F2 step through them. *View ▸ Bookmarks* (the *Bookmarks* view of the detail pane) lists them with a
+note you can type for each; click one to go to it. Bookmarks are remembered per file, so they are there the next time you open it, also
 in a merged view of that file.
 
 | Shortcut | Action |
@@ -165,6 +184,7 @@ in a merged view of that file.
 | F3 / Shift+F3 (or Enter / Shift+Enter in the find box) | Next / previous match |
 | Esc (in the find box) | Close the find bar |
 | Ctrl+L | Go to the query bar; Enter applies at once, Esc clears it |
+| ↓ ↑, then Enter or Tab (in the query bar) | Choose a suggestion and write it; Esc closes the list first |
 | Ctrl+Shift+F | Find all events containing a text |
 | Ctrl+G | Go to an event number or a time |
 | Ctrl+E / Ctrl+Shift+E | Next / previous warning or error |
@@ -191,18 +211,21 @@ With tail off, **Refresh** (F5) reads what was written since the file was last r
 | Ctrl+Shift+P | Pause / resume the tail |
 | Ctrl+Shift+R | Open from remote host |
 | F5 | Refresh (with tail off) |
+| Ctrl+D | Hide or show the details pane |
 
 Files are read as UTF-8, or UTF-16 when they start with a byte-order mark.
 
 ### Analyse and export
 
-**Timeline** (*View ▸ Timeline*) draws the events over time above the list, stacked by level, so a burst
-of errors stands out. Drag across it, or click a bar, to show only that time range; the range is outlined
-and the bars outside it are dimmed. With the keyboard, focus it and use the arrow keys (Shift to extend)
+The **timeline** above the list draws the events over time, stacked by level, so a burst of events
+stands out (*View ▸ Timeline* hides or shows it). Under the bars, a mark shows the worst level of each
+slice that has a warning or worse, so that a single error stays visible; the worse the level, the
+longer the mark. Drag across the timeline, or click a bar, to show only that time range; the range is
+outlined and the bars outside it are dimmed. With the keyboard, focus it and use the arrow keys (Shift to extend)
 and Enter; Esc clears the range. The bars follow the other filters, so you can still pick another range
 after choosing one.
 
-**Statistics** (*View ▸ Statistics*, or the *Statistics* tab of the detail pane) summarise the events
+**Statistics** (*View ▸ Statistics*, or the *Statistics* view of the detail pane) summarise the events
 currently listed: how many, per level, the time they span, and the most frequent messages and
 exceptions. Numbers, ids and quoted values count as one, so *Order 41 shipped* and *Order 42 shipped* are
 one line. Click a line to show only those events.
@@ -221,6 +244,9 @@ Other *View* options:
   same height.
 - **Time column** shows each event's time since the previous event, or since the selected one
   (*+120 ms*, *+3.204 s*), instead of its timestamp. This setting is not remembered.
+- **Dates:** when every event of a log is on one day, the rows show the time only and the column header
+  gives the date. A log that spans days, and a timestamp format you set yourself, show in full on every
+  row. Copy and export always carry the whole timestamp.
 - **Columns:** right-click the list header to hide or show the Time, Level, Context and Source columns, and
   drag a header edge (or focus it and use the arrow keys; Home resets) to resize. The layout, the row order,
   wrapping and the timeline are remembered.
@@ -231,8 +257,9 @@ Other *View* options:
 
 ### Settings
 
-*File ▸ Settings…* (Ctrl+,) holds everything that is not a View option. Nothing changes until you press
-*Save*.
+*File ▸ Settings…* (Ctrl+,) holds everything that is not a View option. Its sections are listed on the
+left and shown one at a time. Nothing changes until you press *Save*, which saves every section; if
+something is wrong, it opens that section and puts you in the field to fix.
 
 - **Appearance**: light or dark theme, or follow Windows; the font and size of the log text (Inter comes
   with LogLens; type the name of any installed font); comfortable or compact rows.

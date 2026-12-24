@@ -1,6 +1,7 @@
 using LogLens.Core.Models;
 using LogLens.Core.Settings;
 using Microsoft.UI;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
 using Windows.UI;
 
@@ -66,6 +67,12 @@ public static class LogFormat
     public static Brush BadgeBackground(LogLevel level) => Badges[(int)level].Background;
 
     public static Brush BadgeForeground(LogLevel level) => Badges[(int)level].Foreground;
+
+    /// <summary>
+    /// The style of a severity mark of <paramref name="level"/> (a stripe or a timeline shape). The colour comes from the theme dictionaries in
+    /// App.xaml, so it follows the theme and high contrast; badges keep <see cref="BadgeBackground"/>.
+    /// </summary>
+    public static Style MarkStyle(LogLevel level) => (Style)Application.Current.Resources[$"LevelMark{level}Style"];
 
     private static (Brush, Brush) Badge(byte r, byte g, byte b, bool dark)
         => (new SolidColorBrush(Color.FromArgb(255, r, g, b)), new SolidColorBrush(dark ? Color.FromArgb(255, 0x14, 0x14, 0x14) : Colors.White));

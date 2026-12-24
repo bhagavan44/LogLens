@@ -23,6 +23,7 @@ public sealed partial class LogViewModel : ObservableObject
         _bookmarkService.Changed += OnBookmarkServiceChanged;
         InitFilters();
         ResolveBookmarks(0);
+        RefreshColumnDay(0);
     }
 
     public LogDocument Document { get; }
@@ -82,12 +83,7 @@ public sealed partial class LogViewModel : ObservableObject
     public bool HasException => SelectedEvent?.Exception is not null;
 
     /// <summary>FR-D2: the exception with its stack trace.</summary>
-    public string ExceptionText => SelectedEvent switch
-    {
-        null => string.Empty,
-        { Exception: { } text } => text,
-        _ => "No exception was logged with this event.",
-    };
+    public string ExceptionText => SelectedEvent?.Exception ?? string.Empty;
 
     /// <summary>FR-D3: the original line(s) exactly as in the file.</summary>
     public string RawText => SelectedEvent is { } e ? Document.GetRaw(e) : string.Empty;

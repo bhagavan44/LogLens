@@ -9,6 +9,11 @@ colors:
   level-warning: "#F2B100"
   level-error: "#C62828"
   level-fatal: "#7B1043"
+  mark-verbose-dark: "#9A9A9A"
+  mark-debug-dark: "#8FA8B5"
+  mark-information-dark: "#5AA2F0"
+  mark-error-dark: "#F0625F"
+  mark-fatal-dark: "#E79AC6"
   on-badge-light: "#FFFFFF"
   on-badge-dark: "#141414"
   tint-warning-light: "#F2B10030"
@@ -103,7 +108,7 @@ The reference scene is a developer or support engineer with a customer's log ope
 
 **Key Characteristics:**
 - Native Fluent chrome on Mica (solid themed background on Windows 10); no custom controls where Fluent has one.
-- One severity palette, reused by badges, filter stripes, statistics stripes, the timeline and the detail header.
+- One severity palette, reused by badges, filter stripes, statistics stripes, the timeline and the detail header. In dark theme the marks use lighter shades of the same hues; badges don't change.
 - Colour supports words, never replaces them: the level is always written in the badge.
 - Flat and tonal; state is shown by tint and outline, not by shadow.
 - Follows the user's theme, font, font size and row density; in high contrast the user's palette wins.
@@ -130,6 +135,9 @@ A severity ramp from neutral grey through blue to amber, red and plum, set again
 - **Row tints** (translucent, per theme): a wash of the badge hue under Warning, Error and Fatal rows. Light uses the badge hues at about 12–18% (#F2B10030, #C628281E, #7B10432E). Dark uses lighter hues, because the badge shades are too deep to show on a dark surface (#F2B10028, #EF535030, #A3237A4A).
 - **Live state** (system fills): green (`SystemFillColorSuccess`) for "● Live", amber (`SystemFillColorCaution`) for paused, waiting or reconnecting. The words are always shown too.
 
+### Severity marks
+Stripes and timeline shapes are thin graphics and need 3:1 against their surface. Light theme uses the badge colours. Dark theme uses lighter shades: Verbose #9A9A9A, Debug #8FA8B5, Information #5AA2F0, Warning #F2B100, Error #F0625F, Fatal #E79AC6 (Unknown stays #8A8A8A), all at least 3.6:1 on the dark control and layer fills. High contrast uses system colours.
+
 ### Named Rules
 **The Word Comes First Rule.** Level is never conveyed by colour alone. Every colour here sits beside text that says the same thing (badge letters, "Live", "Paused — 12 new").
 
@@ -153,15 +161,15 @@ A severity ramp from neutral grey through blue to amber, red and plum, set again
 - **Code** (400, 12 px mono): exception stack traces and raw event text.
 
 ### Named Rules
-**The Key, Not Content Rule.** The time column is the key to a row, not its content: it is set in secondary text so the message leads.
+**The Key, Not Content Rule.** The time column is the key to a row, not its content: it is set in secondary text so the message leads. What never changes down the column (the date of a one-day log) goes in the header.
 
 **The Tabular Rule.** Anything that aligns in a column (timestamps, counts) uses tabular numerals.
 
 ## Layout
 
-A single full-window grid under a tab strip in the title bar: query bar, filter row (level chips, filters, Tail, Refresh), the log grid with its sortable header, the detail pane on the right, and a status bar below. Spacing is a 2 / 4 / 6 / 8 / 12 px rhythm: 8 px page and row padding, 6 px between toolbar items, 4 px inside tight groups.
+A single full-window grid under a tab strip in the title bar: query bar with Tail and Pause or Refresh at its right, a filter row (level chips, filters) that wraps, a line of quick-filter chips and Clear filters while something filters, the log grid with its sortable header, the detail pane on the right, and a status bar below. Spacing is a 2 / 4 / 6 / 8 / 12 px rhythm: 8 px page and row padding, 6 px between toolbar items, 4 px inside tight groups.
 
-Every row has the same height: 24 px at 12 px text in Comfortable density, 18 px in Compact, growing by whole text lines when messages wrap (two lines). Column widths are fixed defaults the user can drag: Time 160 px, Level 40 px, Context 200 px, Source 160 px. The header and the rows share one metrics source so they cannot drift.
+Every row has the same height: 24 px at 12 px text in Comfortable density, 18 px in Compact, growing by whole text lines when messages wrap (two lines). Column widths are fixed defaults the user can drag: Time 160 px (104 px when the log is on one day and the header carries the date), Level 40 px, Context 200 px, Source 160 px. The header and the rows share one metrics source so they cannot drift.
 
 The layout is for a desktop window and follows per-monitor DPI; it does not reflow to a phone-sized width.
 
@@ -187,21 +195,38 @@ Small, quiet corners. Badges are 3 px rounded rectangles (18 px tall). Level str
 - **High contrast:** no fill; a 1 px outline and system text colour (Unparsed has no badge).
 
 ### Log Row
-- **Cells:** time (secondary text, tabular), level badge, exception marker (a caution-coloured icon), optional Context, message (one line, trimmed with an ellipsis), optional Source.
+- **Cells:** time (secondary text, tabular), level badge, exception marker (a stack-trace glyph in secondary text, never a severity colour), optional Context, message (one line, trimmed with an ellipsis), optional Source.
 - **States:** hover is a 6% text wash; selected is a 30% accent wash and removes the level tint; the active row has a 1 px focus outline; a bookmarked row has a 4 px accent bar at its left edge.
 - **Level tint:** Warning, Error and Fatal rows carry a translucent hue wash (see Colors).
 
 ### Level Stripe
-- A 4 px wide rounded mark in the badge colour of a level. Used in the level filter chips, the statistics rows and the detail header so the same level reads the same everywhere. It is decorative: the level is also written in words beside it.
+- A 4 px wide rounded mark in the mark colour of a level (see Severity marks). Used in the level filter chips, the statistics rows and the detail header so the same level reads the same everywhere. It is decorative: the level is also written in words beside it.
 
 ### Filter Chips and Toolbar
 - Standard Fluent toggle buttons and drop-downs, 8 px horizontal padding, 6 px spacing; each level chip leads with its stripe and ends with its count.
+- No row of controls scrolls sideways: the filter row wraps. Tail, Pause and Refresh are pinned at the right of the query row. Clear filters sits with the quick-filter chips on a line that is only there while something filters; the hide rules don't count, they keep their own toggle.
+- Level chips are neutral, not accent-filled: an accent fill hides the stripe. On is the normal control fill with stripe and count. Off has no fill and secondary text, a struck-through label and no stripe. Only the brushes are replaced, so hover, pressed, focus, disabled and toggle states stay Fluent's; high contrast keeps the platform colours.
+
+### Query Suggestions
+- A flyout-like list under the query bar, never focused: the caret stays in the box. Solid layer fill, flyout stroke, the platform's overlay corners, no custom shadow. Each line is the text to be written in the code font, with what it means in caption text at the right.
+- No line is highlighted until Down or Up, so Enter keeps applying the query and Tab keeps moving focus. The highlight is the platform's list selection, and a screen reader is told the count when the list opens and each line as it is highlighted.
+
+### Settings Dialog
+- The sections are a list on the left, with the platform's list selection; one section shows at a time, scrolling by itself. The dialog keeps one height, shrinking only to fit a small window. A problem that stops Save is named below both columns, its section opened and its field focused.
+
+### Empty Results
+- When the filters leave nothing, the list area explains it instead of showing a blank grid: a subtitle heading, one line per filter in force with a divider under it (what it is, how many events it hides in caption text, a Remove button), then Clear filters. At most 460 px wide, centred, scrolling if it has to. No colour: nothing here is a severity.
+
+### Timeline
+- Above the grid, shown by default.
+- Bars show how many events each slice of time has, stacked by level. A lane under them marks the worst level of each slice that has a warning or worse: Warning 5 px, Error 10 px, Fatal 14 px long, so a single error is visible and length says what colour says. Bars and marks use the mark colours; in high contrast both take the text colour.
 
 ### Status Bar
 - Fluent Caption text in secondary colour. The live state text takes green or amber tone, and always writes the state out.
 
 ### Detail Pane
-- A header with the level stripe, level name and full timestamp; then tabs for message, exception, raw text and properties. Exception and raw text are set in the code font and are selectable.
+- Three views chosen at the top: Event, Statistics (about the whole list) and Bookmarks. Picking a row in the list goes back to Event. Event is one scrolling column: header with the level stripe, level name, full timestamp and location; the message; the exception with its Copy exception button, only when there is one; template and properties for structured logs; and a collapsed Raw text expander. Sections are headed in Body Strong and spaced 14 px apart. Exception and raw text are set in the code font, wrap, and are selectable.
+- Two fifths of the window (280 to 640 px) until sized. A grip on its left edge (a 3 by 32 px pill in a 9 px strip) resizes it with the pointer or the arrow keys and leaves the list at least 320 px. A flat button at the right end of the level row, "Hide details" or "Show details", hides and shows it, as Ctrl+D does.
 
 ### Tab Strip
 - Fluent TabView in the title bar, tabs on the bottom edge, the selected tab outlined in the accent colour.
@@ -219,7 +244,7 @@ Small, quiet corners. Badges are 3 px rounded rectangles (18 px tall). Level str
 ### Don't:
 - **Don't** use colour for decoration, grouping or branding; colour is for severity, live state and selection.
 - **Don't** tint more levels than Warning, Error and Fatal, or tint a selected row.
-- **Don't** restyle Fluent controls, tabs or dialogs beyond the existing Mica tab outline.
+- **Don't** restyle Fluent controls, tabs or dialogs beyond the existing Mica tab outline and the neutral level chips.
 - **Don't** use cards, per-row heights or `ListView` for the event list.
 - **Don't** add custom drop shadows, glows or gradients.
 - **Don't** rely on a coloured mark alone to say something; pair it with text.

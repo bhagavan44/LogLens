@@ -25,9 +25,38 @@ public sealed partial class LogViewModel
     [ObservableProperty]
     public partial TimelineData Timeline { get; private set; } = TimelineData.Empty;
 
-    /// <summary>The statistics panel is shown (and kept up to date).</summary>
+    /// <summary>What the detail pane shows: the active event, the statistics of the listed events, or the bookmarks.</summary>
     [ObservableProperty]
-    public partial bool StatisticsVisible { get; set; }
+    [NotifyPropertyChangedFor(nameof(StatisticsVisible), nameof(BookmarksPanelVisible))]
+    public partial DetailView DetailView { get; set; }
+
+    /// <summary>The detail pane is hidden (the setting of FR-D6), so none of its views is showing.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StatisticsVisible), nameof(BookmarksPanelVisible), nameof(DetailPaneAction))]
+    public partial bool DetailPaneHidden { get; set; }
+
+    /// <summary>The words on the button that hides and shows the pane: what a click will do.</summary>
+    public string DetailPaneAction => DetailPaneHidden ? "Show details" : "Hide details";
+
+    /// <summary>The statistics are showing (and only then computed and kept up to date).</summary>
+    public bool StatisticsVisible
+    {
+        get => DetailView == DetailView.Statistics && !DetailPaneHidden;
+        set => Show(DetailView.Statistics, value);
+    }
+
+    // Showing a view leaves the others; hiding the one that shows goes back to the event.
+    private void Show(DetailView view, bool shown)
+    {
+        if (shown)
+        {
+            DetailView = view;
+        }
+        else if (DetailView == view)
+        {
+            DetailView = DetailView.Event;
+        }
+    }
 
     /// <summary>Summary of the events currently listed (all filters applied).</summary>
     [ObservableProperty]
@@ -41,9 +70,13 @@ public sealed partial class LogViewModel
         }
     }
 
-    partial void OnStatisticsVisibleChanged(bool value)
+    partial void OnDetailViewChanged(DetailView value) => ComputeStatisticsIfShowing();
+
+    partial void OnDetailPaneHiddenChanged(bool value) => ComputeStatisticsIfShowing();
+
+    private void ComputeStatisticsIfShowing()
     {
-        if (value)
+        if (StatisticsVisible)
         {
             ScheduleAnalysis(TimeSpan.Zero);
         }

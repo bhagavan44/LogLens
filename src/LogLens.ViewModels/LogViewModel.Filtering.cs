@@ -69,6 +69,10 @@ public sealed partial class LogViewModel
     [ObservableProperty]
     public partial bool HasActiveFilters { get; private set; }
 
+    /// <summary>At least one filter that <see cref="ClearFilters"/> removes. The hide rules are not one: they have their own button.</summary>
+    [ObservableProperty]
+    public partial bool HasClearableFilters { get; private set; }
+
     /// <summary>The filters leave no event at all: the grid says so instead of looking empty.</summary>
     public bool ShowNoMatches => View.IsFiltered && View.Count == 0;
 
@@ -545,8 +549,11 @@ public sealed partial class LogViewModel
             var apply = _lastQueuedApply;
             var search = _lastScheduledSearch;
             var analysis = _lastAnalysis;
-            await Task.WhenAll(apply, search, analysis);
-            if (ReferenceEquals(apply, _lastQueuedApply) && ReferenceEquals(search, _lastScheduledSearch) && ReferenceEquals(analysis, _lastAnalysis))
+            var count = _lastCount;
+            var vocabulary = _lastVocabularyRead;
+            await Task.WhenAll(apply, search, analysis, count, vocabulary);
+            if (ReferenceEquals(apply, _lastQueuedApply) && ReferenceEquals(search, _lastScheduledSearch) && ReferenceEquals(analysis, _lastAnalysis)
+                && ReferenceEquals(count, _lastCount) && ReferenceEquals(vocabulary, _lastVocabularyRead))
             {
                 return;
             }
@@ -612,8 +619,9 @@ public sealed partial class LogViewModel
             View.SetFilter(indices);
             LastFilterMilliseconds = spec.IsActive ? clock.Elapsed.TotalMilliseconds : null;
             HasActiveFilters = spec.IsActive;
+            HasClearableFilters = (spec with { Hide = [] }).IsActive;
             OnPropertyChanged(nameof(Events));
-            OnPropertyChanged(nameof(ShowNoMatches));
+            RefreshNoMatches();
             OnPropertyChanged(nameof(StatusText));
             FilterApplied?.Invoke(this, keep);
             ScheduleAnalysis(TimeSpan.Zero);

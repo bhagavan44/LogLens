@@ -89,6 +89,63 @@ public class AnalysisViewModelTests
     }
 
     [Fact]
+    public async Task The_detail_pane_shows_one_view_at_a_time()
+    {
+        var vm = Docs.Vm();
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        Assert.Equal(DetailView.Event, vm.DetailView);
+
+        vm.StatisticsVisible = true;
+        await vm.WhenSettledAsync(); // the statistics raise PropertyChanged from a worker thread
+        Assert.Equal(DetailView.Statistics, vm.DetailView);
+        Assert.False(vm.BookmarksPanelVisible);
+
+        vm.BookmarksPanelVisible = true;
+        Assert.Equal(DetailView.Bookmarks, vm.DetailView);
+        Assert.False(vm.StatisticsVisible);
+
+        vm.StatisticsVisible = false; // hiding what isn't showing changes nothing
+        Assert.Equal(DetailView.Bookmarks, vm.DetailView);
+
+        vm.BookmarksPanelVisible = false;
+        Assert.Equal(DetailView.Event, vm.DetailView);
+        Assert.Contains(nameof(vm.StatisticsVisible), changed);
+        Assert.Contains(nameof(vm.BookmarksPanelVisible), changed);
+    }
+
+    [Fact]
+    public void The_detail_pane_button_says_what_a_click_will_do()
+    {
+        var vm = Docs.Vm();
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        Assert.Equal("Hide details", vm.DetailPaneAction);
+
+        vm.DetailPaneHidden = true;
+
+        Assert.Equal("Show details", vm.DetailPaneAction);
+        Assert.Contains(nameof(vm.DetailPaneAction), changed);
+    }
+
+    [Fact]
+    public async Task A_hidden_detail_pane_shows_no_view_and_computes_no_statistics()
+    {
+        var vm = Docs.Vm();
+        vm.DetailPaneHidden = true;
+
+        vm.DetailView = DetailView.Statistics;
+        await vm.WhenSettledAsync();
+        Assert.False(vm.StatisticsVisible);
+        Assert.Equal(0, vm.Statistics.Total);
+
+        vm.DetailPaneHidden = false; // the view chosen is still there
+        await vm.WhenSettledAsync();
+        Assert.True(vm.StatisticsVisible);
+        Assert.Equal(6, vm.Statistics.Total);
+    }
+
+    [Fact]
     public async Task Showing_the_statistics_summarises_the_listed_events()
     {
         var vm = Docs.Vm();
