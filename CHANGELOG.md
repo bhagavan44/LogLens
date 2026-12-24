@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.1](https://github.com/bhagavan44/LogLens/compare/v1.4.0...v1.4.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* harden grid wheel input and high-contrast selection ([#44](https://github.com/bhagavan44/LogLens/issues/44)) ([b884eaa](https://github.com/bhagavan44/LogLens/commit/b884eaa9e9a0cbc51f6626dc09464a583c77d4d1))
+
 ## [1.4.0](https://github.com/bhagavan44/LogLens/compare/v1.3.0...v1.4.0) (2026-12-24)
 
 
