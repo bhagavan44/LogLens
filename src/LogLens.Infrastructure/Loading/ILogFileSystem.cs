@@ -46,7 +46,9 @@ public sealed class LocalLogFileSystem : ILogFileSystem
     public bool SupportsWatching => true;
 
     public Stream OpenRead(string path)
-        => new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, bufferSize: 1, FileOptions.SequentialScan);
+        => UnlockedFile.IsSupported
+            ? UnlockedFile.OpenRead(path)
+            : new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, bufferSize: 1, FileOptions.SequentialScan);
 
     public DateTime GetCreatedUtc(string path) => FileBirthTime.GetUtc(path);
 
