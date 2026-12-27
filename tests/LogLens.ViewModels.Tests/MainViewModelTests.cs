@@ -210,6 +210,7 @@ public class MainViewModelTests
         Assert.Equal([Path1, Path2, Path1], log.Events.Select(e => e.SourceFile));
         Assert.Equal("app.txt + 1 more", MainViewModel.TabTitle(log));
         Assert.Equal($"{Path1}\n{Path2}", MainViewModel.TabToolTip(log));
+        Assert.Equal([Path1, Path2], vm.OpenFiles);
         Assert.False(log.CanFollow); // a snapshot
         Assert.Equal(2, log.Document.LineNumberOf(log.Events[2])); // line numbers count per file
     });
