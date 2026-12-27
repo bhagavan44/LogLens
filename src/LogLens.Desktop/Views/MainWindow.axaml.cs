@@ -116,7 +116,10 @@ public sealed partial class MainWindow : Window
             WindowState = WindowState.Normal;
         }
 
-        Activate();
+        if (!X11Focus.TryActivate(this))
+        {
+            Activate();
+        }
     }
 
     // ---------------------------------------------------------------- settings
