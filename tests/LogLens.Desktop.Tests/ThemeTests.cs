@@ -2,8 +2,10 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Media;
+using Avalonia.Platform;
 using Avalonia.Styling;
 using LogLens.Core.Models;
+using LogLens.Core.Settings;
 using LogLens.Desktop.Services;
 
 namespace LogLens.Desktop.Tests;
@@ -20,6 +22,49 @@ public sealed class ThemeTests
 
         Assert.NotEmpty(light);
         Assert.Equal(light, dark);
+    }
+
+    [AvaloniaFact]
+    public void High_contrast_replaces_the_same_colours_in_light_and_dark()
+    {
+        var themes = ColorsFile().ThemeDictionaries;
+        var light = (ResourceDictionary)themes[ThemeService.HighContrastLight];
+        Assert.Equal(light.Keys.Cast<string>().Order(), ((ResourceDictionary)themes[ThemeService.HighContrastDark]).Keys.Cast<string>().Order());
+
+        foreach (var theme in new[] { ThemeService.HighContrastLight, ThemeService.HighContrastDark })
+        {
+            var surface = ColorOf("SolidBackgroundFillColorBaseBrush", theme);
+            Assert.Equal(21, Contrast(ColorOf("TextFillColorSecondaryBrush", theme), surface), 1);
+            Assert.Equal(21, Contrast(ColorOf("LevelMarkWarningBrush", theme), surface), 1);
+            Assert.Equal(ColorOf("SmokeFillColorDefaultBrush", theme.InheritVariant!), ColorOf("SmokeFillColorDefaultBrush", theme));
+        }
+    }
+
+    [Theory]
+    [InlineData(ThemePreference.System, false, false, "Default")]
+    [InlineData(ThemePreference.System, true, false, "HighContrastLight")]
+    [InlineData(ThemePreference.System, true, true, "HighContrastDark")]
+    [InlineData(ThemePreference.Light, true, true, "HighContrastLight")]
+    [InlineData(ThemePreference.Dark, true, false, "HighContrastDark")]
+    [InlineData(ThemePreference.Dark, false, false, "Dark")]
+    public void The_contrast_of_the_system_goes_with_the_chosen_theme(ThemePreference preference, bool highContrast, bool dark, string expected)
+    {
+        var system = new PlatformColorValues
+        {
+            ThemeVariant = dark ? PlatformThemeVariant.Dark : PlatformThemeVariant.Light,
+            ContrastPreference = highContrast ? ColorContrastPreference.High : ColorContrastPreference.NoPreference,
+        };
+        Assert.Equal(expected, ThemeService.ToVariant(preference, system).Key);
+    }
+
+    [Fact]
+    public void Text_on_any_accent_colour_can_be_read()
+    {
+        for (var i = 0; i < 4096; i++)
+        {
+            var surface = Color.FromRgb((byte)((i & 15) * 17), (byte)(((i >> 4) & 15) * 17), (byte)((i >> 8) * 17));
+            Assert.True(Contrast(ThemeService.TextOn(surface), surface) >= 4.5, surface.ToString());
+        }
     }
 
     [AvaloniaFact]
