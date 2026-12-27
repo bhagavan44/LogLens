@@ -40,7 +40,8 @@ public sealed partial class MainWindow : Window
         DataContext = viewModel;
         InitializeComponent();
         ApplyInitialSize();
-        AssignShortcuts();
+        SetUpMenu(Shortcuts.Current);
+        AddHandler(KeyDownEvent, OnAltKey);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DropEvent, OnDrop);
         Dialogs.FocusLost += (_, _) => FocusContent();

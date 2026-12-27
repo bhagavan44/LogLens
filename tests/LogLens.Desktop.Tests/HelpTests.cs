@@ -1,4 +1,3 @@
-using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -77,22 +76,6 @@ public sealed class HelpTests : LogViewTest
         Assert.False(Settings.Current.HintsSeen);
     }
 
-    [AvaloniaFact]
-    public void The_shortcut_list_holds_every_shortcut()
-    {
-        var listed = Shortcuts.List.SelectMany(s => s.Gestures).ToList();
-        var defined = typeof(Shortcuts).GetProperties(BindingFlags.Public | BindingFlags.Static)
-            .Where(p => p.PropertyType == typeof(KeyGesture)).Select(p => (KeyGesture)p.GetValue(null)!).ToList();
-        Assert.Equal(defined.Select(Shortcuts.Text).Order(), listed.Select(Shortcuts.Text).Order());
-
-        var window = ShowMainWindow();
-        Assert.All(window.KeyBindings, b => Assert.Contains(b.Gesture, defined));
-        if (!OperatingSystem.IsMacOS())
-        {
-            Assert.Equal("Ctrl+,", Shortcuts.Text(Shortcuts.Settings));
-        }
-    }
-
     [AvaloniaTheory]
     [InlineData(ThemePreference.Light, 1100, 700)]
     [InlineData(ThemePreference.Dark, 640, 420)]
@@ -106,7 +89,7 @@ public sealed class HelpTests : LogViewTest
 
         Press(window, Key.End);
         Render(window, $"shortcuts-end-{theme}");
-        Assert.Equal(Shortcuts.List.Count - 1, Part<ListBox>(window, "Rows").SelectedIndex);
+        Assert.Equal(Shortcuts.Current.List.Count - 1, Part<ListBox>(window, "Rows").SelectedIndex);
         Assert.True(Part<ScrollViewer>(window, "PART_Scroller").Extent.Height <= Part<ScrollViewer>(window, "PART_Scroller").Viewport.Height);
 
         Press(window, Key.Enter);

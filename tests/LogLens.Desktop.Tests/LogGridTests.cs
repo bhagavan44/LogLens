@@ -465,7 +465,7 @@ public sealed class LogGridTests : IDisposable
         GC.SuppressFinalize(this);
     }
 
-    private static RawInputModifiers Command => (RawInputModifiers)Shortcuts.Command;
+    private static RawInputModifiers Command => (RawInputModifiers)Shortcuts.Current.Command;
 
     private static Point RowCentre(int row) => new(300, (row + 0.5) * RowHeight);
 

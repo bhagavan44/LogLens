@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -9,112 +10,174 @@ namespace LogLens.Desktop.Services;
 /// <summary>A line of the keyboard shortcut list.</summary>
 /// <param name="Action">What the keys do.</param>
 /// <param name="Keys">The keys, as the platform writes them.</param>
-internal sealed record ShortcutInfo(string Action, string Keys)
+/// <param name="Gestures">The same as gestures; empty for keys that no menu has.</param>
+internal sealed record ShortcutInfo(string Action, string Keys, IReadOnlyList<KeyGesture> Gestures)
 {
-    public ShortcutInfo(string action, params KeyGesture[] gestures)
-        : this(action, string.Join(" / ", gestures.Select(Shortcuts.Text))) => Gestures = gestures;
-
-    public IReadOnlyList<KeyGesture> Gestures { get; } = [];
-
     /// <summary>What a screen reader says for the line.</summary>
     public string Description => $"{Action}: {Keys}";
 }
 
-/// <summary>The keyboard shortcuts of the menus (UX-1), in one place, with Cmd instead of Ctrl on macOS.</summary>
-internal static class Shortcuts
+/// <summary>The desktops whose own shortcuts and conventions LogLens keeps clear of.</summary>
+internal enum DesktopKind
 {
+    Windows,
+    Linux,
+    MacOS,
+}
+
+/// <summary>
+/// The keyboard shortcuts of the menus (UX-1), in one place. They are the ones of the WinUI app, except where the desktop has its own use for
+/// the keys. On macOS, Cmd takes the place of Ctrl, and commands that have a function key elsewhere get a letter: on Mac keyboards these keys
+/// change the volume and the like. On Linux, KDE and Xfce switch workspaces with Ctrl+F1 to Ctrl+F4 and more.
+/// </summary>
+internal sealed class Shortcuts
+{
+    public Shortcuts(DesktopKind desktop)
+    {
+        Desktop = desktop;
+        Command = IsMac ? KeyModifiers.Meta : KeyModifiers.Control;
+        KeyGesture For(KeyGesture usual, KeyGesture mac) => IsMac ? mac : usual;
+
+        Open = new(Key.O, Command);
+        OpenFolder = new(Key.O, Command | KeyModifiers.Shift);
+        OpenRemote = new(Key.R, Command | KeyModifiers.Shift);
+        CloseTab = new(Key.W, Command);
+        FocusQuery = new(Key.L, Command);
+        Find = new(Key.F, Command);
+        FindNext = For(new(Key.F3), new(Key.G, Command));
+        FindPrevious = For(new(Key.F3, KeyModifiers.Shift), new(Key.G, Command | KeyModifiers.Shift));
+        FindAll = new(Key.F, Command | KeyModifiers.Shift);
+        GoTo = For(new(Key.G, Command), new(Key.J, Command));
+        Tail = new(Key.T, Command);
+        PauseTail = new(Key.P, Command | KeyModifiers.Shift);
+        Refresh = For(new(Key.F5), new(Key.R, Command));
+        DetailPane = For(new(Key.D, Command), new(Key.I, Command)); // Cmd+D bookmarks, as in a browser
+        NextProblem = new(Key.E, Command);
+        PreviousProblem = new(Key.E, Command | KeyModifiers.Shift);
+        Export = new(Key.S, Command);
+        ToggleBookmark = desktop switch
+        {
+            DesktopKind.MacOS => new(Key.D, Command),
+            DesktopKind.Linux => new(Key.B, Command),
+            _ => new(Key.F2, Command),
+        };
+        NextBookmark = For(new(Key.F2), new(Key.B, Command));
+        PreviousBookmark = For(new(Key.F2, KeyModifiers.Shift), new(Key.B, Command | KeyModifiers.Shift));
+        Settings = new(Key.OemComma, Command);
+        Help = For(new(Key.F1), new(Key.OemQuestion, Command)); // the "/" key; with Shift it is the system's own search in the Help menu
+        SelectAll = new(Key.A, Command);
+        Copy = new(Key.C, Command);
+        CopyRaw = new(Key.C, Command | KeyModifiers.Shift);
+        List = CreateList();
+    }
+
+    /// <summary>The shortcuts on this system. Tests set them, to press the same keys everywhere.</summary>
+    public static Shortcuts Current { get; internal set; } = new(
+        OperatingSystem.IsMacOS() ? DesktopKind.MacOS : OperatingSystem.IsWindows() ? DesktopKind.Windows : DesktopKind.Linux);
+
+    public DesktopKind Desktop { get; }
+
+    private bool IsMac => Desktop == DesktopKind.MacOS;
+
     /// <summary>The modifier of commands, and of clicks that add to a selection.</summary>
-    public static readonly KeyModifiers Command = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
+    public KeyModifiers Command { get; }
 
-    public static KeyGesture Open { get; } = new(Key.O, Command);
+    /// <summary>What to do with the mouse to add something to a selection.</summary>
+    public string AddClick => IsMac ? "Cmd+click" : "Ctrl+click";
 
-    public static KeyGesture OpenFolder { get; } = new(Key.O, Command | KeyModifiers.Shift);
+    public KeyGesture Open { get; }
 
-    public static KeyGesture OpenRemote { get; } = new(Key.R, Command | KeyModifiers.Shift);
+    public KeyGesture OpenFolder { get; }
 
-    public static KeyGesture CloseTab { get; } = new(Key.W, Command);
+    public KeyGesture OpenRemote { get; }
+
+    public KeyGesture CloseTab { get; }
 
     // Ctrl on macOS too: Cmd+Tab switches between apps there.
-    public static KeyGesture NextTab { get; } = new(Key.Tab, KeyModifiers.Control);
+    public KeyGesture NextTab { get; } = new(Key.Tab, KeyModifiers.Control);
 
-    public static KeyGesture PreviousTab { get; } = new(Key.Tab, KeyModifiers.Control | KeyModifiers.Shift);
+    public KeyGesture PreviousTab { get; } = new(Key.Tab, KeyModifiers.Control | KeyModifiers.Shift);
 
     // The log in front (UX-1).
 
-    public static KeyGesture FocusQuery { get; } = new(Key.L, Command);
+    public KeyGesture FocusQuery { get; }
 
-    public static KeyGesture Find { get; } = new(Key.F, Command);
+    public KeyGesture Find { get; }
 
-    public static KeyGesture FindNext { get; } = new(Key.F3);
+    public KeyGesture FindNext { get; }
 
-    public static KeyGesture FindPrevious { get; } = new(Key.F3, KeyModifiers.Shift);
+    public KeyGesture FindPrevious { get; }
 
-    public static KeyGesture FindAll { get; } = new(Key.F, Command | KeyModifiers.Shift);
+    public KeyGesture FindAll { get; }
 
-    public static KeyGesture GoTo { get; } = new(Key.G, Command);
+    public KeyGesture GoTo { get; }
 
-    public static KeyGesture Tail { get; } = new(Key.T, Command);
+    public KeyGesture Tail { get; }
 
-    public static KeyGesture PauseTail { get; } = new(Key.P, Command | KeyModifiers.Shift);
+    public KeyGesture PauseTail { get; }
 
-    public static KeyGesture Refresh { get; } = new(Key.F5);
+    public KeyGesture Refresh { get; }
 
-    public static KeyGesture DetailPane { get; } = new(Key.D, Command);
+    public KeyGesture DetailPane { get; }
 
-    public static KeyGesture NextProblem { get; } = new(Key.E, Command);
+    public KeyGesture NextProblem { get; }
 
-    public static KeyGesture PreviousProblem { get; } = new(Key.E, Command | KeyModifiers.Shift);
+    public KeyGesture PreviousProblem { get; }
 
-    public static KeyGesture Export { get; } = new(Key.S, Command);
+    public KeyGesture Export { get; }
 
-    public static KeyGesture ToggleBookmark { get; } = new(Key.F2, Command);
+    public KeyGesture ToggleBookmark { get; }
 
-    public static KeyGesture NextBookmark { get; } = new(Key.F2);
+    public KeyGesture NextBookmark { get; }
 
-    public static KeyGesture PreviousBookmark { get; } = new(Key.F2, KeyModifiers.Shift);
+    public KeyGesture PreviousBookmark { get; }
 
-    public static KeyGesture Settings { get; } = new(Key.OemComma, Command);
+    public KeyGesture Settings { get; }
 
-    public static KeyGesture Help { get; } = new(Key.F1);
+    public KeyGesture Help { get; }
 
     // Handled by the event grid; here for the menus and the list that show them.
 
-    public static KeyGesture SelectAll { get; } = new(Key.A, Command);
+    public KeyGesture SelectAll { get; }
 
-    public static KeyGesture Copy { get; } = new(Key.C, Command);
+    public KeyGesture Copy { get; }
 
-    public static KeyGesture CopyRaw { get; } = new(Key.C, Command | KeyModifiers.Shift);
+    public KeyGesture CopyRaw { get; }
 
     /// <summary>Help ▸ Keyboard shortcuts: every shortcut above, and the keys that work in one place only.</summary>
-    public static IReadOnlyList<ShortcutInfo> List { get; } =
+    public IReadOnlyList<ShortcutInfo> List { get; }
+
+    private ShortcutInfo[] CreateList() =>
     [
-        new("Open files", Open),
-        new("Open folder", OpenFolder),
-        new("Open from remote host", OpenRemote),
-        new("Close tab", CloseTab),
-        new("Next / previous tab", NextTab, PreviousTab),
-        new("Export events", Export),
-        new("Find", Find),
-        new("Next / previous match", FindNext, FindPrevious),
-        new("Find all events containing…", FindAll),
-        new("Filter query", FocusQuery),
-        new("Apply the query now / clear it", "Enter / Esc (in the query bar)"),
-        new("Choose a suggestion and write it; Esc closes the list", "↓ ↑, then Enter or Tab (in the query bar)"),
-        new("Go to event number or time", GoTo),
-        new("Next / previous warning or error", NextProblem, PreviousProblem),
-        new("Toggle bookmark", ToggleBookmark),
-        new("Next / previous bookmark", NextBookmark, PreviousBookmark),
-        new("Tail: show new events as they are written", Tail),
-        new("Pause / resume the tail", PauseTail),
-        new("Refresh: read what was written since", Refresh),
-        new("Hide or show the details pane", DetailPane),
-        new("Move through events (Shift extends the selection)", "↑ ↓ PgUp PgDn Home End"),
-        new("Select all events", SelectAll),
-        new("Copy rows / original lines", Copy, CopyRaw),
-        new("Row menu", "Shift+F10 or the Menu key"),
-        new("Settings", Settings),
-        new("This list", Help),
+        Line("Open files", Open),
+        Line("Open folder", OpenFolder),
+        Line("Open from remote host", OpenRemote),
+        Line("Close tab", CloseTab),
+        Line("Next / previous tab", NextTab, PreviousTab),
+        Line("Export events", Export),
+        Line("Find", Find),
+        Line("Next / previous match", FindNext, FindPrevious),
+        Line("Find all events containing…", FindAll),
+        Line("Filter query", FocusQuery),
+        new("Apply the query now / clear it", "Enter / Esc (in the query bar)", []),
+        new("Choose a suggestion and write it; Esc closes the list", "↓ ↑, then Enter or Tab (in the query bar)", []),
+        Line("Go to event number or time", GoTo),
+        Line("Next / previous warning or error", NextProblem, PreviousProblem),
+        Line("Toggle bookmark", ToggleBookmark),
+        Line("Next / previous bookmark", NextBookmark, PreviousBookmark),
+        Line("Tail: show new events as they are written", Tail),
+        Line("Pause / resume the tail", PauseTail),
+        Line("Refresh: read what was written since", Refresh),
+        Line("Hide or show the details pane", DetailPane),
+        new("Move through events (Shift extends the selection)", "↑ ↓ PgUp PgDn Home End", []),
+        Line("Select all events", SelectAll),
+        Line("Copy rows / original lines", Copy, CopyRaw),
+        new("Row menu", IsMac ? "Shift+F10, or click with Ctrl" : "Shift+F10 or the Menu key", []),
+        Line("Settings", Settings),
+        Line("This list", Help),
     ];
+
+    private ShortcutInfo Line(string action, params KeyGesture[] gestures) => new(action, string.Join(" / ", gestures.Select(Text)), gestures);
 
     /// <summary>
     /// Makes <paramref name="gesture"/> run <paramref name="item"/> from anywhere in <paramref name="window"/>, and shows it in the menu. While
@@ -131,6 +194,24 @@ internal static class Shortcuts
         });
     }
 
-    /// <summary>How the platform writes <paramref name="gesture"/>: <c>Ctrl+O</c>, or <c>⌘O</c> on macOS.</summary>
-    public static string Text(KeyGesture gesture) => gesture.ToString("p", CultureInfo.CurrentCulture);
+    /// <summary>How the desktop writes <paramref name="gesture"/>: <c>Ctrl+Shift+O</c>, or <c>⇧⌘O</c> on macOS.</summary>
+    public string Text(KeyGesture gesture)
+    {
+        if (!IsMac)
+        {
+            return gesture.ToString("p", CultureInfo.CurrentCulture);
+        }
+
+        // Avalonia has the symbols too, but in another order and with plus signs between them.
+        var text = new StringBuilder();
+        foreach (var (modifier, symbol) in ((KeyModifiers, char)[])[(KeyModifiers.Control, '⌃'), (KeyModifiers.Alt, '⌥'), (KeyModifiers.Shift, '⇧'), (KeyModifiers.Meta, '⌘')])
+        {
+            if (gesture.KeyModifiers.HasFlag(modifier))
+            {
+                text.Append(symbol);
+            }
+        }
+
+        return text.Append(new KeyGesture(gesture.Key).ToString("p", CultureInfo.CurrentCulture)).ToString();
+    }
 }

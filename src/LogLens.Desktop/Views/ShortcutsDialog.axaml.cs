@@ -12,7 +12,7 @@ public sealed partial class ShortcutsDialog : AppDialog
     public ShortcutsDialog()
     {
         InitializeComponent();
-        Rows.ItemsSource = Shortcuts.List;
+        Rows.ItemsSource = Shortcuts.Current.List;
 
         // Enter closes the dialog; the list would take it to select a row.
         Rows.AddHandler(KeyDownEvent, (_, e) =>

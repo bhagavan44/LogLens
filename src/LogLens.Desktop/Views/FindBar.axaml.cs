@@ -13,8 +13,8 @@ public sealed partial class FindBar : UserControl
     {
         InitializeComponent();
         ContextBox.Maximum = LogViewModel.MaxContextEvents;
-        ToolTip.SetTip(PreviousButton, $"Previous match ({Shortcuts.Text(Shortcuts.FindPrevious)})");
-        ToolTip.SetTip(NextButton, $"Next match ({Shortcuts.Text(Shortcuts.FindNext)})");
+        ToolTip.SetTip(PreviousButton, $"Previous match ({Shortcuts.Current.Text(Shortcuts.Current.FindPrevious)})");
+        ToolTip.SetTip(NextButton, $"Next match ({Shortcuts.Current.Text(Shortcuts.Current.FindNext)})");
     }
 
     /// <summary>Go to the next match (<c>true</c>) or the previous one.</summary>

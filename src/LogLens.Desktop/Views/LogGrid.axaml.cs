@@ -567,7 +567,7 @@ public sealed partial class LogGrid : UserControl
         {
             _selection.ExtendTo(index);
         }
-        else if (modifiers.HasFlag(Shortcuts.Command))
+        else if (modifiers.HasFlag(Shortcuts.Current.Command))
         {
             _selection.Toggle(index);
         }
@@ -633,7 +633,7 @@ public sealed partial class LogGrid : UserControl
             return;
         }
 
-        var command = e.KeyModifiers.HasFlag(Shortcuts.Command);
+        var command = e.KeyModifiers.HasFlag(Shortcuts.Current.Command);
         var shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
         var active = _selection.Active < 0 ? _viewport.First : _selection.Active;
         var last = RowCount - 1;

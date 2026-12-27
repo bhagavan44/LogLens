@@ -11,8 +11,8 @@ public sealed partial class BookmarksView : UserControl
     public BookmarksView()
     {
         InitializeComponent();
-        EmptyText.Text = $"No bookmarks yet. Press {Shortcuts.Text(Shortcuts.ToggleBookmark)} on an event to bookmark it, then "
-            + $"{Shortcuts.Text(Shortcuts.NextBookmark)} / {Shortcuts.Text(Shortcuts.PreviousBookmark)} to step through them.";
+        EmptyText.Text = $"No bookmarks yet. Press {Shortcuts.Current.Text(Shortcuts.Current.ToggleBookmark)} on an event to bookmark it, then "
+            + $"{Shortcuts.Current.Text(Shortcuts.Current.NextBookmark)} / {Shortcuts.Current.Text(Shortcuts.Current.PreviousBookmark)} to step through them.";
     }
 
     /// <summary>The user wants to see the event of a bookmark in the list.</summary>
