@@ -24,7 +24,11 @@ internal static class AppServices
         services.AddSingleton(sp => new SettingsService(sp.GetRequiredService<ISettingsStore>()));
         services.AddSingleton(sp => new RecentFilesService(sp.GetRequiredService<IStateStore>()));
         services.AddSingleton(sp => new SessionService(sp.GetRequiredService<IStateStore>()));
-        services.AddSingleton(sp => new BookmarkService(sp.GetRequiredService<IStateStore>()));
+        services.AddSingleton(sp => new BookmarkService(sp.GetRequiredService<IStateStore>(), ex =>
+        {
+            log.Warning(ex, "Could not save the bookmarks");
+            sp.GetRequiredService<MainViewModel>().ReportBookmarksNotSaved(ex);
+        }));
         services.AddSingleton<Func<FormatCatalog>>(sp =>
         {
             var settings = sp.GetRequiredService<SettingsService>();
