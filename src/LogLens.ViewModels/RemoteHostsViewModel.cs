@@ -5,11 +5,19 @@ namespace LogLens.ViewModels;
 /// <summary>A host in the list: one the user saved in LogLens, or one read from <c>~/.ssh/config</c>.</summary>
 public sealed record RemoteHostItem(RemoteHost Host, bool FromConfig)
 {
+    /// <summary>What to do instead with a share that isn't available.</summary>
+    internal const string UnavailableText = "Windows shares can only be browsed on Windows. Mount the share, then open the folder it is mounted on.";
+
     /// <summary>Where the host comes from, shown at the end of its row.</summary>
-    public string SourceLabel => FromConfig ? "~/.ssh/config" : Host.Kind == RemoteHostKind.Ssh ? "SSH" : "Windows share";
+    public string SourceLabel => FromConfig ? "~/.ssh/config" : Host.Kind == RemoteHostKind.Ssh ? "SSH" : IsAvailable ? "Windows share" : "Windows share (only on Windows)";
+
+    public bool IsShare => Host.Kind == RemoteHostKind.WindowsShare;
+
+    /// <summary>False for a Windows share on a system that can't open one. It is still listed and kept, as the settings may be used on Windows too.</summary>
+    public bool IsAvailable { get; init; } = true;
 
     /// <summary>What a screen reader says for the row.</summary>
-    public string AccessibleName => $"{Host.DisplayName}, {Host.Summary}";
+    public string AccessibleName => IsAvailable ? $"{Host.DisplayName}, {Host.Summary}" : $"{Host.DisplayName}, {Host.Summary}, only available on Windows";
 }
 
 /// <summary>What the host form starts with: the fields to show, the saved host that saving replaces (null adds one), and the form's title.</summary>
@@ -25,17 +33,24 @@ public sealed class RemoteHostsViewModel
     private readonly List<RemoteHost> _saved;
     private readonly IReadOnlyList<RemoteHost> _configHosts;
     private readonly Action<IReadOnlyList<RemoteHost>> _save;
+    private readonly bool _sharesSupported;
 
     /// <param name="savedHosts">The hosts saved in LogLens.</param>
     /// <param name="configHosts">The hosts in <c>~/.ssh/config</c>.</param>
     /// <param name="save">Stores the saved hosts after one was added, changed or removed.</param>
-    public RemoteHostsViewModel(IReadOnlyList<RemoteHost> savedHosts, IReadOnlyList<RemoteHost> configHosts, Action<IReadOnlyList<RemoteHost>> save)
+    /// <param name="sharesSupported">Whether Windows shares can be opened; null for what this system can (<see cref="RemoteHost.SharesSupported"/>).</param>
+    public RemoteHostsViewModel(
+        IReadOnlyList<RemoteHost> savedHosts,
+        IReadOnlyList<RemoteHost> configHosts,
+        Action<IReadOnlyList<RemoteHost>> save,
+        bool? sharesSupported = null)
     {
         ArgumentNullException.ThrowIfNull(savedHosts);
         ArgumentNullException.ThrowIfNull(configHosts);
         _saved = [.. savedHosts];
         _configHosts = configHosts;
         _save = save ?? throw new ArgumentNullException(nameof(save));
+        _sharesSupported = sharesSupported ?? RemoteHost.SharesSupported;
         Rebuild(select: null);
     }
 
@@ -55,16 +70,19 @@ public sealed class RemoteHostsViewModel
 
     /// <summary>What the empty list says: there are no hosts yet, or none matches the filter.</summary>
     public string EmptyText => Total == 0
-        ? RemoteHost.SharesSupported
+        ? _sharesSupported
             ? "No hosts yet. Add an SSH host (for example an Ubuntu server) or a Windows share."
             : "No hosts yet. Add an SSH host (for example an Ubuntu server)."
         : "No hosts match the filter. Change or clear it to see more hosts.";
 
-    public bool CanConnect => Selected is not null;
+    /// <summary>Whether a host can be a Windows share; where it can't, saved ones are only listed.</summary>
+    public bool SharesSupported => _sharesSupported;
+
+    public bool CanConnect => Selected is { IsAvailable: true };
 
     public bool CanEdit => Selected is not null;
 
-    public bool CanDuplicate => Selected is not null;
+    public bool CanDuplicate => Selected is { IsAvailable: true };
 
     /// <summary>Only a host saved in LogLens can be removed; <c>~/.ssh/config</c> is never written.</summary>
     public bool CanRemove => Selected is { FromConfig: false };
@@ -146,7 +164,7 @@ public sealed class RemoteHostsViewModel
 
     private void Rebuild(RemoteHost? select)
     {
-        var items = _saved.Select(h => new RemoteHostItem(h, false)).ToList();
+        var items = _saved.Select(h => new RemoteHostItem(h, false) { IsAvailable = _sharesSupported || h.Kind == RemoteHostKind.Ssh }).ToList();
 
         // Hosts from ~/.ssh/config, unless a saved host already has that name or points at the same login.
         foreach (var config in _configHosts)

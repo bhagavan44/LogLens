@@ -72,3 +72,33 @@ public static class DialogSizing
         return Math.Min(preferred, Math.Max(available, Math.Min(floor, preferred)));
     }
 }
+
+/// <summary>Which parts of a folder path are shown when they don't all fit.</summary>
+public static class PathFit
+{
+    /// <summary>
+    /// How many parts to hide, from the top folder down, so that the others fit in <paramref name="available"/> together with the button for
+    /// the hidden ones. The last part, the folder being shown, always stays.
+    /// </summary>
+    /// <param name="widths">The width of each part, top folder first.</param>
+    /// <param name="hiddenButton">The width of the button that lists the hidden parts, there only when some are.</param>
+    /// <param name="available">The width for all of it.</param>
+    public static int HiddenParts(IReadOnlyList<double> widths, double hiddenButton, double available)
+    {
+        ArgumentNullException.ThrowIfNull(widths);
+        var total = widths.Sum();
+        if (total <= available)
+        {
+            return 0;
+        }
+
+        total += hiddenButton;
+        var hidden = 0;
+        while (hidden < widths.Count - 1 && total > available)
+        {
+            total -= widths[hidden++];
+        }
+
+        return hidden;
+    }
+}

@@ -19,7 +19,7 @@ public class RemoteHostsViewModelTests
     private static (RemoteHostsViewModel Vm, Store Store) Make(IReadOnlyList<RemoteHost> saved, params RemoteHost[] config)
     {
         var store = new Store();
-        return (new RemoteHostsViewModel(saved, config, store.Save), store);
+        return (new RemoteHostsViewModel(saved, config, store.Save, sharesSupported: true), store);
     }
 
     private static string[] Names(RemoteHostsViewModel vm) => [.. vm.Items.Select(i => i.Host.DisplayName)];
