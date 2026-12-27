@@ -4,37 +4,25 @@ using Microsoft.Win32;
 
 namespace LogLens.Infrastructure.Shell;
 
-/// <summary>Whether LogLens is in Explorer's Open with menu, and whether that entry still runs this copy of the app.</summary>
-public enum AssociationStatus
-{
-    NotRegistered,
-
-    /// <summary>Registered, and the command runs this exe.</summary>
-    Registered,
-
-    /// <summary>Registered for another copy of the app: the exe was moved, renamed by an update, or a second copy was registered.</summary>
-    RegisteredElsewhere,
-}
-
 /// <summary>
 /// Per-user <i>Open with</i> registration for the portable exe (FR-P5): no admin rights, nothing outside <c>HKCU\Software\Classes</c>. It adds
 /// LogLens to each extension's <c>OpenWithProgids</c> list and never touches the extension's default program (Windows only lets the user
 /// choose that), so other apps keep working exactly as before. <see cref="Unregister"/> removes everything <see cref="Register"/> wrote.
 /// </summary>
 [SupportedOSPlatform("windows")]
-public sealed class FileAssociations
+public sealed class FileAssociations : IFileAssociations
 {
     public const string ProgId = "LogLens.LogFile";
 
     private const string FriendlyName = "LogLens";
 
     /// <summary>The types offered in the settings (FR-P5). Only these can be registered.</summary>
-    public static readonly IReadOnlyList<string> KnownExtensions = [".log", ".clef", ".txt", ".json"];
+    public static readonly IReadOnlyList<string> KnownExtensions = LogFileTypes.Known;
 
     /// <summary>
     /// Ticked until the user chooses (FR-P5): <c>.log</c> and <c>.clef</c>. <c>.txt</c> and <c>.json</c> are too general to claim.
     /// </summary>
-    public static readonly IReadOnlyList<string> DefaultExtensions = [".log", ".clef"];
+    public static readonly IReadOnlyList<string> DefaultExtensions = LogFileTypes.Default;
 
     private readonly RegistryKey _root;
     private readonly string _classesPath;
