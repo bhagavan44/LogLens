@@ -1,0 +1,60 @@
+<UserControl
+    x:Class="LogLens.Desktop.Views.FindBar"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:LogLens.ViewModels"
+    x:DataType="vm:LogViewModel">
+
+  <UserControl.Styles>
+    <Style Selector="StackPanel#Items > :is(Button)">
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+    </Style>
+  </UserControl.Styles>
+
+  <Border BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
+    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+      <StackPanel x:Name="Items" Orientation="Horizontal" Margin="8,6" Spacing="6">
+        <TextBox
+            x:Name="Box"
+            Width="280"
+            Text="{Binding SearchText}"
+            PlaceholderText="Find in messages"
+            AutomationProperties.Name="Find text"
+            AutomationProperties.HelpText="Enter finds the next match, Shift+Enter the previous one, Escape closes the find bar." />
+        <ToggleButton Content="Aa" IsChecked="{Binding MatchCase}" ToolTip.Tip="Match case" AutomationProperties.Name="Match case" />
+        <ToggleButton Content="Word" IsChecked="{Binding WholeWord}" ToolTip.Tip="Whole word" AutomationProperties.Name="Whole word" />
+        <ToggleButton Content=".*" IsChecked="{Binding UseRegex}" ToolTip.Tip="Regular expression" AutomationProperties.Name="Regular expression" />
+        <ToggleButton Content="Exception" IsChecked="{Binding IncludeException}" ToolTip.Tip="Also search exception text"
+                      AutomationProperties.Name="Include exception text" />
+        <Button x:Name="PreviousButton" Click="OnPreviousClick" AutomationProperties.Name="Previous match">
+          <PathIcon Data="{StaticResource ChevronUpIcon}" Width="12" Height="12" />
+        </Button>
+        <Button x:Name="NextButton" Click="OnNextClick" AutomationProperties.Name="Next match">
+          <PathIcon Data="{StaticResource ChevronDownIcon}" Width="12" Height="12" />
+        </Button>
+        <TextBlock x:Name="MatchesText" Text="{Binding MatchSummary}" MinWidth="80" VerticalAlignment="Center" Margin="4,0"
+                   AutomationProperties.LiveSetting="Polite" AutomationProperties.HelpText="Matches" />
+        <ToggleButton Content="Only matches" IsChecked="{Binding OnlyMatches}" ToolTip.Tip="Show only the events that match" />
+        <StackPanel Orientation="Horizontal" Spacing="4" ToolTip.Tip="With Only matches: also show this many events before and after each match">
+          <TextBlock Text="Context ±" VerticalAlignment="Center" />
+          <NumericUpDown
+              x:Name="ContextBox"
+              Minimum="0"
+              Increment="1"
+              FormatString="0"
+              ParsingNumberStyle="Integer"
+              ClipValueToMinMax="True"
+              Value="{Binding ContextEvents, Mode=OneWay}"
+              ValueChanged="OnContextChanged"
+              AutomationProperties.Name="Context events around each match" />
+        </StackPanel>
+        <TextBlock x:Name="ErrorText" Classes="error" Text="{Binding SearchError}" IsVisible="{Binding HasSearchError}" MaxWidth="320"
+                   TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip.Tip="{Binding SearchError}"
+                   AutomationProperties.LiveSetting="Polite" />
+        <Button x:Name="CloseButton" Click="OnCloseClick" ToolTip.Tip="Close (Esc)" AutomationProperties.Name="Close find bar">
+          <PathIcon Data="{StaticResource CloseIcon}" Width="12" Height="12" />
+        </Button>
+      </StackPanel>
+    </ScrollViewer>
+  </Border>
+</UserControl>

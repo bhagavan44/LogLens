@@ -1,0 +1,40 @@
+<UserControl
+    x:Class="LogLens.Desktop.Views.TimeFilterForm"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:LogLens.ViewModels"
+    x:DataType="vm:LogViewModel">
+
+  <StackPanel Width="340" Spacing="8">
+    <TextBlock Classes="bodyStrong" Text="Last part of the log" />
+    <StackPanel Orientation="Horizontal" Spacing="6">
+      <Button Content="5 min" Tag="300" Click="OnLastClick" />
+      <Button Content="15 min" Tag="900" Click="OnLastClick" />
+      <Button Content="1 hour" Tag="3600" Click="OnLastClick" />
+      <Button Content="24 hours" Tag="86400" Click="OnLastClick" />
+    </StackPanel>
+    <TextBlock Classes="bodyStrong" Text="Around the selected event" />
+    <StackPanel Orientation="Horizontal" Spacing="6">
+      <Button Content="± 30 s" Tag="30" Click="OnAroundClick" />
+      <Button Content="± 5 min" Tag="300" Click="OnAroundClick" />
+      <Button Content="± 1 hour" Tag="3600" Click="OnAroundClick" />
+    </StackPanel>
+    <TextBlock Classes="bodyStrong" Text="Custom range" />
+    <StackPanel Spacing="4">
+      <TextBlock Text="From" />
+      <TextBox x:Name="FromBox" Text="{Binding TimeFromText}" PlaceholderText="2026-11-13 08:00:00  (or just 08:00)" FontFamily="{StaticResource CodeFontFamily}"
+               FontSize="12" AutomationProperties.Name="From" KeyDown="OnBoxKeyDown" />
+    </StackPanel>
+    <StackPanel Spacing="4">
+      <TextBlock Text="To" />
+      <TextBox x:Name="ToBox" Text="{Binding TimeToText}" PlaceholderText="Leave empty for no end" FontFamily="{StaticResource CodeFontFamily}" FontSize="12"
+               AutomationProperties.Name="To" KeyDown="OnBoxKeyDown" />
+    </StackPanel>
+    <TextBlock Classes="error" Text="{Binding TimeError}" IsVisible="{Binding HasTimeError}" AutomationProperties.LiveSetting="Polite" />
+    <StackPanel Orientation="Horizontal" Spacing="6">
+      <Button Classes="accent" Content="Apply" Click="OnApplyClick" />
+      <Button Content="Clear time filter" Click="OnClearClick" />
+    </StackPanel>
+    <TextBlock Classes="caption secondary" TextWrapping="Wrap" Text="Times are the ones shown in the grid." />
+  </StackPanel>
+</UserControl>

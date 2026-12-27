@@ -18,7 +18,7 @@ using LogLens.Desktop.Views;
 namespace LogLens.Desktop.Tests;
 
 /// <summary>A log opened in the main window: the grid with its column headers (FR-G1, FR-G3, FR-G5, FR-G6).</summary>
-public sealed class LogViewTests : UiTest
+public sealed class LogViewTests : LogViewTest
 {
     [AvaloniaTheory]
     [InlineData(ThemePreference.Light)]
@@ -274,46 +274,5 @@ public sealed class LogViewTests : UiTest
             })];
 
         static IEnumerable<ShapedTextRun> Runs(TextLayout layout) => layout.TextLines.SelectMany(l => l.TextRuns).OfType<ShapedTextRun>();
-    }
-
-    private async Task<(MainWindow Window, LogView View)> Open(string path, ThemePreference theme = ThemePreference.Light)
-    {
-        var window = ShowMainWindow(theme);
-        await ViewModel.OpenAsync([path]);
-        await WaitFor(() => ViewModel.CurrentLog is { IsLoading: false } or { IsFollowing: true });
-        Dispatcher.UIThread.RunJobs();
-        return (window, View(window));
-    }
-
-    /// <summary>An event of every level, with a context and a few exceptions.</summary>
-    private string WriteStructuredLog()
-    {
-        string[] levels = ["Information", "Warning", "Error", "Fatal", "Debug", "Verbose"];
-        var path = Path.Combine(Folder, "orders.clef");
-        File.WriteAllLines(path, Enumerable.Range(1, 20).Select(i =>
-        {
-            var level = levels[(i - 1) % levels.Length];
-            var context = i % 2 == 1 ? "Orders.Api" : "Orders.Payment";
-            var exception = level is "Error" or "Fatal" ? ",\"@x\":\"System.InvalidOperationException: Declined\"" : string.Empty;
-            return $"{{\"@t\":\"2026-11-13T10:15:{i:00}.000Z\",\"@l\":\"{level}\",\"@m\":\"Order {i} -> shipped\",\"SourceContext\":\"{context}\"{exception}}}";
-        }));
-        return path;
-    }
-
-    private static LogView View(MainWindow window) => Assert.IsType<LogView>(window.FindControl<ContentControl>("LogHost")!.Content);
-
-    private static LogGrid Grid(LogView view) => view.FindControl<LogGrid>("EventGrid")!;
-
-    private static ColumnGrip Grip(LogView view, string name) => view.FindControl<ColumnGrip>(name)!;
-
-    private static TextBlock Header(LogView view, string name) => view.FindControl<TextBlock>(name)!;
-
-    private static Point Centre(Control control, Window window)
-        => control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)!.Value;
-
-    private static void Press(Window window, Key key)
-    {
-        window.KeyPress(key, RawInputModifiers.None, PhysicalKey.None, null);
-        window.KeyRelease(key, RawInputModifiers.None, PhysicalKey.None, null);
     }
 }

@@ -35,6 +35,7 @@ public sealed partial class MainWindow : Window
         Shortcuts.Assign(CloseItem, Shortcuts.CloseTab);
         Shortcuts.Assign(NextTabItem, Shortcuts.NextTab);
         Shortcuts.Assign(PreviousTabItem, Shortcuts.PreviousTab);
+        BindLogShortcuts();
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DropEvent, OnDrop);
 
@@ -200,6 +201,23 @@ public sealed partial class MainWindow : Window
     private void OnPreviousTab(object? sender, RoutedEventArgs e) => ViewModel.SelectNextTab(forward: false);
 
     private void OnExit(object? sender, RoutedEventArgs e) => Close();
+
+    /// <summary>The shortcuts of the log in front (UX-1) whose commands have no menu item yet.</summary>
+    private void BindLogShortcuts()
+    {
+        Bind(Shortcuts.FocusQuery, view => view.FocusQuery());
+        Bind(Shortcuts.Find, view => view.FocusFind());
+        Bind(Shortcuts.FindNext, view => view.FindNext(forward: true));
+        Bind(Shortcuts.FindPrevious, view => view.FindNext(forward: false));
+        Bind(Shortcuts.Tail, view => view.ToggleTail());
+        Bind(Shortcuts.PauseTail, view => view.TogglePause());
+        Bind(Shortcuts.Refresh, view => view.Refresh());
+        Bind(Shortcuts.DetailPane, view => view.ToggleDetailPane());
+        Bind(Shortcuts.NextProblem, view => view.GoToProblem(forward: true));
+        Bind(Shortcuts.PreviousProblem, view => view.GoToProblem(forward: false));
+
+        void Bind(KeyGesture gesture, Action<LogView> command) => Shortcuts.Bind(this, gesture, () => command(CurrentView!), () => CurrentView is not null);
+    }
 
     /// <summary>File ▸ Open: one or more files, each in a tab of its own (FR-O2).</summary>
     private async Task PickAndOpenAsync()

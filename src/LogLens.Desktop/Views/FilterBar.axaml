@@ -1,0 +1,205 @@
+<UserControl
+    x:Class="LogLens.Desktop.Views.FilterBar"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:views="using:LogLens.Desktop.Views"
+    xmlns:vm="using:LogLens.ViewModels"
+    x:DataType="vm:LogViewModel">
+
+  <UserControl.Styles>
+    <Style Selector=":is(Button), ComboBox, TextBox">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="MinHeight" Value="32" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector=":is(Button)">
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="StackPanel.labelled > TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="PathIcon">
+      <Setter Property="Width" Value="12" />
+      <Setter Property="Height" Value="12" />
+    </Style>
+    <!-- A button that is an icon and a word. -->
+    <Style Selector="StackPanel.labelled">
+      <Setter Property="Orientation" Value="Horizontal" />
+      <Setter Property="Spacing" Value="6" />
+    </Style>
+
+    <!--
+      The level buttons are neutral: an accent fill would hide the level stripes. On keeps the normal button fill with the stripe and count;
+      off is faded, struck through and without its stripe, which keeps its space so the button doesn't change size.
+    -->
+    <Style Selector="ToggleButton.level">
+      <Setter Property="Padding" Value="8,4" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Style Selector="^:checked /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ButtonBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource ButtonForeground}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+      </Style>
+      <Style Selector="^:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ButtonBackgroundPointerOver}" />
+      </Style>
+      <Style Selector="^:checked:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ButtonBackgroundPressed}" />
+      </Style>
+      <Style Selector="^:unchecked /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+      </Style>
+      <Style Selector="^:unchecked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ButtonBackground}" />
+      </Style>
+      <Style Selector="^:unchecked views|LevelStripe">
+        <Setter Property="Opacity" Value="0" />
+      </Style>
+      <Style Selector="^:unchecked TextBlock.level">
+        <Setter Property="TextDecorations" Value="Strikethrough" />
+      </Style>
+    </Style>
+  </UserControl.Styles>
+
+  <!-- Query (FR-S4), levels (FR-S1), time window (FR-S2), saved filters (FR-S7), hide rules (FR-S6) and quick-filter chips (FR-S5). -->
+  <StackPanel Margin="8,4,8,6" Spacing="6">
+    <!-- Tail, Pause and Refresh are pinned here: nothing below can push them out of sight. -->
+    <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="6">
+      <views:QueryBox x:Name="Query" />
+      <Button Grid.Column="1" Content="?" ToolTip.Tip="Filter syntax" AutomationProperties.Name="Filter syntax help">
+        <Button.Flyout>
+          <Flyout Placement="BottomEdgeAlignedRight">
+            <StackPanel MaxWidth="420" Spacing="6">
+              <TextBlock Classes="bodyStrong" Text="Filter syntax" />
+              <TextBlock TextWrapping="Wrap" Text="Fields: @l level · @t timestamp · @m message · @x exception · @mt message template · properties by name (RequestId, Http.Status, @p['Odd name']) in structured logs." />
+              <TextBlock TextWrapping="Wrap" Text="Operators: = != &lt; &lt;= &gt; &gt;= · in [...] · like (% and _) · contains · startswith · endswith · matches (regex) · exists(@x) · and / or / not · ( )" />
+              <SelectableTextBlock TextWrapping="Wrap" FontFamily="{StaticResource CodeFontFamily}" FontSize="12"
+                                   Text="@l in ['Error','Fatal']&#x0A;@l >= 'Warning' and @m like '%payment%'&#x0A;@t >= '2026-11-13 08:00' and @t &lt; '2026-11-13 09:00'&#x0A;exists(@x) and not @x contains 'Timeout'&#x0A;Elapsed &gt; 500 and SourceContext like 'Shop.%'" />
+              <TextBlock Classes="secondary" TextWrapping="Wrap" Text="Text comparisons ignore case. Put text in quotes. Times are compared as shown in the grid." />
+            </StackPanel>
+          </Flyout>
+        </Button.Flyout>
+      </Button>
+      <!-- Keeps its place while idle, so the query box doesn't change width on every filter pass. -->
+      <Panel Grid.Column="2" Width="16">
+        <ProgressBar MinWidth="0" VerticalAlignment="Center" IsIndeterminate="{Binding IsFiltering}" IsVisible="{Binding IsFiltering}"
+                     AutomationProperties.Name="Filtering" />
+      </Panel>
+      <ToggleButton x:Name="TailButton" Grid.Column="3" IsChecked="{Binding IsFollowing}" IsEnabled="{Binding CanFollow}"
+                    AutomationProperties.Name="Tail">
+        <StackPanel Classes="labelled">
+          <PathIcon Data="{StaticResource PlayIcon}" />
+          <TextBlock Text="Tail" />
+        </StackPanel>
+      </ToggleButton>
+      <ToggleButton x:Name="PauseButton" Grid.Column="4" IsChecked="{Binding IsPaused}" IsVisible="{Binding IsFollowing}"
+                    AutomationProperties.Name="Pause tail">
+        <StackPanel Classes="labelled">
+          <PathIcon Data="{StaticResource PauseIcon}" />
+          <TextBlock Text="Pause" />
+        </StackPanel>
+      </ToggleButton>
+      <Button x:Name="RefreshButton" Grid.Column="4" IsEnabled="{Binding CanRefresh}" IsVisible="{Binding !IsFollowing}"
+              AutomationProperties.Name="Refresh" Click="OnRefreshClick">
+        <StackPanel Classes="labelled">
+          <PathIcon Data="{StaticResource RefreshIcon}" />
+          <TextBlock Text="Refresh" />
+        </StackPanel>
+      </Button>
+    </Grid>
+
+    <TextBlock x:Name="QueryErrorText" Classes="error" Text="{Binding QueryError}" IsVisible="{Binding HasQueryError}"
+               AutomationProperties.LiveSetting="Polite" />
+
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+      <WrapPanel ItemSpacing="8" LineSpacing="6">
+        <ItemsControl x:Name="Levels" ItemsSource="{Binding LevelToggles}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel ItemSpacing="4" LineSpacing="4" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:LevelToggle">
+              <ToggleButton Classes="level" IsChecked="{Binding IsOn}" ToolTip.Tip="{Binding Description}" AutomationProperties.Name="{Binding Description}">
+                <StackPanel Classes="labelled">
+                  <views:LevelStripe Level="{Binding Level}" Height="14" VerticalAlignment="Center" />
+                  <TextBlock Classes="level" Text="{Binding Label}" FontWeight="Medium" />
+                  <TextBlock Text="{Binding CountText}" />
+                </StackPanel>
+              </ToggleButton>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <ComboBox x:Name="MinLevelBox" ItemsSource="{Binding MinLevelOptions}" SelectedIndex="{Binding MinLevelIndex}" PlaceholderText="Custom levels"
+                  MinWidth="160" AutomationProperties.Name="Minimum level" />
+
+        <DropDownButton x:Name="TimeButton" Content="{Binding TimeButtonLabel}" AutomationProperties.Name="Time window"
+                        AutomationProperties.HelpText="{Binding TimeButtonLabel}">
+          <DropDownButton.Flyout>
+            <Flyout Placement="BottomEdgeAlignedLeft">
+              <views:TimeFilterForm x:Name="TimeForm" Done="OnTimeFormDone" />
+            </Flyout>
+          </DropDownButton.Flyout>
+        </DropDownButton>
+
+        <!-- FR-S7: recall a named query and level choice. -->
+        <DropDownButton x:Name="SavedFiltersButton" ToolTip.Tip="Recall a saved filter, or save the current query and levels under a name"
+                        AutomationProperties.Name="Saved filters" Click="OnSavedFiltersClick">
+          <!-- Opened by "Save current filter…" in that menu. -->
+          <FlyoutBase.AttachedFlyout>
+            <Flyout Placement="BottomEdgeAlignedLeft">
+              <views:SaveFilterForm x:Name="SaveFilterForm" Saved="OnSaveFilter" Canceled="OnSaveFilterCanceled" />
+            </Flyout>
+          </FlyoutBase.AttachedFlyout>
+          <StackPanel Classes="labelled">
+            <PathIcon Data="{StaticResource StarIcon}" />
+            <TextBlock Text="Saved" />
+          </StackPanel>
+        </DropDownButton>
+
+        <!-- FR-S6: the hide rules from the settings apply to every log; one click shows the hidden events for a moment. -->
+        <ToggleButton x:Name="HideRulesButton" IsChecked="{Binding HideRulesOn}" IsVisible="{Binding HasHideRules}" ToolTip.Tip="{Binding HideRulesList}"
+                      AutomationProperties.Name="{Binding HideRulesLabel}"
+                      AutomationProperties.HelpText="Switch off to show the events the hide rules leave out. Edit the rules in Settings.">
+          <StackPanel Classes="labelled">
+            <PathIcon Data="{StaticResource HideIcon}" />
+            <TextBlock Text="{Binding HideRulesLabel}" />
+          </StackPanel>
+        </ToggleButton>
+      </WrapPanel>
+
+      <!-- Stays at the right end of the level row however the row wraps; its words say what a click does (FR-D6). -->
+      <Button x:Name="DetailPaneButton" Grid.Column="1" VerticalAlignment="Top" Background="Transparent" Click="OnDetailPaneClick"
+              AutomationProperties.Name="{Binding DetailPaneAction}">
+        <StackPanel Classes="labelled">
+          <PathIcon Data="{StaticResource DetailPaneIcon}" />
+          <TextBlock Text="{Binding DetailPaneAction}" />
+        </StackPanel>
+      </Button>
+    </Grid>
+
+    <!-- Only there while something filters: the quick filters as removable chips, and Clear filters. -->
+    <WrapPanel ItemSpacing="8" LineSpacing="6" IsVisible="{Binding HasClearableFilters}">
+      <Button x:Name="PinChip" IsVisible="{Binding HasActivePin}" ToolTip.Tip="Showing only events like this one. Click to remove."
+              AutomationProperties.Name="Remove the show-only filter" AutomationProperties.HelpText="{Binding ActivePinLabel}" Click="OnClearPinClick">
+        <StackPanel Classes="labelled">
+          <TextBlock Text="{Binding ActivePinLabel}" TextTrimming="CharacterEllipsis" MaxWidth="320" />
+          <PathIcon Data="{StaticResource CloseIcon}" Width="10" Height="10" />
+        </StackPanel>
+      </Button>
+      <Button x:Name="HiddenGroupsChip" IsVisible="{Binding HasHiddenGroups}" ToolTip.Tip="{Binding HiddenGroupsList}"
+              AutomationProperties.Name="Show the hidden kinds of event again" AutomationProperties.HelpText="{Binding HiddenGroupsLabel}"
+              Click="OnClearHiddenGroupsClick">
+        <StackPanel Classes="labelled">
+          <TextBlock Text="{Binding HiddenGroupsLabel}" TextTrimming="CharacterEllipsis" MaxWidth="320" />
+          <PathIcon Data="{StaticResource CloseIcon}" Width="10" Height="10" />
+        </StackPanel>
+      </Button>
+      <HyperlinkButton x:Name="ClearFiltersLink" Content="Clear filters" Click="OnClearFiltersClick" />
+    </WrapPanel>
+  </StackPanel>
+</UserControl>

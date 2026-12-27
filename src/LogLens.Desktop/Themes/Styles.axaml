@@ -1,16 +1,30 @@
 <!-- Styles shared by the views: the text styles of DESIGN.md, named like the ones WinUI has. -->
 <Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <Style Selector="TextBlock.subtitle">
+  <Style Selector=":is(TextBlock).subtitle">
     <Setter Property="FontSize" Value="{StaticResource SubtitleFontSize}" />
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
-  <Style Selector="TextBlock.bodyStrong">
+  <Style Selector=":is(TextBlock).bodyStrong">
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
-  <Style Selector="TextBlock.caption">
+  <Style Selector=":is(TextBlock).caption">
     <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
   </Style>
-  <Style Selector="TextBlock.secondary">
+  <Style Selector=":is(TextBlock).secondary">
     <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+  </Style>
+  <!-- Why something can't be used, next to the field. -->
+  <Style Selector=":is(TextBlock).error">
+    <Setter Property="FontSize" Value="{StaticResource CaptionFontSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <!-- The theme draws the hint of a text box at half strength, too faint to read (UX-5). Only a style with a
+       state, here :empty, goes before what a template sets. -->
+  <Style Selector="TextBox">
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+    <Style Selector="^:empty /template/ TextBlock#PART_Placeholder">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
   </Style>
 </Styles>

@@ -1,0 +1,31 @@
+<UserControl
+    x:Class="LogLens.Desktop.Views.NoMatchesView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:LogLens.ViewModels"
+    x:DataType="vm:LogViewModel">
+
+  <!-- Nothing left to list: every filter in force, what it hides, and a way to take just that one off. -->
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel MaxWidth="460" Margin="16,32,16,16" Spacing="12">
+      <TextBlock Classes="subtitle" Text="No events match these filters" TextWrapping="Wrap" TextAlignment="Center" AutomationProperties.HeadingLevel="1" />
+      <ItemsControl x:Name="Filters" ItemsSource="{Binding NoMatchFilters}" AutomationProperties.Name="Active filters">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:ActiveFilter">
+            <Border Padding="0,8" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Label}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Label}" />
+                  <TextBlock Classes="caption secondary" Text="{Binding CountText}" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="Remove" FontSize="12" VerticalAlignment="Center" AutomationProperties.Name="{Binding RemoveName}"
+                        Click="OnRemoveClick" />
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Button x:Name="ClearButton" Content="Clear filters" HorizontalAlignment="Center" IsVisible="{Binding HasClearableFilters}" Click="OnClearClick" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

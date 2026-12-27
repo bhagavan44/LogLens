@@ -1,0 +1,12 @@
+<UserControl
+    x:Class="LogLens.Desktop.Views.DetailText"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <StackPanel Spacing="4">
+    <!-- Grows with its text; only a huge one stops at MaxHeight and scrolls inside. Without a colour of their own for selected letters, the
+         lines keep their layout while text is selected. -->
+    <TextBox x:Name="Box" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="1600" SelectionForegroundBrush="{x:Null}" />
+    <HyperlinkButton x:Name="ShowAllButton" IsVisible="False" Padding="4,2" FontSize="12" Click="OnShowAllClick" />
+  </StackPanel>
+</UserControl>
