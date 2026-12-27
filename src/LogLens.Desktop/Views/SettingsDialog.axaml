@@ -1,0 +1,225 @@
+<views:AppDialog
+    x:Class="LogLens.Desktop.Views.SettingsDialog"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:settings="using:LogLens.Core.Settings"
+    xmlns:views="using:LogLens.Desktop.Views"
+    xmlns:vm="using:LogLens.ViewModels"
+    x:DataType="vm:SettingsViewModel"
+    Title="Settings"
+    PrimaryText="Save"
+    PreferredWidth="770">
+
+  <views:AppDialog.Styles>
+    <Style Selector="TextBox.code">
+      <Setter Property="FontFamily" Value="{StaticResource CodeFontFamily}" />
+    </Style>
+    <!-- What a format reads from its test line, or what is wrong with it. -->
+    <Style Selector="SelectableTextBlock.problem">
+      <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+    </Style>
+  </views:AppDialog.Styles>
+
+  <!--
+    FR-P7: the sections are listed on the left and shown one at a time. The height is fixed (set to fit the window in code), so the dialog
+    doesn't jump from one section to the next.
+  -->
+  <Grid x:Name="Body" Height="540" ColumnDefinitions="190,*" RowDefinitions="*,Auto" ColumnSpacing="16">
+    <ListBox x:Name="SectionList" ItemsSource="{Binding Sections}" SelectionMode="AlwaysSelected" Background="Transparent"
+             SelectedValue="{Binding Section}" SelectedValueBinding="{Binding Section}" AutomationProperties.Name="Settings sections">
+      <ListBox.Styles>
+        <Style Selector="ListBoxItem">
+          <Setter Property="Padding" Value="12,8" />
+          <Setter Property="CornerRadius" Value="4" />
+        </Style>
+      </ListBox.Styles>
+    </ListBox>
+
+    <!-- The padding keeps the focus outlines whole and the fields clear of the scroll bar. -->
+    <ScrollViewer x:Name="Scroller" Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
+      <Panel Margin="2,2,16,2">
+
+        <!-- Appearance (FR-P1, FR-P2) -->
+        <StackPanel x:Name="AppearanceSection" Spacing="10"
+                    IsVisible="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static settings:SettingsSection.Appearance}}">
+          <TextBlock Classes="bodyStrong" Text="Appearance" AutomationProperties.HeadingLevel="2" />
+          <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="10">
+            <StackPanel Spacing="4">
+              <TextBlock Text="Theme" />
+              <ComboBox x:Name="ThemeBox" HorizontalAlignment="Stretch" ItemsSource="{x:Static vm:SettingsViewModel.Themes}" SelectedValue="{Binding Theme}"
+                        SelectedValueBinding="{Binding Value}" AutomationProperties.Name="Theme" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="4">
+              <TextBlock Text="Row density" />
+              <WrapPanel ItemSpacing="16">
+                <RadioButton x:Name="ComfortableRadio" Content="Comfortable" GroupName="Density" IsChecked="{Binding !IsCompact}" />
+                <RadioButton x:Name="CompactRadio" Content="Compact" GroupName="Density" IsChecked="{Binding IsCompact}" />
+              </WrapPanel>
+            </StackPanel>
+            <StackPanel Grid.Row="1" Spacing="4">
+              <TextBlock Text="Font for log text" />
+              <ComboBox x:Name="FontBox" HorizontalAlignment="Stretch" IsEditable="True" Text="{Binding FontFamily}" AutomationProperties.Name="Font for log text"
+                        AutomationProperties.HelpText="Pick a font or type the name of one installed on this computer. Inter comes with LogLens." />
+            </StackPanel>
+            <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4">
+              <TextBlock Text="Font size" />
+              <NumericUpDown x:Name="FontSizeBox" Value="{Binding FontSize}" Minimum="{x:Static vm:SettingsViewModel.MinFontSize}"
+                             Maximum="{x:Static vm:SettingsViewModel.MaxFontSize}" Increment="1" FormatString="0.#" ClipValueToMinMax="True"
+                             AutomationProperties.Name="Font size" />
+            </StackPanel>
+            <TextBlock x:Name="FontHint" Grid.Row="2" Grid.ColumnSpan="2" Classes="caption secondary" TextWrapping="Wrap" IsVisible="False"
+                       AutomationProperties.LiveSetting="Polite" />
+          </Grid>
+        </StackPanel>
+
+        <!-- Timestamps (FR-G5, FR-P3) -->
+        <StackPanel x:Name="TimestampsSection" Spacing="10"
+                    IsVisible="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static settings:SettingsSection.Timestamps}}">
+          <TextBlock Classes="bodyStrong" Text="Timestamps" AutomationProperties.HeadingLevel="2" />
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+            <StackPanel Spacing="4">
+              <TextBlock Text="Show times" />
+              <ComboBox x:Name="ZoneBox" HorizontalAlignment="Stretch" ItemsSource="{x:Static vm:SettingsViewModel.Zones}" SelectedValue="{Binding Zone}"
+                        SelectedValueBinding="{Binding Value}" AutomationProperties.Name="Show times" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="4">
+              <TextBlock Text="Format" />
+              <TextBox x:Name="TimestampFormatBox" Classes="code" Text="{Binding TimestampFormat}" AutomationProperties.Name="Format"
+                       AutomationProperties.HelpText="A .NET custom date and time format, for example yyyy-MM-dd HH:mm:ss.fff" />
+              <TextBlock x:Name="FormatPreview" Classes="caption secondary" Classes.error="{Binding HasFormatError}" Text="{Binding FormatPreview}"
+                         TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+            </StackPanel>
+          </Grid>
+          <TextBlock Classes="caption secondary" TextWrapping="Wrap"
+                     Text="The time filter, the query bar's @t and Go to read times in the zone shown. The detail pane always adds the offset." />
+        </StackPanel>
+
+        <!-- Opening and following (FR-P3) -->
+        <StackPanel x:Name="OpeningSection" Spacing="10"
+                    IsVisible="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static settings:SettingsSection.OpeningAndFollowing}}">
+          <TextBlock Classes="bodyStrong" Text="Opening and following" AutomationProperties.HeadingLevel="2" />
+          <StackPanel Spacing="4">
+            <TextBlock Text="Reopen last time's tabs when LogLens starts" TextWrapping="Wrap" />
+            <ToggleSwitch x:Name="RestoreSessionSwitch" IsChecked="{Binding RestoreSession}" AutomationProperties.Name="Reopen last time's tabs when LogLens starts" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Show new events as they are written (Tail) as soon as a file opens" TextWrapping="Wrap" />
+            <ToggleSwitch x:Name="TailSwitch" IsChecked="{Binding TailByDefault}"
+                          AutomationProperties.Name="Show new events as they are written (Tail) as soon as a file opens" />
+          </StackPanel>
+        </StackPanel>
+
+        <!-- Formats (FR-F1, FR-F2) -->
+        <StackPanel x:Name="FormatsSection" Spacing="10"
+                    IsVisible="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static settings:SettingsSection.Formats}}">
+          <TextBlock Classes="bodyStrong" Text="Formats" AutomationProperties.HeadingLevel="2" />
+          <TextBlock Classes="caption secondary" TextWrapping="Wrap"
+                     Text="LogLens recognises Serilog text (the default template), compact JSON (CLEF), classic JSON, NLog's default layout and log4net's usual pattern by itself. If your app writes text logs another way, add its Serilog output template, NLog layout or log4net conversion pattern here, or a regular expression with named groups (timestamp, level, message; any other group becomes a property). Custom formats are tried when a file opens and offered under View ▸ Format. Properties such as {SourceContext}, ${threadid} or %thread can be filtered on." />
+          <ItemsControl x:Name="FormatRows" ItemsSource="{Binding Formats}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><StackPanel Spacing="12" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:CustomFormatRow">
+                <StackPanel Spacing="4">
+                  <Grid ColumnDefinitions="*,1.2*,Auto" ColumnSpacing="8">
+                    <TextBox x:Name="FormatName" Text="{Binding Name}" PlaceholderText="Name, e.g. Shop API" AutomationProperties.Name="Format name" />
+                    <ComboBox x:Name="FormatKind" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{x:Static vm:CustomFormatRow.Kinds}" SelectedValue="{Binding Kind}"
+                              SelectedValueBinding="{Binding Value}" AutomationProperties.Name="Written as"
+                              ToolTip.Tip="What the format is written in: a Serilog output template, an NLog layout, a log4net conversion pattern or a regular expression" />
+                    <Button x:Name="FormatDelete" Grid.Column="2" Padding="8" VerticalAlignment="Stretch" Click="OnRemoveFormatClick" ToolTip.Tip="Delete this format"
+                            AutomationProperties.Name="Delete format">
+                      <PathIcon Data="{StaticResource DeleteIcon}" Width="14" Height="14" />
+                    </Button>
+                  </Grid>
+                  <TextBox x:Name="FormatTemplate" Classes="code" Text="{Binding Template}" PlaceholderText="{Binding Example}" AutomationProperties.Name="{Binding KindName}" />
+                  <TextBox x:Name="FormatTest" Classes="code" Text="{Binding TestLine}" PlaceholderText="Paste a line from the log to test the format"
+                           AutomationProperties.Name="Test line" />
+                  <SelectableTextBlock x:Name="FormatStatus" Classes="caption secondary" Classes.problem="{Binding HasError}" Text="{Binding Status}" TextWrapping="Wrap"
+                                       IsTabStop="False" AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="caption secondary" Text="No custom formats yet." IsVisible="{Binding !Formats.Count}" />
+          <Button x:Name="AddFormatButton" Content="Add format" IsEnabled="{Binding CanAddFormat}" Click="OnAddFormatClick" AutomationProperties.Name="Add custom format" />
+        </StackPanel>
+
+        <!-- Hide rules (FR-S6) -->
+        <StackPanel x:Name="HideRulesSection" Spacing="10"
+                    IsVisible="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static settings:SettingsSection.HideRules}}">
+          <TextBlock Classes="bodyStrong" Text="Hide rules" AutomationProperties.HeadingLevel="2" />
+          <TextBlock Classes="caption secondary" TextWrapping="Wrap"
+                     Text="Events matching a rule that is switched on are left out of every log, like a filter that is always on. Rules use the query bar's syntax, e.g. @m startswith 'Health check' or @l = 'Verbose'. The Hiding noise button in a log shows them again for a moment." />
+          <ItemsControl x:Name="RuleRows" ItemsSource="{Binding HideRules}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:HideRuleRow">
+                <StackPanel Spacing="2">
+                  <Grid ColumnDefinitions="Auto,2*,3*,Auto" ColumnSpacing="8">
+                    <CheckBox x:Name="RuleEnabled" IsChecked="{Binding Enabled}" MinWidth="0" AutomationProperties.Name="Rule switched on" />
+                    <TextBox x:Name="RuleName" Grid.Column="1" Text="{Binding Name}" PlaceholderText="Name (optional)" AutomationProperties.Name="Rule name" />
+                    <TextBox x:Name="RuleQuery" Grid.Column="2" Classes="code" Text="{Binding Query}" PlaceholderText="e.g. @m startswith 'Health check'"
+                             AutomationProperties.Name="Rule query" />
+                    <Button x:Name="RuleDelete" Grid.Column="3" Padding="8" VerticalAlignment="Stretch" Click="OnRemoveRuleClick" ToolTip.Tip="Delete this rule"
+                            AutomationProperties.Name="Delete rule">
+                      <PathIcon Data="{StaticResource DeleteIcon}" Width="14" Height="14" />
+                    </Button>
+                  </Grid>
+                  <TextBlock x:Name="RuleError" Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}"
+                             AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="caption secondary" Text="No hide rules yet." IsVisible="{Binding !HideRules.Count}" />
+          <Button x:Name="AddRuleButton" Content="Add rule" IsEnabled="{Binding CanAddRule}" Click="OnAddRuleClick" AutomationProperties.Name="Add hide rule" />
+        </StackPanel>
+
+        <!-- Saved filters (FR-S7) -->
+        <StackPanel x:Name="SavedFiltersSection" Spacing="10"
+                    IsVisible="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static settings:SettingsSection.SavedFilters}}">
+          <TextBlock Classes="bodyStrong" Text="Saved filters" AutomationProperties.HeadingLevel="2" />
+          <TextBlock x:Name="SavedFiltersText" Classes="caption secondary" Text="{Binding SavedFiltersText}" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <!-- Open with (FR-P5). It is not part of Save: Register and Remove act at once. -->
+        <StackPanel x:Name="OpenWithSection" Spacing="10"
+                    IsVisible="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static settings:SettingsSection.OpenWith}}">
+          <TextBlock Classes="bodyStrong" Text="Open with (this user only)" AutomationProperties.HeadingLevel="2" />
+          <TextBlock Classes="caption secondary" TextWrapping="Wrap"
+                     Text="Adds LogLens to the Open with menu of your file manager for these file types. Your default program for each type stays as it is, and no administrator rights are needed. After moving or updating LogLens, register again." />
+          <WrapPanel x:Name="FileTypes" ItemSpacing="16" />
+          <StackPanel x:Name="OpenWithButtons" Orientation="Horizontal" Spacing="8">
+            <Button x:Name="RegisterButton" Content="Register" Click="OnRegisterClick" AutomationProperties.Name="Register for Open with" />
+            <Button x:Name="UnregisterButton" Content="Remove" Click="OnUnregisterClick" AutomationProperties.Name="Remove from Open with" />
+          </StackPanel>
+          <TextBlock x:Name="OpenWithText" Classes="caption secondary" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+        </StackPanel>
+
+        <!-- Settings file (FR-P4) and folders (FR-P6, NFR-12) -->
+        <StackPanel x:Name="FilesSection" Spacing="10"
+                    IsVisible="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static settings:SettingsSection.FileAndFolders}}">
+          <TextBlock Classes="bodyStrong" Text="Settings file and folders" AutomationProperties.HeadingLevel="2" />
+          <WrapPanel ItemSpacing="8" LineSpacing="8">
+            <Button x:Name="ExportButton" Content="Export…" Click="OnExportClick" ToolTip.Tip="Save these settings to a file, e.g. to use them on another computer"
+                    AutomationProperties.Name="Export settings" />
+            <Button x:Name="ImportButton" Content="Import…" Click="OnImportClick" ToolTip.Tip="Load settings from a file. Nothing changes until you press Save."
+                    AutomationProperties.Name="Import settings" />
+            <Button x:Name="SettingsFolderButton" Content="Open settings folder" Click="OnOpenSettingsFolderClick" />
+            <Button x:Name="DiagnosticsFolderButton" Content="Open diagnostics folder" Click="OnOpenDiagnosticsFolderClick" />
+          </WrapPanel>
+          <TextBlock x:Name="FileStatus" Classes="caption secondary" TextWrapping="Wrap" IsVisible="{Binding #FileStatus.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                     AutomationProperties.LiveSetting="Polite" />
+          <SelectableTextBlock x:Name="FoldersText" Classes="caption secondary" TextWrapping="Wrap" />
+        </StackPanel>
+      </Panel>
+    </ScrollViewer>
+
+    <!-- Below both columns: it is about whichever section Save opened. -->
+    <TextBlock x:Name="ProblemText" Grid.Row="1" Grid.ColumnSpan="2" Classes="error" Margin="0,8,0,0" Text="{Binding Problem}"
+               IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.LiveSetting="Assertive" />
+  </Grid>
+</views:AppDialog>

@@ -25,6 +25,9 @@ public sealed partial class LogView
     /// <summary>Moves the keyboard focus to the list.</summary>
     public void FocusList() => EventGrid.Focus();
 
+    /// <summary>The query bar, for a hint to point at.</summary>
+    public Control FilterTarget => Filters.QueryTarget;
+
     /// <summary>Ctrl+L: puts the cursor in the query bar.</summary>
     public void FocusQuery() => Filters.FocusQuery();
 

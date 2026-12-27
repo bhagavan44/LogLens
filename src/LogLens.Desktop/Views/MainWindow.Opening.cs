@@ -10,6 +10,7 @@ namespace LogLens.Desktop.Views;
 public sealed partial class MainWindow
 {
     private static readonly FilePickerFileType LogFiles = new("Log files") { Patterns = ["*.log", "*.txt", "*.clef", "*.json"] };
+    private static readonly FilePickerFileType SettingsFiles = new("Settings (JSON)") { Patterns = ["*.json"] };
     private static readonly FilePickerFileType AllFiles = new("All files") { Patterns = ["*"] };
 
     private bool _picking;
@@ -105,7 +106,15 @@ public sealed partial class MainWindow
     /// file type is given: Avalonia would add the extension to a name typed without one after that question, and so replace another file.
     /// </summary>
     /// <exception cref="IOException">No file can be chosen; the message says why.</exception>
-    internal async Task<string?> PickSavePathAsync(string title, string suggestedName)
+    internal Task<string?> PickSavePathAsync(string title, string suggestedName)
+        => PickOneAsync(() => SavePicker(new FilePickerSaveOptions { Title = title, SuggestedFileName = suggestedName, ShowOverwritePrompt = true }));
+
+    /// <summary>Asks for a settings file to import (FR-P4); null when the user changed their mind.</summary>
+    /// <exception cref="IOException">No file can be chosen; the message says why.</exception>
+    internal Task<string?> PickSettingsFileAsync()
+        => PickOneAsync(async () => (await FilePicker(new FilePickerOpenOptions { Title = "Import settings", FileTypeFilter = [SettingsFiles, AllFiles] })).FirstOrDefault());
+
+    private async Task<string?> PickOneAsync(Func<Task<IStorageFile?>> pick)
     {
         if (_picking)
         {
@@ -116,11 +125,11 @@ public sealed partial class MainWindow
         IStorageFile? file;
         try
         {
-            file = await SavePicker(new FilePickerSaveOptions { Title = title, SuggestedFileName = suggestedName, ShowOverwritePrompt = true });
+            file = await pick();
         }
         catch (Exception ex) when (!CrashPolicy.IsCorrupting(ex))
         {
-            _log.Error(ex, "The save dialog of the desktop failed");
+            _log.Error(ex, "The file dialog of the desktop failed");
             throw new IOException("This desktop has no file dialog that LogLens can use.", ex);
         }
         finally

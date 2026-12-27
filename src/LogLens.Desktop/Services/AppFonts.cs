@@ -35,6 +35,18 @@ internal static class AppFonts
             : FontFamily.Default;
     }
 
+    /// <summary>The fonts to pick from: Inter first, then what is installed.</summary>
+    public static IReadOnlyList<string> Installed()
+        => [AppSettings.DefaultFontFamily, .. FontManager.Current.SystemFonts.Select(f => f.Name)
+            .Where(name => !string.IsNullOrWhiteSpace(name) && !string.Equals(name, AppSettings.DefaultFontFamily, StringComparison.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Order(StringComparer.CurrentCultureIgnoreCase)];
+
+    /// <summary>Whether log text can be shown in <paramref name="family"/>; blank means the default font.</summary>
+    public static bool IsAvailable(string? family)
+        => string.IsNullOrWhiteSpace(family) || string.Equals(family.Trim(), AppSettings.DefaultFontFamily, StringComparison.OrdinalIgnoreCase)
+            || FontManager.Current.SystemFonts.Any(f => string.Equals(f.Name, family.Trim(), StringComparison.OrdinalIgnoreCase));
+
     public static AppBuilder WithAppFonts(this AppBuilder builder)
         => builder.WithInterFont().With(new FontManagerOptions { DefaultFamilyName = Inter });
 }

@@ -6,6 +6,7 @@ using LogLens.Core.Models;
 using LogLens.Core.Settings;
 using LogLens.Core.State;
 using LogLens.Desktop.Services;
+using LogLens.Infrastructure;
 using LogLens.Infrastructure.Instances;
 using LogLens.Infrastructure.Loading;
 using LogLens.ViewModels;
@@ -20,6 +21,7 @@ public sealed partial class MainWindow : Window
 {
     private readonly SettingsService _settings;
     private readonly Serilog.ILogger _log;
+    private readonly AppPaths _paths;
     private readonly Dictionary<LogViewModel, LogView> _views = []; // one per tab, so each keeps its scroll position and selection
     private LogViewModel? _observedLog;
     private string _folderPatterns = FolderScanner.DefaultPatterns;
@@ -27,10 +29,11 @@ public sealed partial class MainWindow : Window
     // What the Time column shows (View ▸ Time column, FR-G5). Not saved: every start shows timestamps again.
     private TimeColumnMode _timeMode = TimeColumnMode.Timestamp;
 
-    public MainWindow(MainViewModel viewModel, SettingsService settings, Serilog.ILogger log)
+    public MainWindow(MainViewModel viewModel, SettingsService settings, AppPaths paths, Serilog.ILogger log)
     {
         ViewModel = viewModel;
         _settings = settings;
+        _paths = paths;
         _log = log;
         DataContext = viewModel;
         InitializeComponent();
@@ -59,6 +62,7 @@ public sealed partial class MainWindow : Window
             ObserveLog(null);
             Tabs.Detach();
             Dialogs.CloseAll();
+            CloseHints();
             LogHost.Content = null; // the view lets go of its log
         };
 
@@ -175,6 +179,7 @@ public sealed partial class MainWindow : Window
 
         ObserveLog(ViewModel.CurrentLog);
         SyncTabItems();
+        SyncHints();
     }
 
     // ---------------------------------------------------------------- keyboard focus

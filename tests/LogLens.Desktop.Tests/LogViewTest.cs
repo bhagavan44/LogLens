@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using LogLens.Core.Settings;
@@ -67,5 +68,19 @@ public abstract class LogViewTest : UiTest
         window.KeyPress(key, modifiers, PhysicalKey.None, null);
         window.KeyRelease(key, modifiers, PhysicalKey.None, null);
         Dispatcher.UIThread.RunJobs();
+    }
+
+    // Headless Avalonia gives a file only when it is there, and a file to save to may not be.
+    private protected static async Task<IStorageFile?> SaveTarget(MainWindow window, string path)
+    {
+        var folder = await window.StorageProvider.TryGetFolderFromPathAsync(Path.GetDirectoryName(path)!);
+        var existed = File.Exists(path);
+        var file = existed ? await window.StorageProvider.TryGetFileFromPathAsync(path) : await folder!.CreateFileAsync(Path.GetFileName(path));
+        if (!existed)
+        {
+            File.Delete(path);
+        }
+
+        return file;
     }
 }

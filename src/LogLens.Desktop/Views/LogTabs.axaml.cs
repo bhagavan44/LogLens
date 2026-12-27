@@ -41,6 +41,9 @@ public sealed partial class LogTabs : UserControl
         Strip.AddHandler(PointerCaptureLostEvent, OnStripCaptureLost);
     }
 
+    /// <summary>The + button, for a hint to point at.</summary>
+    public Control AddTarget => AddButton;
+
     /// <summary>The + button.</summary>
     public event EventHandler? AddRequested;
 

@@ -58,9 +58,10 @@ public abstract class UiTest : IDisposable
         where T : notnull
         => _services.GetRequiredService<T>();
 
-    private protected MainWindow ShowMainWindow(ThemePreference theme = ThemePreference.Light)
+    /// <param name="hintsSeen">Whether the first-run hints were shown before: they would be in the way of the other tests.</param>
+    private protected MainWindow ShowMainWindow(ThemePreference theme = ThemePreference.Light, bool hintsSeen = true)
     {
-        Settings.Update(s => s with { Theme = theme });
+        Settings.Update(s => s with { Theme = theme, HintsSeen = hintsSeen });
         _window = Service<MainWindow>();
         _window.Show();
         Dispatcher.UIThread.RunJobs();

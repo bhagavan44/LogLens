@@ -38,6 +38,10 @@
           <MenuItem x:Name="CloseItem" Header="Close tab" Click="OnClose" />
           <MenuItem x:Name="CloseOthersItem" Header="Close other tabs" Click="OnCloseOthers" />
           <Separator />
+          <MenuItem x:Name="SettingsItem" Header="Settings…" Click="OnSettings">
+            <MenuItem.Icon><PathIcon Data="{StaticResource SettingsIcon}" /></MenuItem.Icon>
+          </MenuItem>
+          <Separator />
           <MenuItem Header="Exit" Click="OnExit" />
         </MenuItem>
         <MenuItem Header="_Edit">
@@ -97,6 +101,14 @@
           <MenuItem x:Name="NextTabItem" Header="Next tab" Click="OnNextTab" />
           <MenuItem x:Name="PreviousTabItem" Header="Previous tab" Click="OnPreviousTab" />
         </MenuItem>
+        <MenuItem Header="_Help">
+          <MenuItem x:Name="ShortcutsItem" Header="Keyboard shortcuts" Click="OnShortcuts">
+            <MenuItem.Icon><PathIcon Data="{StaticResource KeyboardIcon}" /></MenuItem.Icon>
+          </MenuItem>
+          <MenuItem x:Name="HintsItem" Header="Show the first-run hints again" Click="OnShowHints" />
+          <Separator />
+          <MenuItem x:Name="AboutItem" Header="About LogLens" Click="OnAbout" />
+        </MenuItem>
       </Menu>
 
       <views:LogTabs x:Name="Tabs" Grid.Row="1" AddRequested="OnAddTab" />
@@ -124,6 +136,9 @@
           </Border>
         </Panel>
       </Panel>
+
+      <!-- UX-7: the first-run hints, over everything but dialogs. -->
+      <views:HintTip x:Name="HintTip" Grid.RowSpan="4" Answered="OnHintAnswered" />
     </Grid>
 
     <views:DialogHost x:Name="Dialogs" Covered="{Binding #Shell}" />

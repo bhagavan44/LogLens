@@ -42,6 +42,8 @@ public sealed partial class MainWindow
         Assign(PreviousBookmarkItem, Shortcuts.PreviousBookmark);
         Assign(NextTabItem, Shortcuts.NextTab);
         Assign(PreviousTabItem, Shortcuts.PreviousTab);
+        Assign(SettingsItem, Shortcuts.Settings);
+        Assign(ShortcutsItem, Shortcuts.Help);
 
         void Assign(MenuItem item, KeyGesture gesture) => Shortcuts.Assign(this, item, gesture, () => Dialogs.Current is null);
     }
@@ -204,6 +206,12 @@ public sealed partial class MainWindow
         {
             Add(format.DisplayName, format);
         }
+
+        FormatMenu.Items.Add(new Separator());
+        var edit = new MenuItem { Header = "Custom formats…" };
+        ToolTip.SetTip(edit, "Add the output template, layout, pattern or regular expression of your app's text logs (Settings ▸ Formats)");
+        edit.Click += OnCustomFormats;
+        FormatMenu.Items.Add(edit);
 
         void Add(string text, ILogFormat? format)
         {
