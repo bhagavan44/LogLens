@@ -81,6 +81,16 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial string LoadingText { get; private set; } = string.Empty;
 
+    /// <summary>
+    /// "Connecting to web01…" while the host of a remote file is being connected before the file opens (FR-O7), else null.
+    /// <see cref="CancelLoad"/> gives that up as well.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsConnecting))]
+    public partial string? ConnectingText { get; private set; }
+
+    public bool IsConnecting => ConnectingText is not null;
+
     /// <summary>The message bar's content; null when there is nothing to say.</summary>
     [ObservableProperty]
     public partial Notice? Notice { get; set; }
@@ -143,6 +153,7 @@ public sealed partial class MainViewModel : ObservableObject
         Notice = null;
         var skipped = Math.Max(0, files.Count - MaxTabsPerOpen);
         var cancellation = LoadCancellation();
+        var unconnected = new UnconnectedHosts();
         foreach (var path in files.Take(MaxTabsPerOpen))
         {
             if (cancellation.IsCancellationRequested)
@@ -156,7 +167,7 @@ public sealed partial class MainViewModel : ObservableObject
                 continue;
             }
 
-            await OpenTabAsync(path, mergedFiles: null, follow || TailByDefault, cancellation.Token);
+            await OpenTabAsync(path, mergedFiles: null, follow || TailByDefault, cancellation.Token, unconnected: unconnected);
         }
 
         if (skipped > 0)
@@ -202,6 +213,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         var cancellation = LoadCancellation();
+        var unconnected = new UnconnectedHosts();
         LogViewModel? selected = null;
         _restoring = true; // what is half restored is not saved over the full session
         try
@@ -211,8 +223,8 @@ public sealed partial class MainViewModel : ObservableObject
                 var tab = session.Tabs[i];
                 var format = _formats().Find(tab.Format); // a custom template deleted since is detected instead
                 var log = tab.MergedFiles is { } merged
-                    ? FindMergedTab(merged) ?? await OpenTabAsync(path: null, merged, follow: false, cancellation.Token, format)
-                    : FindTab(tab.Path!) ?? await OpenTabAsync(tab.Path, mergedFiles: null, tab.Follow, cancellation.Token, format);
+                    ? FindMergedTab(merged) ?? await OpenTabAsync(path: null, merged, follow: false, cancellation.Token, format, unconnected)
+                    : FindTab(tab.Path!) ?? await OpenTabAsync(tab.Path, mergedFiles: null, tab.Follow, cancellation.Token, format, unconnected);
                 if (i == session.Selected && log is not null)
                 {
                     selected = log;
@@ -266,11 +278,18 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>
     /// Opens one tab: a file (<paramref name="path"/>) or a merged view (<paramref name="mergedFiles"/>), read with <paramref name="format"/> or,
     /// when null, with the format detected from each file's first lines. Completes with the new log once it shows, or with null when it failed
-    /// or was cancelled before that. The hosts of remote files are connected first, which may ask the user questions (FR-O7).
+    /// or was cancelled before that. The hosts of remote files are connected first, which may ask the user questions (FR-O7); one that is among
+    /// <paramref name="unconnected"/> is not tried again.
     /// </summary>
-    private async Task<LogViewModel?> OpenTabAsync(string? path, IReadOnlyList<string>? mergedFiles, bool follow, CancellationToken token, ILogFormat? format = null)
+    private async Task<LogViewModel?> OpenTabAsync(
+        string? path,
+        IReadOnlyList<string>? mergedFiles,
+        bool follow,
+        CancellationToken token,
+        ILogFormat? format = null,
+        UnconnectedHosts? unconnected = null)
     {
-        if (!await ConnectRemoteHostsAsync(path is null ? mergedFiles! : [path], token))
+        if (!await ConnectRemoteHostsAsync(path is null ? mergedFiles! : [path], unconnected ?? new UnconnectedHosts(), token))
         {
             return null;
         }
@@ -282,31 +301,75 @@ public sealed partial class MainViewModel : ObservableObject
     /// Connects to the host of every remote file among <paramref name="files"/>, one host at a time. False when one couldn't be connected or the
     /// user cancelled; the notice says so.
     /// </summary>
-    private async Task<bool> ConnectRemoteHostsAsync(IReadOnlyList<string> files, CancellationToken token)
+    private async Task<bool> ConnectRemoteHostsAsync(IReadOnlyList<string> files, UnconnectedHosts unconnected, CancellationToken token)
     {
         if (_remote is null)
         {
             return true; // opening fails with "not connected", as for any unreadable file
         }
 
-        var remoteFiles = files.Where(RemoteLocation.IsRemote).DistinctBy(f => RemoteLocation.TryParse(f, out var l) ? l.ConnectionKey : f);
-        foreach (var file in remoteFiles)
+        foreach (var file in files.Where(RemoteLocation.IsRemote).DistinctBy(LoginOf))
         {
-            var result = await _remote.ConnectAsync(file, token);
+            var login = LoginOf(file);
+            var host = RemoteLocation.TryParse(file, out var location) ? location.Host : file;
+            if (unconnected.TryGetValue(login, out var others))
+            {
+                unconnected[login] = ++others;
+                if (Notice is { Severity: NoticeSeverity.Informational } said && said.Title == NotConnectedTitle(host))
+                {
+                    Notice = said with { Message = $"{others + 1} logs were not opened." };
+                }
+
+                return false;
+            }
+
+            var result = await ConnectAsync(_remote, file, host, token);
             if (result.Connected)
             {
                 continue;
             }
 
-            var host = RemoteLocation.TryParse(file, out var location) ? location.Host : file;
+            unconnected[login] = 0;
             Notice = result.Cancelled
-                ? new Notice(NoticeSeverity.Informational, $"Not connected to {host}", $"{Path.GetFileName(file)} was not opened.")
+                ? new Notice(NoticeSeverity.Informational, NotConnectedTitle(host), $"{Path.GetFileName(file)} was not opened.")
                 : new Notice(NoticeSeverity.Error, $"Couldn't connect to {host}", result.Problem ?? "The host could not be reached.");
             return false;
         }
 
         return true;
     }
+
+    private async Task<RemoteConnectResult> ConnectAsync(IRemoteConnector remote, string file, string host, CancellationToken token)
+    {
+        var connecting = remote.ConnectAsync(file, token);
+        if (connecting.IsCompleted)
+        {
+            return await connecting; // connected already
+        }
+
+        var text = ConnectingText = $"Connecting to {host}…";
+        try
+        {
+            return await connecting;
+        }
+        finally
+        {
+            if (ReferenceEquals(ConnectingText, text)) // else another host is being connected meanwhile, and shown
+            {
+                ConnectingText = null;
+            }
+        }
+    }
+
+    private static string LoginOf(string file) => RemoteLocation.TryParse(file, out var location) ? location.ConnectionKey : file;
+
+    private static string NotConnectedTitle(string host) => $"Not connected to {host}";
+
+    /// <summary>
+    /// The logins that couldn't be connected while a set of logs is opened, each with how many more logs of it were left out since: a password
+    /// that was declined is not asked for again for every log of the host, nor an unreachable host waited for.
+    /// </summary>
+    private sealed class UnconnectedHosts : Dictionary<string, int>;
 
     private Task<LogViewModel?> StartTabAsync(string? path, IReadOnlyList<string>? mergedFiles, bool follow, CancellationToken token, ILogFormat? format)
     {
