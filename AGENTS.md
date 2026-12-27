@@ -67,6 +67,9 @@ render there as PNG files. Check light and dark against [DESIGN.md](DESIGN.md).
   WinUI or Avalonia types; the two apps depend on all three. Keep logic out of code-behind and test it where it lives.
 - **Two front ends:** both show the same view-models. What both need goes down into ViewModels or Core with tests, not into
   a second copy. Reuse the texts of the WinUI app. A menu item or button appears in `LogLens.Desktop` with its feature, not before.
+- **Dialogs in `LogLens.Desktop`** derive from `AppDialog` and are shown with `DialogHost.ShowAsync`, which handles the focus, Enter / Esc,
+  small windows, errors and dialogs on top of each other. Check input and do the work in `OnAcceptAsync`; don't open a window of your own.
+- **Shortcuts in `LogLens.Desktop`** are listed in `Shortcuts` only and assigned to a menu item in `MainWindow.Menus.cs`.
 - **Avalonia:** colours come from `Themes/Colors.axaml` through `{DynamicResource …}`, each with a light and a dark value; text
   is in the Inter that comes with the app (`AppFonts`), and shortcuts are in `Shortcuts`, which uses Cmd on macOS. Bindings are
   compiled. New UI gets a headless test derived from `UiTest`.
