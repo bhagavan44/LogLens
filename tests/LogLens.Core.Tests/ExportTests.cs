@@ -195,8 +195,8 @@ public class ExportTests
     [Fact]
     public void A_merged_log_adds_a_source_column()
     {
-        var one = TestDocuments.FromText("2026-11-13 08:00:00.000 +00:00 [INF] a1\n", @"C:\logs\one.txt");
-        var two = TestDocuments.FromText("2026-11-13 08:00:05.000 +00:00 [INF] b1\n", @"C:\logs\two.txt");
+        var one = TestDocuments.FromText("2026-11-13 08:00:00.000 +00:00 [INF] a1\n", OsPath(@"C:\logs\one.txt"));
+        var two = TestDocuments.FromText("2026-11-13 08:00:05.000 +00:00 [INF] b1\n", OsPath(@"C:\logs\two.txt"));
         var merged = LogMerger.Merge([one, two]);
         var document = new LogDocument(null, LogFormats.SerilogText);
         document.AddMergedFiles(merged.Files);

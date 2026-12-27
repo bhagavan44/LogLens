@@ -720,4 +720,168 @@ public sealed class FileLogStreamTests : IDisposable
         Assert.Equal(stamp, File.GetLastWriteTimeUtc(P()));
         File.Delete(P()); // would throw if still locked
     }
+
+    // ------------------------------------------------------------------ logrotate, and other ways Unix replaces an open file (FR-T3)
+
+    [Fact]
+    public async Task A_file_renamed_and_created_again_is_followed()
+    {
+        var path = P("app.log");
+        Append(path, Lines(1, 20));
+        await using var h = new StreamHarness(path).Start();
+        h.Stream.Follow = true;
+        await h.WaitForLoaded();
+
+        Io(() => File.Move(path, path + ".1"));
+        Append(path, Line(50) + "\n");
+        await h.WaitFor(() => h.Doc.Events is [{ } only] && only.Message.Contains("50"), "the new file's first event");
+        Append(path, Line(51) + "\n");
+        await h.WaitFor(() => h.Doc.Events.Count == 2, "the new file's next event");
+    }
+
+    [Fact]
+    public async Task A_file_copied_and_emptied_is_followed_from_its_start()
+    {
+        var path = P("app.log");
+        Append(path, Lines(1, 20));
+        await using var h = new StreamHarness(path).Start();
+        h.Stream.Follow = true;
+        await h.WaitForLoaded();
+
+        Io(() =>
+        {
+            File.Copy(path, path + ".1", overwrite: true);
+            using var truncated = new FileStream(path, FileMode.Truncate, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+        });
+        await h.WaitFor(() => h.Doc.Events.Count == 0, "the emptied file");
+        Append(path, Line(60) + "\n");
+        await h.WaitFor(() => h.Doc.Events is [{ } only] && only.Message.Contains("60"), "what was written after that");
+    }
+
+    [Fact]
+    public async Task A_file_deleted_while_its_writer_has_it_open_is_waited_for()
+    {
+        var path = P("app.log");
+        Append(path, Lines(1, 20));
+        await using var h = new StreamHarness(path).Start();
+        h.Stream.Follow = true;
+        await h.WaitForLoaded();
+
+        using (var writer = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete))
+        {
+            File.Delete(path);
+            writer.Write("written to the deleted file\n"u8); // on Unix the writer notices nothing
+            writer.Flush();
+            await h.WaitFor(() => h.Batches.OfType<StatusBatch>().Any(b => b.State == StreamState.WaitingForFile), "waiting for the file");
+        }
+
+        Append(path, Line(70) + "\n");
+        await h.WaitFor(() => h.Doc.Events is [{ } only] && only.Message.Contains("70"), "the new file");
+        Assert.Null(h.Error);
+    }
+
+    [UnixFact]
+    public async Task A_new_file_that_may_not_be_read_yet_is_tried_again()
+    {
+        var path = P("app.log");
+        Append(path, Lines(1, 3));
+        var files = new RefusingFileSystem();
+        await using var h = new StreamHarness(path, fileSystem: files).Start();
+        h.Stream.Follow = true;
+        await h.WaitForLoaded();
+
+        files.Refuse = true;
+        await files.WaitForRefusals(3);
+        Append(path, Line(4) + "\n");
+        files.Refuse = false;
+
+        await h.WaitFor(() => h.Doc.Events.Count == 4, "the file after its permissions were set");
+        Assert.Null(h.Error);
+    }
+
+    private sealed class RefusingFileSystem : ILogFileSystem
+    {
+        private readonly LocalLogFileSystem _real = LocalLogFileSystem.Instance;
+        private int _refusals;
+
+        public volatile bool Refuse;
+
+        public bool SupportsWatching => false;
+
+        public Stream OpenRead(string path)
+        {
+            if (Refuse)
+            {
+                Interlocked.Increment(ref _refusals);
+                throw new UnauthorizedAccessException("denied");
+            }
+
+            return _real.OpenRead(path);
+        }
+
+        public async Task WaitForRefusals(int count)
+        {
+            while (Volatile.Read(ref _refusals) < count)
+            {
+                await Task.Delay(10);
+            }
+        }
+
+        public DateTime GetCreatedUtc(string path) => _real.GetCreatedUtc(path);
+
+        public IEnumerable<RollCandidate> ListFiles(string folder) => _real.ListFiles(folder);
+
+        public string? GetFolder(string path) => _real.GetFolder(path);
+
+        public string Combine(string folder, string name) => _real.Combine(folder, name);
+    }
+
+    [Fact]
+    public async Task The_creation_time_is_not_the_last_write()
+    {
+        var path = P("app-1.log");
+        Append(path, Lines(1, 1));
+        var created = LocalLogFileSystem.Instance.GetCreatedUtc(path);
+        await Task.Delay(50);
+        Append(path, Lines(2, 2));
+
+        Assert.Equal(created, LocalLogFileSystem.Instance.GetCreatedUtc(path));
+    }
+
+    [Fact]
+    public async Task Two_logs_that_only_differ_in_a_number_are_not_followed_back_and_forth()
+    {
+        var older = P("api-1.log");
+        var path = P("api-2.log");
+        Append(older, Lines(1, 1));
+        await Task.Delay(50);
+        Append(path, Lines(1, 2));
+        await using var h = new StreamHarness(path).Start();
+        h.Stream.Follow = true;
+        await h.WaitForLoaded();
+
+        Append(older, Lines(2, 2)); // the other log is now the one written last
+        await Task.Delay(300);
+        Append(path, Lines(3, 3));
+
+        await h.WaitFor(() => h.Doc.Events.Count == 3, "the followed log's next event");
+        Assert.Empty(h.Read(() => h.Batches.OfType<SwitchedBatch>().ToList()));
+    }
+
+    [LinuxFact]
+    public async Task On_Linux_the_next_file_must_match_the_case_of_the_name()
+    {
+        var path = P();
+        Append(path, Lines(1, 1));
+        await using var h = new StreamHarness(path).Start();
+        h.Stream.Follow = true;
+        await h.WaitForLoaded();
+
+        Append(P("LOG20261114.txt"), Lines(9, 9));
+        await Task.Delay(300);
+        Append(path, Lines(2, 2));
+
+        await h.WaitFor(() => h.Doc.Events.Count == 2, "the followed log's next event");
+        Assert.Equal(path, h.Read(() => h.Doc.FilePath));
+    }
 }

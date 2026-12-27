@@ -80,6 +80,23 @@ public sealed class RemoteLocationTests
         Assert.Equal(Path.GetFullPath("rel.txt"), RemoteLocation.Normalise("rel.txt"));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Local_paths_compare_as_the_platform_does_and_remote_ones_always_by_case(bool localIgnoresCase)
+    {
+        var comparer = RemoteLocation.ComparerFor(localIgnoresCase);
+
+        Assert.Equal(localIgnoresCase, comparer.Equals("/logs/App.log", "/logs/app.log"));
+        Assert.Equal(localIgnoresCase ? 1 : 2, new HashSet<string?>(["/logs/App.log", "/logs/app.log"], comparer).Count);
+        Assert.False(comparer.Equals("sftp://me@web01/App.log", "sftp://me@web01/app.log"));
+        Assert.True(comparer.Equals("sftp://me@WEB01/app.log", "sftp://me@web01/app.log"));
+    }
+
+    [Fact]
+    public void Only_Linux_tells_local_files_apart_by_case()
+        => Assert.Equal(OperatingSystem.IsLinux(), !RemoteLocation.FilePathComparer.Equals("/logs/App.log", "/logs/app.log"));
+
     [Fact]
     public void Recent_files_distinguish_remote_path_and_login_case_but_ignore_host_case_and_default_port()
     {

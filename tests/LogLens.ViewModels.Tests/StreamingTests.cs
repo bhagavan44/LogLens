@@ -7,7 +7,7 @@ namespace LogLens.ViewModels.Tests;
 /// <summary>Progressive loading and live tail in <see cref="LogViewModel"/> (FR-T1 … FR-T7).</summary>
 public class StreamingTests
 {
-    private const string Path = @"C:\logs\log20261113.txt";
+    private static readonly string Path = OsPath(@"C:\logs\log20261113.txt");
 
     /// <summary>A view-model over an empty document plus a parser that turns text into the batches a stream would deliver.</summary>
     private sealed class Feed
@@ -222,7 +222,7 @@ public class StreamingTests
         Notice? notice = null;
         feed.Vm.NoticeRaised += (_, n) => notice = n;
 
-        feed.Vm.HandleBatch(new SwitchedBatch(@"C:\logs\log20261114.txt"));
+        feed.Vm.HandleBatch(new SwitchedBatch(OsPath(@"C:\logs\log20261114.txt")));
 
         Assert.Equal("log20261114.txt", feed.Vm.Document.FileName);
         Assert.Equal("Following the log", notice?.Title);

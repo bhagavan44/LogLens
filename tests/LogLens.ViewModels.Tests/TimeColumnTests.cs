@@ -7,7 +7,7 @@ namespace LogLens.ViewModels.Tests;
 /// <summary>When a tab's Time column shows only the time, as events arrive (FR-G5).</summary>
 public class TimeColumnViewModelTests
 {
-    private const string Path = @"C:\logs\log20261113.txt";
+    private static readonly string Path = OsPath(@"C:\logs\log20261113.txt");
 
     private static readonly DateOnly Friday = new(2026, 11, 13);
 

@@ -13,7 +13,7 @@ public class SuggestionTests
 
     private static async Task<(LogViewModel Log, FakeStream Stream, Task Run)> Load(string text)
     {
-        var stream = new FakeStream(@"C:\logs\app.clef", LogFormats.Clef);
+        var stream = new FakeStream(OsPath(@"C:\logs\app.clef"), LogFormats.Clef);
         var log = new LogViewModel(new LogDocument(stream.Path, LogFormats.Clef));
         var run = log.RunAsync(stream);
         stream.Load(text);

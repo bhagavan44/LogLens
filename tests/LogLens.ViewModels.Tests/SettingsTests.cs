@@ -156,9 +156,9 @@ public class HideRuleViewModelTests
     public async Task New_events_from_a_tail_pass_the_rules_too() => await UiThread.Run(async () =>
     {
         var streams = new FakeStreams();
-        var stream = streams.Waits(@"C:\logs\tail.txt");
+        var stream = streams.Waits(OsPath(@"C:\logs\tail.txt"));
         var main = TestSupport.CreateMain(streams);
-        var open = main.OpenAsync([@"C:\logs\tail.txt"]);
+        var open = main.OpenAsync([OsPath(@"C:\logs\tail.txt")]);
         stream.Write(TestSupport.Line(1), initialLoadComplete: true);
         await open;
         var vm = main.CurrentLog!;
@@ -222,7 +222,7 @@ public class SavedFilterViewModelTests
 /// <summary>Tail by default (FR-P3).</summary>
 public class TailByDefaultTests
 {
-    private const string Path1 = @"C:\logs\one.txt";
+    private static readonly string Path1 = OsPath(@"C:\logs\one.txt");
 
     [Fact]
     public Task Files_the_user_opens_start_tailing() => UiThread.Run(async () =>

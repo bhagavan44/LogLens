@@ -10,7 +10,7 @@ namespace LogLens.ViewModels.Tests;
 /// <summary>NFR-10: a regular expression that is too slow on a log is rejected like an invalid one instead of stalling the tab (and its tail).</summary>
 public class SlowRegexTests
 {
-    private const string Path = @"C:\logs\log20261113.txt";
+    private static readonly string Path = OsPath(@"C:\logs\log20261113.txt");
 
     // Nested repeats behind a lookahead: only the backtracking engine can run it, and it times out on a long run of words.
     private const string Slow = @"(?=.)^(\w+\s?)+!$";
