@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading.Channels;
+using LogLens.Core;
 using LogLens.Core.Formats;
 using LogLens.Core.Remote;
 using LogLens.Core.Streaming;
@@ -70,7 +71,7 @@ public sealed class FileLogStreamFactory(
 
     public ILogStream OpenMerged(IReadOnlyList<string> paths, ILogFormat? format = null) => new MergedLogStream(paths, FormatFor(format), FileSystemFor);
 
-    /// <summary>Local files and shares are read by Windows; an <c>sftp://</c> file needs its host connected first.</summary>
+    /// <summary>Local files and shares are read by the operating system; an <c>sftp://</c> file needs its host connected first.</summary>
     /// <exception cref="RemoteUnavailableException">The file's host isn't connected.</exception>
     private ILogFileSystem FileSystemFor(string path)
         => !RemoteLocation.IsRemote(path)
@@ -97,6 +98,12 @@ public sealed class FileLogStreamFactory(
 public sealed class FileLogStream : ILogStream
 {
     private const int HeadSignatureBytes = 256;
+
+    /// <summary>
+    /// On Unix a log rotator may create the new file for itself only and set its owner and permissions afterwards, so a file that was being
+    /// read and is now refused is tried again for this long before that is an error.
+    /// </summary>
+    private static readonly TimeSpan DeniedGrace = TimeSpan.FromSeconds(5);
 
     private readonly string _path;
     private readonly StreamOptions _options;
@@ -465,6 +472,7 @@ public sealed class FileLogStream : ILogStream
         private int _nextChunk;
         private byte[] _headSignature = [];
         private DateTime _lastRollCheck = DateTime.MinValue;
+        private DateTime? _deniedSince;
 
         public Reader(ILogFileSystem fs, string path, StreamOptions options, ILogParser? parser, bool continuing = false, ILogFormat? format = null)
         {
@@ -506,6 +514,13 @@ public sealed class FileLogStream : ILogStream
             {
                 return new StepResult(StepKind.NoData); // briefly locked or mid-rotation: try again next time
             }
+            catch (UnauthorizedAccessException) when (_decoder is not null && !OperatingSystem.IsWindows()
+                                                      && DateTime.UtcNow - (_deniedSince ??= DateTime.UtcNow) < DeniedGrace)
+            {
+                return new StepResult(StepKind.NoData);
+            }
+
+            _deniedSince = null;
 
             using (stream)
             {
@@ -615,7 +630,7 @@ public sealed class FileLogStream : ILogStream
                 var directory = _fs.GetFolder(Path)!;
                 var candidates = _fs.ListFiles(directory).ToList();
                 var next = RollPattern.PickSuccessor(_pattern, FileName(Path), _fs.GetCreatedUtc(Path), candidates,
-                    caseSensitive: RemoteLocation.IsRemote(Path));
+                    caseSensitive: RemoteLocation.IsRemote(Path) || !LocalPath.IgnoresCase);
                 if (next is null)
                 {
                     return false;
