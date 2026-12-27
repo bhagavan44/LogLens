@@ -156,6 +156,13 @@ public sealed partial class RemoteBrowserViewModel : ObservableObject
 
     private static string Plural(int n, string noun) => string.Create(CultureInfo.InvariantCulture, $"{n:N0} {noun}{(n == 1 ? string.Empty : "s")}");
 
+    /// <summary>Gives up a listing that is still running; nothing more changes until another folder is opened.</summary>
+    public void Stop()
+    {
+        _listing?.Cancel();
+        _listing = null;
+    }
+
     /// <summary>Lists the start folder.</summary>
     public Task LoadAsync() => OpenFolderAsync(_folders.StartFolder);
 
