@@ -55,7 +55,9 @@ public sealed class RemoteHostsViewModel
 
     /// <summary>What the empty list says: there are no hosts yet, or none matches the filter.</summary>
     public string EmptyText => Total == 0
-        ? "No hosts yet. Add an SSH host (for example an Ubuntu server) or a Windows share."
+        ? RemoteHost.SharesSupported
+            ? "No hosts yet. Add an SSH host (for example an Ubuntu server) or a Windows share."
+            : "No hosts yet. Add an SSH host (for example an Ubuntu server)."
         : "No hosts match the filter. Change or clear it to see more hosts.";
 
     public bool CanConnect => Selected is not null;
