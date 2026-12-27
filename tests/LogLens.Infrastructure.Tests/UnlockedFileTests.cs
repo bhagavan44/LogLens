@@ -61,7 +61,7 @@ public sealed class UnlockedFileTests : IDisposable
         AssertSameFailure(Path.Combine(Write("file.log", Line), "app.log"));
         AssertSameFailure(Path.Combine(_folder, "nul\0.log"));
         AssertSameFailure(Path.Combine(_folder, new string('a', 300)));
-        if (Environment.UserName != "root") // who may read everything
+        if (!OperatingSystem.IsWindows() && Environment.UserName != "root") // who may read everything
         {
             var denied = Write("denied.log", Line);
             File.SetUnixFileMode(denied, UnixFileMode.None);
