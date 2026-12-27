@@ -80,6 +80,50 @@ public sealed class RemoteOpeningTests
     });
 
     [Fact]
+    public Task A_host_that_was_not_connected_is_not_tried_again_for_its_other_files() => UiThread.Run(async () =>
+    {
+        var store = new MemoryStateStore();
+        store.Save(new AppState { Session = new SessionState { Tabs = [new SessionTab { Path = Remote1 }, new SessionTab { Path = Remote2 }, new SessionTab { Path = Local }] } });
+        var streams = new FakeStreams();
+        streams.Returns(Local);
+        var connector = new FakeConnector { Result = new RemoteConnectResult(false, Cancelled: true) };
+        var vm = NewMain(streams, connector, store);
+
+        await vm.RestoreSessionAsync();
+        Assert.Equal([Remote1], connector.Asked);
+        Assert.Single(vm.Tabs);
+
+        await vm.OpenAsync([Remote1, Remote2]);
+        Assert.Equal([Remote1, Remote1], connector.Asked); // the user tries again: asked again
+        Assert.Equal("2 logs were not opened.", vm.Notice?.Message);
+    });
+
+    [Fact]
+    public Task Connecting_is_shown_and_can_be_cancelled() => UiThread.Run(async () =>
+    {
+        var streams = new FakeStreams();
+        var store = new MemoryStateStore();
+        var vm = new MainViewModel(streams, new RecentFilesService(store), new SessionService(store), new BookmarkService(store), remote: new SlowConnector());
+
+        var opening = vm.OpenAsync([Remote1, Remote2]);
+        Assert.Equal("Connecting to web01…", vm.ConnectingText);
+
+        vm.CancelLoad();
+        await opening;
+        Assert.False(vm.IsConnecting);
+        Assert.Empty(streams.Requested);
+    });
+
+    private sealed class SlowConnector : IRemoteConnector
+    {
+        public async Task<RemoteConnectResult> ConnectAsync(string path, CancellationToken cancellationToken)
+        {
+            await Task.WhenAny(Task.Delay(Timeout.Infinite, cancellationToken));
+            return new RemoteConnectResult(false, Cancelled: true);
+        }
+    }
+
+    [Fact]
     public Task A_merge_connects_each_host_once_before_reading() => UiThread.Run(async () =>
     {
         var streams = new FakeStreams();
