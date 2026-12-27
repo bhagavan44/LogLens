@@ -144,6 +144,7 @@ internal sealed class LogRow : Control
 
         var bounds = new Rect(Bounds.Size);
         var columns = GridColumns.For(look.Metrics, bounds.Width);
+        var ink = look.Ink(_selected);
 
         // One wash at most says what level a row has; a selected row has the selection's instead.
         if (_selected)
@@ -164,30 +165,30 @@ internal sealed class LogRow : Control
         }
 
         // The time is the key to the row, not its content: secondary text lets the message lead.
-        _time.Draw(context, look, columns.Time, bounds.Height, look.SecondaryText, AppFonts.Tabular);
-        DrawBadge(context, look, e.Level, columns.Level, bounds.Height);
+        _time.Draw(context, look, columns.Time, bounds.Height, ink.SecondaryText, AppFonts.Tabular);
+        DrawBadge(context, look, _selected, e.Level, columns.Level, bounds.Height);
         if (e.Exception is not null)
         {
-            DrawExceptionMark(context, look, columns.Mark, bounds.Height);
+            DrawExceptionMark(context, look, ink, columns.Mark, bounds.Height);
         }
 
-        _context.Draw(context, look, columns.Context, bounds.Height, look.SecondaryText, AppFonts.Verbatim);
-        _message.Draw(context, look, columns.Message, bounds.Height, look.Text, AppFonts.Verbatim, look.Metrics.MessageLines);
-        _source.Draw(context, look, columns.Source, bounds.Height, look.SecondaryText, AppFonts.Verbatim);
+        _context.Draw(context, look, columns.Context, bounds.Height, ink.SecondaryText, AppFonts.Verbatim);
+        _message.Draw(context, look, columns.Message, bounds.Height, ink.Text, AppFonts.Verbatim, look.Metrics.MessageLines);
+        _source.Draw(context, look, columns.Source, bounds.Height, ink.SecondaryText, AppFonts.Verbatim);
 
         // FR-N1: a bookmarked event; also said in the row's accessible name.
         if (IsBookmarked)
         {
-            context.FillRectangle(look.Accent, new Rect(0, 0, 4, bounds.Height));
+            context.FillRectangle(ink.Bookmark, new Rect(0, 0, 4, bounds.Height));
         }
 
         if (_active)
         {
-            context.DrawRectangle(null, look.FocusPen, bounds.Deflate(0.5), 3, 3);
+            context.DrawRectangle(null, ink.Focus, bounds.Deflate(0.5), 3, 3);
         }
     }
 
-    private static void DrawBadge(DrawingContext context, LogRowLook look, LogLevel level, GridCell cell, double height)
+    private static void DrawBadge(DrawingContext context, LogRowLook look, bool selected, LogLevel level, GridCell cell, double height)
     {
         if (!cell.IsVisible)
         {
@@ -199,8 +200,12 @@ internal sealed class LogRow : Control
         {
             context.DrawRectangle(fill, null, badge, 3, 3);
         }
+        else if (level != LogLevel.Unparsed && look.Ink(selected).BadgeOutline is { } outline)
+        {
+            context.DrawRectangle(null, outline, badge.Deflate(0.5), 3, 3);
+        }
 
-        var text = look.BadgeText(level);
+        var text = look.BadgeText(level, selected);
         using (context.PushClip(badge))
         {
             text.Draw(context, new Point(badge.X + ((badge.Width - text.Width) / 2), (height - text.Height) / 2));
@@ -208,13 +213,13 @@ internal sealed class LogRow : Control
     }
 
     // Neutral: severity is the badge's job, so no colour.
-    private static void DrawExceptionMark(DrawingContext context, LogRowLook look, GridCell cell, double height)
+    private static void DrawExceptionMark(DrawingContext context, LogRowLook look, LogRowInk ink, GridCell cell, double height)
     {
         var size = Math.Min(look.Metrics.FontSize, cell.Width);
         var place = Matrix.CreateScale(size / 16, size / 16) * Matrix.CreateTranslation(cell.X + ((cell.Width - size) / 2), (height - size) / 2);
         using (context.PushTransform(place))
         {
-            context.DrawGeometry(null, look.MarkPen, ExceptionMark);
+            context.DrawGeometry(null, ink.ExceptionMark, ExceptionMark);
         }
     }
 
@@ -224,6 +229,7 @@ internal sealed class LogRow : Control
         private IReadOnlyList<(int Start, int Length)>? _highlights;
         private TextLayout? _layout;
         private LogRowLook? _look;
+        private IBrush? _brush;
         private double _width;
 
         public string Text { get; private set; } = string.Empty;
@@ -256,10 +262,11 @@ internal sealed class LogRow : Control
                 return;
             }
 
-            if (_layout is null || !ReferenceEquals(_look, look) || !_width.Equals(cell.Width))
+            if (_layout is null || !ReferenceEquals(_look, look) || !ReferenceEquals(_brush, brush) || !_width.Equals(cell.Width))
             {
                 DisposeLayout();
                 _look = look;
+                _brush = brush;
                 _width = cell.Width;
                 _layout = new TextLayout(
                     Text,

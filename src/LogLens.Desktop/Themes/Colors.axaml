@@ -3,7 +3,8 @@
   and stroke colours are the Fluent values that WinUI brings along and Avalonia's theme doesn't have. Use them with {DynamicResource …},
   so they follow a change of theme, and give a new colour a value in both themes.
 -->
-<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:services="using:LogLens.Desktop.Services">
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Light">
       <!-- Row tints for the levels that need a second look (FR-G2): the badge hues, weak enough that row text keeps well over 4.5:1. -->
@@ -89,6 +90,109 @@
       <SolidColorBrush x:Key="HyperlinkButtonForeground" Color="{DynamicResource SystemAccentColorLight3}" />
       <SolidColorBrush x:Key="HyperlinkButtonForegroundPointerOver" Color="{DynamicResource SystemAccentColorLight3}" />
       <SolidColorBrush x:Key="HyperlinkButtonForegroundPressed" Color="{DynamicResource SystemAccentColorLight2}" />
+    </ResourceDictionary>
+
+    <ResourceDictionary x:Key="{x:Static services:ThemeService.HighContrastLight}">
+      <!--
+        High contrast (UX-6), where the system reports that the user wants it: one text colour at full strength on a plain surface, visible
+        edges, and no tints. What is missing here has the value of the light or dark theme. Level badges are outlines and the selected row is
+        opaque: LogRowLook does that.
+      -->
+      <SolidColorBrush x:Key="LogRowWarningTintBrush" Color="Transparent" />
+      <SolidColorBrush x:Key="LogRowErrorTintBrush" Color="Transparent" />
+      <SolidColorBrush x:Key="LogRowFatalTintBrush" Color="Transparent" />
+      <SolidColorBrush x:Key="LevelMarkUnknownBrush" Color="#000000" />
+      <SolidColorBrush x:Key="LevelMarkVerboseBrush" Color="#000000" />
+      <SolidColorBrush x:Key="LevelMarkDebugBrush" Color="#000000" />
+      <SolidColorBrush x:Key="LevelMarkInformationBrush" Color="#000000" />
+      <SolidColorBrush x:Key="LevelMarkWarningBrush" Color="#000000" />
+      <SolidColorBrush x:Key="LevelMarkErrorBrush" Color="#000000" />
+      <SolidColorBrush x:Key="LevelMarkFatalBrush" Color="#000000" />
+      <SolidColorBrush x:Key="TextFillColorPrimaryBrush" Color="#000000" />
+      <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="#000000" />
+      <SolidColorBrush x:Key="SolidBackgroundFillColorBaseBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="CardBackgroundFillColorDefaultBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="LayerFillColorDefaultBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="LayerFillColorAltBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="CardStrokeColorDefaultBrush" Color="#000000" />
+      <SolidColorBrush x:Key="ControlStrongStrokeColorDefaultBrush" Color="#000000" />
+      <SolidColorBrush x:Key="DividerStrokeColorDefaultBrush" Color="#000000" />
+      <SolidColorBrush x:Key="SurfaceStrokeColorDefaultBrush" Color="#000000" />
+      <SolidColorBrush x:Key="SystemFillColorSuccessBrush" Color="#000000" />
+      <SolidColorBrush x:Key="SystemFillColorCautionBrush" Color="#000000" />
+      <SolidColorBrush x:Key="SystemFillColorCriticalBrush" Color="#000000" />
+      <SolidColorBrush x:Key="SystemFillColorAttentionBrush" Color="#000000" />
+      <SolidColorBrush x:Key="SystemFillColorCautionBackgroundBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="SystemFillColorCriticalBackgroundBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="SystemFillColorAttentionBackgroundBrush" Color="#FFFFFF" />
+      <!-- The edges of the controls of the theme, which are faint or missing otherwise. -->
+      <SolidColorBrush x:Key="ButtonBorderBrush" Color="#000000" />
+      <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#000000" />
+      <SolidColorBrush x:Key="ToggleButtonBorderBrush" Color="#000000" />
+      <SolidColorBrush x:Key="ToggleButtonBorderBrushPointerOver" Color="#000000" />
+      <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="#000000" />
+      <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="#000000" />
+      <SolidColorBrush x:Key="TextControlBorderBrush" Color="#000000" />
+      <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#000000" />
+      <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#000000" />
+      <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#000000" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUnchecked" Color="#000000" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" Color="#000000" />
+      <SolidColorBrush x:Key="FlyoutBorderThemeBrush" Color="#000000" />
+      <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#000000" />
+      <SolidColorBrush x:Key="ControlStrokeColorDefaultBrush" Color="#000000" />
+      <SolidColorBrush x:Key="ExpanderHeaderBorderBrush" Color="#000000" />
+      <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="#000000" />
+      <SolidColorBrush x:Key="TabItemHeaderForegroundUnselected" Color="#000000" />
+    </ResourceDictionary>
+
+    <ResourceDictionary x:Key="{x:Static services:ThemeService.HighContrastDark}">
+      <SolidColorBrush x:Key="LogRowWarningTintBrush" Color="Transparent" />
+      <SolidColorBrush x:Key="LogRowErrorTintBrush" Color="Transparent" />
+      <SolidColorBrush x:Key="LogRowFatalTintBrush" Color="Transparent" />
+      <SolidColorBrush x:Key="LevelMarkUnknownBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="LevelMarkVerboseBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="LevelMarkDebugBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="LevelMarkInformationBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="LevelMarkWarningBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="LevelMarkErrorBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="LevelMarkFatalBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="TextFillColorPrimaryBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="SolidBackgroundFillColorBaseBrush" Color="#000000" />
+      <SolidColorBrush x:Key="CardBackgroundFillColorDefaultBrush" Color="#000000" />
+      <SolidColorBrush x:Key="LayerFillColorDefaultBrush" Color="#000000" />
+      <SolidColorBrush x:Key="LayerFillColorAltBrush" Color="#000000" />
+      <SolidColorBrush x:Key="CardStrokeColorDefaultBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="ControlStrongStrokeColorDefaultBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="DividerStrokeColorDefaultBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="SurfaceStrokeColorDefaultBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="SystemFillColorSuccessBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="SystemFillColorCautionBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="SystemFillColorCriticalBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="SystemFillColorAttentionBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="SystemFillColorCautionBackgroundBrush" Color="#000000" />
+      <SolidColorBrush x:Key="SystemFillColorCriticalBackgroundBrush" Color="#000000" />
+      <SolidColorBrush x:Key="SystemFillColorAttentionBackgroundBrush" Color="#000000" />
+      <!-- The edges of the controls of the theme, which are faint or missing otherwise. -->
+      <SolidColorBrush x:Key="ButtonBorderBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="ToggleButtonBorderBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="ToggleButtonBorderBrushPointerOver" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="TextControlBorderBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUnchecked" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="FlyoutBorderThemeBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="ControlStrokeColorDefaultBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="ExpanderHeaderBorderBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="TabItemHeaderForegroundUnselected" Color="#FFFFFF" />
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
 
