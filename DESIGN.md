@@ -200,7 +200,8 @@ Small, quiet corners. Badges are 3 px rounded rectangles (18 px tall). Level str
 ### Level Badge
 - **Shape:** 3 px radius, 18 px tall, level text centred in 11 px SemiBold.
 - **Colour:** per level from the severity ramp, with white or near-black text chosen for at least 4.5:1.
-- **High contrast:** no fill; a 1 px outline and system text colour (Unparsed has no badge).
+- **High contrast:** no fill; a 1 px outline and system text colour (Unparsed has no badge). The Avalonia app has no system palette to use:
+  its text is black on white or white on black, and a selected row is filled with the accent colour, with black or white on it.
 
 ### Log Row
 - **Cells:** time (secondary text, tabular), level badge, exception marker (a stack-trace glyph in secondary text, never a severity colour), optional Context, message (one line, trimmed with an ellipsis), optional Source.

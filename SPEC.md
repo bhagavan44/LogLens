@@ -222,7 +222,10 @@ the view, and a hidden pane stays hidden.
 - **FR-P2** Font family and size for log text (Inter bundled by default), row density.
 - **FR-P3** Timestamp zone and format, tail by default, reopen last session's tabs.
 - **FR-P4** Hide rules, saved filters, export / import settings for another PC.
-- **FR-P5** Per-user *Open with* registration for `.log`, `.clef` (optionally `.txt`, `.json`).
+- **FR-P5** Per-user *Open with* registration for `.log`, `.clef` (optionally `.txt`, `.json`). On Linux
+  it writes `applications/loglens.desktop`, an icon and, for `.clef`, a MIME type to `$XDG_DATA_HOME`, and
+  *Remove* deletes them. `mimeapps.list` is not touched, so a default program that is set for a type stays;
+  for a type without one the desktop may choose LogLens. On macOS the app bundle declares the file types.
 - **FR-P6** `--data-dir <folder>` keeps all settings and state in that folder (portable use).
 - **FR-P7** The Settings dialog lists its sections and shows one at a time, with one Save and Cancel
   for all of them; nothing is applied until Save. If any section has an error, Save opens that section
@@ -259,7 +262,8 @@ scrolls; the line of quick-filter chips and *Clear filters* is there only while 
 ### 4.2 UX requirements
 
 - **UX-1** Keyboard-first: Ctrl+O open, Ctrl+F find, F3 / Shift+F3, Ctrl+G go to, Ctrl+L query bar,
-  Ctrl+T tail, Ctrl+D details pane, Ctrl+W close tab, Esc clears, F1 shortcut list.
+  Ctrl+T tail, Ctrl+D details pane, Ctrl+W close tab, Esc clears, F1 shortcut list. On Linux and macOS the keys the
+  desktop needs itself are left to it, see §6.6.
 - **UX-2** Empty state on launch: drop zone, recent files and an *Open* button.
 - **UX-3** Useful error states: file not found, access denied, "0 events parsed — check the format",
   query errors with their position. When the filters leave nothing, list each filter in force with a
@@ -269,7 +273,8 @@ scrolls; the line of quick-filter chips and *Clear filters* is there only while 
   as the first rows are parsed.
 - **UX-5** Accessibility: full keyboard navigation, UI Automation names, a screen-reader-friendly
   grid, 4.5:1 text contrast, level never conveyed by colour alone.
-- **UX-6** Per-monitor DPI and high-contrast mode.
+- **UX-6** Per-monitor DPI and high-contrast mode. The Avalonia app follows the contrast setting of macOS
+  and Windows; Avalonia does not report the one of Linux desktops.
 - **UX-7** Windows 11 look: Fluent controls, Mica (solid on Windows 10), tab strip in the title bar,
   `InfoBar` for non-blocking errors.
 - **UX-8** Small windows and touch: the window opens at 1280 × 800 DIPs (not pixels), within the monitor's
@@ -383,6 +388,32 @@ On Linux `XDG_CONFIG_HOME` and `XDG_STATE_HOME` replace `~/.config` and `~/.loca
 macOS the folders and the settings are readable by the user only, and the settings folder also has the
 lock file of the running instance. With `--data-dir <folder>` all of these live in `<folder>/LogLens`.
 
+### 6.6 Linux and macOS desktops
+
+**Shortcuts** are those of the Windows app, with these differences:
+
+| Action | Linux | macOS | Why |
+|---|---|---|---|
+| All with Ctrl, except switching tabs | Ctrl | Cmd | The platform's modifier; Cmd+Tab switches between apps |
+| Toggle bookmark | Ctrl+B | Cmd+D | KDE and Xfce switch workspaces with Ctrl+F2; browsers on macOS bookmark with Cmd+D |
+| Next / previous bookmark | F2 / Shift+F2 | Cmd+B / Shift+Cmd+B | Function keys of a Mac keyboard change volume, brightness and the like |
+| Next / previous match | F3 / Shift+F3 | Cmd+G / Shift+Cmd+G | As above, and what every Mac app uses |
+| Go to | Ctrl+G | Cmd+J | Cmd+G finds the next match |
+| Refresh | F5 | Cmd+R | Function key |
+| Details pane | Ctrl+D | Cmd+I | Cmd+D bookmarks |
+| Shortcut list | F1 | Cmd+/ | Function key; Shift+Cmd+/ belongs to the system |
+
+An input method can take more keys while a text box has the focus: fcitx has Ctrl+Shift+F, older versions of
+IBus have Ctrl+Shift+E. The menu has the same commands.
+
+**macOS.** The menu of the window becomes the menu bar of the system (`NativeMenuBar`), with About, Settings
+and Quit in the application menu. Files opened in the Finder arrive as events, also while LogLens runs.
+Closing the window quits the app.
+
+**A second launch** hands its files over and asks the window manager to bring the window to the front, with
+the current time of the X server (`X11Focus`), as the request would otherwise look older than what the user
+did last. On Wayland this goes through XWayland. The window manager may still only mark the window.
+
 ## 7. Testing & quality
 
 - **Parser tests** against sample files: multi-line stack traces, abbreviated levels, timestamps with
@@ -393,6 +424,20 @@ lock file of the running instance. With `--data-dir <folder>` all of these live 
 - **Performance tests**: synthetic 30 MB and 100 MB logs checked against NFR-2 … NFR-5.
 - **Manual checks** per release: keyboard-only walkthrough, Narrator, light / dark, the published
   exe started from an empty folder.
+
+- **Manual checks on a Mac**, which nothing else covers:
+  - The menu bar: File, Edit, View, Navigate, Window and Help; ticks and disabled items follow the log in
+    front; *Recent files* and *Format* are filled; everything is off while a dialog is open.
+  - The application menu: About LogLens, Settings (Cmd+,), Hide (Cmd+H), Quit (Cmd+Q). Quit with a dialog
+    open. Cmd+M and Zoom.
+  - Each shortcut of the shortcut list runs once, in particular Tail (Cmd+T), Cmd+/ and Ctrl+Tab. Cmd+C,
+    Cmd+V, Cmd+X, Cmd+A and Cmd+Z work in text boxes. Option types its characters.
+  - Files opened from the Finder and dropped on the Dock icon: while LogLens is closed, open, minimized and
+    hidden. A click on the Dock icon brings a minimized window back.
+  - *Increase contrast* in the system settings, in light and dark, switched while LogLens runs.
+- **Manual checks on Linux** (GNOME and KDE, X11 and Wayland): *Register*, then open a `.log` and a `.clef`
+  file from the file manager while LogLens is closed, open and minimized; the window has the icon and name
+  of the entry in the dock; *Remove* takes LogLens out of the menu.
 
 ## 8. Roadmap
 
@@ -411,7 +456,7 @@ which release carried each round.
 | **v1.x** – Structured formats | CLEF and classic JSON with auto-detect and a per-tab override, properties pane and property filters, Context column, custom templates | Structured logs | 1.1.0 |
 | **v1.x** – Other loggers | NLog, log4net, custom regex | Logs not written by Serilog | 1.2.0 |
 | **v1.x** – Remote hosts | Open logs over SSH / SFTP and Windows shares; remote tail | Logs on servers without RDP | 1.2.0 |
-| **v1.x** – Linux and macOS | A second front end on Avalonia beside the WinUI app, with the same features; packages for `linux-x64`, `linux-arm64`, `osx-x64` and `osx-arm64`. So far: the window with its menu and tabs, opening files and folders, merged views, session restore, recent files, notices, themes, single instance, and an open log with its grid, filters, find, Go to, event details, timeline, statistics, bookmarks and export, the settings, the first-run hints, the shortcut list and remote hosts over SSH/SFTP | LogLens on every desktop | In development |
+| **v1.x** – Linux and macOS | A second front end on Avalonia beside the WinUI app, with the same features; packages for `linux-x64`, `linux-arm64`, `osx-x64` and `osx-arm64`. So far: the window with its menu and tabs, opening files and folders, merged views, session restore, recent files, notices, themes, single instance, and an open log with its grid, filters, find, Go to, event details, timeline, statistics, bookmarks and export, the settings, the first-run hints, the shortcut list, remote hosts over SSH/SFTP, and the integration with the desktops (§6.6) | LogLens on every desktop | In development |
 
 ## 9. Future ideas
 
