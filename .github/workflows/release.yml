@@ -21,6 +21,9 @@ jobs:
       - uses: googleapis/release-please-action@v5
         id: release
         with:
+          # Releases published with GITHUB_TOKEN start no other workflows, so store-update.yml needs
+          # a personal access token here. Without the secret, releases still work but skip the Store.
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
