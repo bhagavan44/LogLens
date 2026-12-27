@@ -49,6 +49,14 @@ internal static class Shortcuts
 
     public static KeyGesture PreviousProblem { get; } = new(Key.E, Command | KeyModifiers.Shift);
 
+    public static KeyGesture Export { get; } = new(Key.S, Command);
+
+    public static KeyGesture ToggleBookmark { get; } = new(Key.F2, Command);
+
+    public static KeyGesture NextBookmark { get; } = new(Key.F2);
+
+    public static KeyGesture PreviousBookmark { get; } = new(Key.F2, KeyModifiers.Shift);
+
     // Handled by the event grid; here for the menus that show them.
 
     public static KeyGesture Copy { get; } = new(Key.C, Command);

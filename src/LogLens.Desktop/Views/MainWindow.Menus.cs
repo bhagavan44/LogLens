@@ -12,13 +12,18 @@ namespace LogLens.Desktop.Views;
 /// <summary>The menu bar: its shortcuts, which items are on and ticked, the menus filled in code, and what the items do.</summary>
 public sealed partial class MainWindow
 {
-    private MenuItem[] LogItems => [CloseItem, FindItem, FindNextItem, FindPreviousItem, FindAllItem, FilterItem, ClearFiltersItem, GoToItem, NextProblemItem, PreviousProblemItem, TimeColumnMenu, FormatMenu];
+    private MenuItem[] LogItems => 
+    [
+        ExportItem, CloseItem, FindItem, FindNextItem, FindPreviousItem, FindAllItem, FilterItem, ClearFiltersItem, BookmarksPanelItem, StatisticsItem, TimeColumnMenu,
+        FormatMenu, GoToItem, NextProblemItem, PreviousProblemItem, ToggleBookmarkItem, NextBookmarkItem, PreviousBookmarkItem,
+    ];
 
     /// <summary>The shortcuts of the menu (UX-1). An item shows its own, and the keys do nothing while the item is off.</summary>
     private void AssignShortcuts()
     {
         Assign(OpenItem, Shortcuts.Open);
         Assign(OpenFolderItem, Shortcuts.OpenFolder);
+        Assign(ExportItem, Shortcuts.Export);
         Assign(CloseItem, Shortcuts.CloseTab);
         Assign(FindItem, Shortcuts.Find);
         Assign(FindNextItem, Shortcuts.FindNext);
@@ -32,6 +37,9 @@ public sealed partial class MainWindow
         Assign(GoToItem, Shortcuts.GoTo);
         Assign(NextProblemItem, Shortcuts.NextProblem);
         Assign(PreviousProblemItem, Shortcuts.PreviousProblem);
+        Assign(ToggleBookmarkItem, Shortcuts.ToggleBookmark);
+        Assign(NextBookmarkItem, Shortcuts.NextBookmark);
+        Assign(PreviousBookmarkItem, Shortcuts.PreviousBookmark);
         Assign(NextTabItem, Shortcuts.NextTab);
         Assign(PreviousTabItem, Shortcuts.PreviousTab);
 
@@ -69,6 +77,9 @@ public sealed partial class MainWindow
                 or nameof(LogViewModel.CanFollow) or nameof(LogViewModel.CanRefresh):
                 SyncLiveItems();
                 break;
+            case nameof(LogViewModel.HasBookmarks) or nameof(LogViewModel.BookmarksPanelVisible) or nameof(LogViewModel.StatisticsVisible):
+                SyncViewItems();
+                break;
             case nameof(LogViewModel.Format):
                 SyncFormatMenu();
                 break;
@@ -99,10 +110,15 @@ public sealed partial class MainWindow
         RefreshItem.IsEnabled = log is { CanRefresh: true };
     }
 
-    /// <summary>Ticks the items that show an option: the settings and the time column mode.</summary>
+    /// <summary>Ticks the items that show an option: the settings, the time column mode, and what the detail pane of the log in front shows.</summary>
     private void SyncViewItems()
     {
         var settings = _settings.Current;
+        var log = ViewModel.CurrentLog;
+        BookmarksPanelItem.IsChecked = log is { BookmarksPanelVisible: true };
+        StatisticsItem.IsChecked = log is { StatisticsVisible: true };
+        ClearBookmarksItem.IsEnabled = log is { HasBookmarks: true };
+        TimelineItem.IsChecked = settings.ShowTimeline;
         DetailPaneItem.IsChecked = !settings.DetailPaneHidden;
         NewestFirstItem.IsChecked = settings.NewestFirst;
         WrapItem.IsChecked = settings.WrapMessages;
@@ -136,6 +152,20 @@ public sealed partial class MainWindow
     }
 
     private void OnDetailPaneClick(object? sender, RoutedEventArgs e) => _settings.Update(s => s with { DetailPaneHidden = !s.DetailPaneHidden });
+
+    private void OnTimelineClick(object? sender, RoutedEventArgs e) => _settings.Update(s => s with { ShowTimeline = !s.ShowTimeline });
+
+    private void OnStatisticsClick(object? sender, RoutedEventArgs e)
+    {
+        CurrentView?.ToggleStatistics();
+        SyncViewItems();
+    }
+
+    private void OnBookmarksPanelClick(object? sender, RoutedEventArgs e)
+    {
+        CurrentView?.ToggleBookmarksPanel();
+        SyncViewItems();
+    }
 
     private void OnNewestFirstClick(object? sender, RoutedEventArgs e) => _settings.Update(s => s with { NewestFirst = !s.NewestFirst });
 
@@ -236,6 +266,8 @@ public sealed partial class MainWindow
 
     private async void OnMergeFiles(object? sender, RoutedEventArgs e) => await PickAndMergeAsync();
 
+    private async void OnExport(object? sender, RoutedEventArgs e) => await (CurrentView?.ExportAsync() ?? Task.CompletedTask);
+
     private void OnClose(object? sender, RoutedEventArgs e) => ViewModel.Close();
 
     private void OnCloseOthers(object? sender, RoutedEventArgs e)
@@ -267,6 +299,14 @@ public sealed partial class MainWindow
     private void OnNextProblem(object? sender, RoutedEventArgs e) => CurrentView?.GoToProblem(forward: true);
 
     private void OnPreviousProblem(object? sender, RoutedEventArgs e) => CurrentView?.GoToProblem(forward: false);
+
+    private void OnToggleBookmark(object? sender, RoutedEventArgs e) => CurrentView?.ToggleBookmark();
+
+    private void OnNextBookmark(object? sender, RoutedEventArgs e) => CurrentView?.GoToBookmark(forward: true);
+
+    private void OnPreviousBookmark(object? sender, RoutedEventArgs e) => CurrentView?.GoToBookmark(forward: false);
+
+    private void OnClearBookmarks(object? sender, RoutedEventArgs e) => CurrentView?.ClearBookmarks();
 
     private void OnNextTab(object? sender, RoutedEventArgs e) => ViewModel.SelectNextTab(forward: true);
 

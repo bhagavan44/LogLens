@@ -31,6 +31,10 @@
             <MenuItem.Icon><PathIcon Data="{StaticResource RecentIcon}" /></MenuItem.Icon>
           </MenuItem>
           <Separator />
+          <MenuItem x:Name="ExportItem" Header="Export…" Click="OnExport">
+            <MenuItem.Icon><PathIcon Data="{StaticResource SaveIcon}" /></MenuItem.Icon>
+          </MenuItem>
+          <Separator />
           <MenuItem x:Name="CloseItem" Header="Close tab" Click="OnClose" />
           <MenuItem x:Name="CloseOthersItem" Header="Close other tabs" Click="OnCloseOthers" />
           <Separator />
@@ -58,7 +62,11 @@
             <MenuItem.Icon><PathIcon Data="{StaticResource RefreshIcon}" /></MenuItem.Icon>
           </MenuItem>
           <Separator />
+          <MenuItem x:Name="BookmarksPanelItem" Header="Bookmarks" ToggleType="CheckBox" Click="OnBookmarksPanelClick" />
+          <Separator />
           <MenuItem x:Name="DetailPaneItem" Header="Details pane" ToggleType="CheckBox" Click="OnDetailPaneClick" />
+          <MenuItem x:Name="TimelineItem" Header="Timeline" ToggleType="CheckBox" Click="OnTimelineClick" />
+          <MenuItem x:Name="StatisticsItem" Header="Statistics" ToggleType="CheckBox" Click="OnStatisticsClick" />
           <Separator />
           <MenuItem x:Name="NewestFirstItem" Header="Newest events first" ToggleType="CheckBox" Click="OnNewestFirstClick" />
           <MenuItem x:Name="WrapItem" Header="Wrap long messages" ToggleType="CheckBox" Click="OnWrapClick" />
@@ -78,6 +86,13 @@
           <Separator />
           <MenuItem x:Name="NextProblemItem" Header="Next warning or error" Click="OnNextProblem" />
           <MenuItem x:Name="PreviousProblemItem" Header="Previous warning or error" Click="OnPreviousProblem" />
+          <Separator />
+          <MenuItem x:Name="ToggleBookmarkItem" Header="Toggle bookmark" Click="OnToggleBookmark">
+            <MenuItem.Icon><PathIcon Data="{StaticResource BookmarkIcon}" /></MenuItem.Icon>
+          </MenuItem>
+          <MenuItem x:Name="NextBookmarkItem" Header="Next bookmark" Click="OnNextBookmark" />
+          <MenuItem x:Name="PreviousBookmarkItem" Header="Previous bookmark" Click="OnPreviousBookmark" />
+          <MenuItem x:Name="ClearBookmarksItem" Header="Clear bookmarks of this log" Click="OnClearBookmarks" />
           <Separator />
           <MenuItem x:Name="NextTabItem" Header="Next tab" Click="OnNextTab" />
           <MenuItem x:Name="PreviousTabItem" Header="Previous tab" Click="OnPreviousTab" />

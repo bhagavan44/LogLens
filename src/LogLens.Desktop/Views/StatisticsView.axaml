@@ -1,0 +1,53 @@
+<UserControl
+    x:Class="LogLens.Desktop.Views.StatisticsView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:views="using:LogLens.Desktop.Views"
+    xmlns:vm="using:LogLens.ViewModels"
+    x:DataType="vm:LogViewModel">
+
+  <UserControl.Resources>
+    <!-- One row of the lists: the most severe level of the group, its count and its normalised text. -->
+    <DataTemplate x:Key="GroupTemplate" x:DataType="views:StatisticsRow">
+      <Grid ColumnDefinitions="Auto,52,*" ColumnSpacing="8" Margin="0,4">
+        <views:LevelStripe Level="{Binding Group.Level}" />
+        <TextBlock Grid.Column="1" Text="{Binding CountText}" TextAlignment="Right" FontFamily="{StaticResource CodeFontFamily}" FontSize="12" />
+        <TextBlock Grid.Column="2" Text="{Binding Group.Key}" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" FontSize="12" />
+      </Grid>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <UserControl.Styles>
+    <Style Selector="ListBoxItem" x:DataType="views:StatisticsRow">
+      <Setter Property="Padding" Value="4,0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+      <Setter Property="ToolTip.Tip" Value="{Binding Group.Sample}" />
+    </Style>
+    <!-- While a tail brings new numbers twice a second a screen reader would never finish. -->
+    <Style Selector="TextBlock.live">
+      <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
+    </Style>
+  </UserControl.Styles>
+
+  <!-- Statistics of the listed events (FR-X1, FR-X2). -->
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Statistics">
+    <StackPanel Spacing="8" Margin="0,0,14,12">
+      <TextBlock x:Name="SummaryText" Classes="bodyStrong" Classes.live="{Binding !IsFollowing}" Text="{Binding StatisticsSummary}" TextWrapping="Wrap" />
+      <TextBlock x:Name="LevelsText" Classes="secondary" Text="{Binding StatisticsLevelLine}" TextWrapping="Wrap" />
+      <TextBlock Classes="secondary" Text="Reading the file… the statistics appear when it has been loaded." TextWrapping="Wrap" IsVisible="{Binding IsLoading}" />
+
+      <TextBlock Classes="bodyStrong" Text="Most frequent messages" Margin="0,8,0,0" AutomationProperties.HeadingLevel="2" />
+      <TextBlock Classes="caption secondary" Text="Numbers, ids and quoted values count as one. Click a row to show only those events." TextWrapping="Wrap" />
+      <views:ActionList x:Name="MessageList" Background="Transparent" ItemTemplate="{StaticResource GroupTemplate}" RowInvoked="OnMessageInvoked"
+                        ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                        AutomationProperties.Name="Most frequent messages" />
+
+      <TextBlock Classes="bodyStrong" Text="Most frequent exceptions" Margin="0,8,0,0" AutomationProperties.HeadingLevel="2" />
+      <views:ActionList x:Name="ExceptionList" Background="Transparent" ItemTemplate="{StaticResource GroupTemplate}" RowInvoked="OnExceptionInvoked"
+                        ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                        AutomationProperties.Name="Most frequent exceptions" IsVisible="{Binding !HasNoExceptionStats}" />
+      <TextBlock Classes="secondary" Text="No exceptions in the events listed." TextWrapping="Wrap" IsVisible="{Binding HasNoExceptionStats}" />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

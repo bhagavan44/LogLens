@@ -1,0 +1,34 @@
+<UserControl
+    x:Class="LogLens.Desktop.Views.TimelineStrip"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:views="using:LogLens.Desktop.Views"
+    xmlns:vm="using:LogLens.ViewModels"
+    x:DataType="vm:LogViewModel">
+
+  <Grid RowDefinitions="Auto,Auto" RowSpacing="1" Margin="12,4,12,4">
+    <Border Height="60" CornerRadius="4" BorderThickness="1" ClipToBounds="True"
+            Background="{DynamicResource LayerFillColorDefaultBrush}" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
+      <Panel>
+        <views:TimelineChart x:Name="Chart" Data="{Binding Timeline}" AppliedRange="{Binding TimeWindow}"
+                             RangeSelected="OnRangeSelected" ClearRequested="OnClearRequested" Announced="OnAnnounced"
+                             AutomationProperties.Name="Timeline histogram"
+                             AutomationProperties.HelpText="Events over time, stacked by level, with a mark under each bar that has a warning or worse. Drag across it, or use the arrow keys (Shift to extend) and Enter, to show only that time range. Escape clears it." />
+        <TextBlock x:Name="EmptyText" Classes="caption secondary" Text="No events with a time to chart" IsVisible="{Binding Timeline.IsEmpty}"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" />
+        <views:Announcer x:Name="Announcer" />
+      </Panel>
+    </Border>
+
+    <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+      <TextBlock x:Name="StartText" Classes="caption secondary" FontFamily="{StaticResource CodeFontFamily}" VerticalAlignment="Center" />
+      <Panel Grid.Column="1" HorizontalAlignment="Center" MinHeight="20">
+        <TextBlock x:Name="HintText" Classes="caption secondary" Text="Drag to show only a time range" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                   IsVisible="{Binding TimeWindow.IsOpen}" />
+        <HyperlinkButton x:Name="ClearButton" Content="Clear time range" Padding="4,0" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding !TimeWindow.IsOpen}"
+                         Click="OnClearClick" />
+      </Panel>
+      <TextBlock x:Name="EndText" Grid.Column="2" Classes="caption secondary" FontFamily="{StaticResource CodeFontFamily}" VerticalAlignment="Center" />
+    </Grid>
+  </Grid>
+</UserControl>

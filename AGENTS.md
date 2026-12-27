@@ -91,6 +91,8 @@ render there as PNG files. Check light and dark against [DESIGN.md](DESIGN.md).
 - Never take an exclusive lock on a log file: open with `FileShare.ReadWrite | FileShare.Delete`.
   The viewer is read-only. On Linux and macOS .NET locks what it opens, so logs are read through `LocalLogFileSystem` (`UnlockedFile`)
   only; don't set `System.IO.DisableFileLocking`, the single-instance lock needs it.
+- A file the user asks for (an export) is written with `OutputFile` in Infrastructure, which refuses an open log and leaves
+  nothing half-written.
 - No telemetry, and no network calls except SSH/SFTP to hosts the user connects to (NFR-9, FR-O7). Remote
   files are only ever opened for reading.
 - **Remote files** are `sftp://user@host[:port]/path` (`RemoteLocation`) wherever a local path goes; never pass
