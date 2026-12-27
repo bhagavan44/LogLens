@@ -1,7 +1,9 @@
 using System.Text;
 using LogLens.Core.Export;
 using LogLens.Core.Filtering;
+using LogLens.Core.Formats;
 using LogLens.Core.Models;
+using LogLens.Core.Streaming;
 
 namespace LogLens.ViewModels.Tests;
 
@@ -325,6 +327,43 @@ public class ExportViewModelTests
 
         Assert.Contains("<title>sample.txt</title>", html);
         Assert.Contains("3 of 6 events (filtered)", html);
+    }
+
+    [Fact]
+    public async Task Exporting_tells_how_far_it_is_and_can_be_cancelled()
+    {
+        var vm = new LogViewModel(TestSupport.Document(TestSupport.Lines(0, 19_999), Path.GetFullPath("big.log")));
+        var reports = new Reports();
+
+        await vm.ExportAsync(ExportFormat.Csv, Stream.Null, progress: reports);
+        Assert.Equal([0, 8192 / 20_000.0, 16_384 / 20_000.0], reports.Values);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => vm.ExportAsync(ExportFormat.Csv, Stream.Null, cancellationToken: new CancellationToken(canceled: true)));
+    }
+
+    // The save dialog of the desktop can stay open for long while the log goes on.
+    [Fact]
+    public async Task A_selection_is_exported_as_the_log_has_it_now_or_not_at_all()
+    {
+        var parser = LogFormats.SerilogText.CreateParser("a.log");
+        var vm = new LogViewModel(new LogDocument("a.log", LogFormats.SerilogText));
+        Send(TestSupport.Line(0, "ERR", "Payment failed"));
+        var selected = vm.Events.ToList();
+        Send("   at Shop.Pay()\n");
+
+        Assert.Contains("at Shop.Pay()", await ExportAsync(vm, ExportFormat.Csv, selected));
+
+        vm.HandleBatch(new ResetBatch("Truncated"));
+        await Assert.ThrowsAsync<IOException>(() => ExportAsync(vm, ExportFormat.Csv, selected));
+
+        void Send(string text) => vm.HandleBatch(new ChunkBatch(text, parser.Append(text), 1, 2, true, "a.log", "UTF-8"));
+    }
+
+    private sealed class Reports : IProgress<double>
+    {
+        public List<double> Values { get; } = [];
+
+        public void Report(double value) => Values.Add(value);
     }
 
     [Fact]

@@ -101,6 +101,9 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Recently opened files, newest first (FR-O1).</summary>
     public IReadOnlyList<string> RecentFiles => _recent.Files;
 
+    /// <summary>Every file open in a tab: nothing may be written over them (NFR-10).</summary>
+    public IReadOnlyList<string> OpenFiles => [.. Tabs.SelectMany(log => log.Document.Files)];
+
     /// <summary>The formats a log can be read with (View ▸ Format, FR-F1): the built-in ones and the custom templates.</summary>
     public IReadOnlyList<ILogFormat> AvailableFormats => _formats().All;
 
@@ -566,6 +569,13 @@ public sealed partial class MainViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(exception);
         Notice = new Notice(NoticeSeverity.Error, "Something went wrong", exception.Message);
+    }
+
+    /// <summary>The bookmarks could not be written to disk (FR-N1); they still work until LogLens is closed.</summary>
+    public void ReportBookmarksNotSaved(Exception exception)
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+        Notice = new Notice(NoticeSeverity.Warning, "The bookmarks could not be saved", exception.Message);
     }
 
     /// <summary>A notice from a tab; one from a tab that is not in front says which tab it is about.</summary>
