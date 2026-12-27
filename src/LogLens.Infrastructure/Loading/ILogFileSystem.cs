@@ -4,7 +4,7 @@ namespace LogLens.Infrastructure.Loading;
 
 /// <summary>
 /// Where <see cref="FileLogStream"/> reads from: the local file system (also UNC shares) or an SSH host over SFTP. Paths are whatever the
-/// file system understands — a Windows path, or an <c>sftp://</c> location. Every member may be called from a worker thread.
+/// file system understands — a local path, or an <c>sftp://</c> location. Every member may be called from a worker thread.
 /// </summary>
 public interface ILogFileSystem
 {
@@ -48,10 +48,10 @@ public sealed class LocalLogFileSystem : ILogFileSystem
     public Stream OpenRead(string path)
         => new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, bufferSize: 1, FileOptions.SequentialScan);
 
-    public DateTime GetCreatedUtc(string path) => File.GetCreationTimeUtc(path);
+    public DateTime GetCreatedUtc(string path) => FileBirthTime.GetUtc(path);
 
     public IEnumerable<RollCandidate> ListFiles(string folder)
-        => Directory.EnumerateFiles(folder).Select(f => new RollCandidate(Path.GetFileName(f), File.GetCreationTimeUtc(f)));
+        => Directory.EnumerateFiles(folder).Select(f => new RollCandidate(Path.GetFileName(f), FileBirthTime.GetUtc(f)));
 
     public string? GetFolder(string path) => Path.GetDirectoryName(path);
 
