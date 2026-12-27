@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
@@ -25,20 +24,6 @@ public class ExportTests : LogViewTest
         window.SavePicker = async _ => path is null ? null : await SaveTarget(window, path);
         Press(window, Key.S, RawInputModifiers.Control);
         return (window, view);
-    }
-
-    // Headless Avalonia gives a file only when it is there, and a file to save to may not be.
-    private static async Task<IStorageFile?> SaveTarget(MainWindow window, string path)
-    {
-        var folder = await window.StorageProvider.TryGetFolderFromPathAsync(Path.GetDirectoryName(path)!);
-        var existed = File.Exists(path);
-        var file = existed ? await window.StorageProvider.TryGetFileFromPathAsync(path) : await folder!.CreateFileAsync(Path.GetFileName(path));
-        if (!existed)
-        {
-            File.Delete(path);
-        }
-
-        return file;
     }
 
     private static void Save(MainWindow window) => Click(window, Part<Button>(window, "PART_Primary"));

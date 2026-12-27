@@ -6,6 +6,20 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace LogLens.Desktop.Services;
 
+/// <summary>A line of the keyboard shortcut list.</summary>
+/// <param name="Action">What the keys do.</param>
+/// <param name="Keys">The keys, as the platform writes them.</param>
+internal sealed record ShortcutInfo(string Action, string Keys)
+{
+    public ShortcutInfo(string action, params KeyGesture[] gestures)
+        : this(action, string.Join(" / ", gestures.Select(Shortcuts.Text))) => Gestures = gestures;
+
+    public IReadOnlyList<KeyGesture> Gestures { get; } = [];
+
+    /// <summary>What a screen reader says for the line.</summary>
+    public string Description => $"{Action}: {Keys}";
+}
+
 /// <summary>The keyboard shortcuts of the menus (UX-1), in one place, with Cmd instead of Ctrl on macOS.</summary>
 internal static class Shortcuts
 {
@@ -57,11 +71,47 @@ internal static class Shortcuts
 
     public static KeyGesture PreviousBookmark { get; } = new(Key.F2, KeyModifiers.Shift);
 
-    // Handled by the event grid; here for the menus that show them.
+    public static KeyGesture Settings { get; } = new(Key.OemComma, Command);
+
+    public static KeyGesture Help { get; } = new(Key.F1);
+
+    // Handled by the event grid; here for the menus and the list that show them.
+
+    public static KeyGesture SelectAll { get; } = new(Key.A, Command);
 
     public static KeyGesture Copy { get; } = new(Key.C, Command);
 
     public static KeyGesture CopyRaw { get; } = new(Key.C, Command | KeyModifiers.Shift);
+
+    /// <summary>Help ▸ Keyboard shortcuts: every shortcut above, and the keys that work in one place only.</summary>
+    public static IReadOnlyList<ShortcutInfo> List { get; } =
+    [
+        new("Open files", Open),
+        new("Open folder", OpenFolder),
+        new("Close tab", CloseTab),
+        new("Next / previous tab", NextTab, PreviousTab),
+        new("Export events", Export),
+        new("Find", Find),
+        new("Next / previous match", FindNext, FindPrevious),
+        new("Find all events containing…", FindAll),
+        new("Filter query", FocusQuery),
+        new("Apply the query now / clear it", "Enter / Esc (in the query bar)"),
+        new("Choose a suggestion and write it; Esc closes the list", "↓ ↑, then Enter or Tab (in the query bar)"),
+        new("Go to event number or time", GoTo),
+        new("Next / previous warning or error", NextProblem, PreviousProblem),
+        new("Toggle bookmark", ToggleBookmark),
+        new("Next / previous bookmark", NextBookmark, PreviousBookmark),
+        new("Tail: show new events as they are written", Tail),
+        new("Pause / resume the tail", PauseTail),
+        new("Refresh: read what was written since", Refresh),
+        new("Hide or show the details pane", DetailPane),
+        new("Move through events (Shift extends the selection)", "↑ ↓ PgUp PgDn Home End"),
+        new("Select all events", SelectAll),
+        new("Copy rows / original lines", Copy, CopyRaw),
+        new("Row menu", "Shift+F10 or the Menu key"),
+        new("Settings", Settings),
+        new("This list", Help),
+    ];
 
     /// <summary>
     /// Makes <paramref name="gesture"/> run <paramref name="item"/> from anywhere in <paramref name="window"/>, and shows it in the menu. While

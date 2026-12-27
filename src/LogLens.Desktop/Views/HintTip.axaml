@@ -1,0 +1,38 @@
+<UserControl
+    x:Class="LogLens.Desktop.Views.HintTip"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsVisible="False"
+    HorizontalAlignment="Left"
+    VerticalAlignment="Top"
+    MaxWidth="336">
+
+  <Grid RowDefinitions="Auto,Auto">
+    <!-- The solid surface is below the layer colour, as in a dialog: the layer alone is see-through in the dark theme. -->
+    <Border Grid.Row="1" CornerRadius="8" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" BoxShadow="0 4 12 0 #33000000">
+      <Border x:Name="Surface" CornerRadius="8" BorderThickness="1" Padding="16,12,16,16" Background="{DynamicResource LayerFillColorAltBrush}"
+              BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}">
+        <StackPanel Spacing="4">
+          <TextBlock x:Name="TitleText" Classes="bodyStrong" TextWrapping="Wrap" />
+          <TextBlock x:Name="MessageText" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+          <UniformGrid x:Name="Buttons" Rows="1" ColumnSpacing="8" Margin="0,12,0,0">
+            <UniformGrid.Styles>
+              <Style Selector="Button">
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="HorizontalContentAlignment" Value="Center" />
+              </Style>
+            </UniformGrid.Styles>
+            <Button x:Name="NextButton" Content="Next" Click="OnNextClick" />
+            <Button x:Name="CloseButton" Click="OnCloseClick" />
+          </UniformGrid>
+        </StackPanel>
+      </Border>
+    </Border>
+    <!-- The tip of the arrow, over the edge of the surface so that it is open to it. -->
+    <Panel x:Name="Arrow" Width="16" Height="9" Margin="0,0,0,-1" HorizontalAlignment="Left" ZIndex="1">
+      <Path Data="M0,9 L8,1 L16,9 Z" Fill="{DynamicResource SolidBackgroundFillColorBaseBrush}" />
+      <Path Data="M0,9 L8,1 L16,9 Z" Fill="{DynamicResource LayerFillColorAltBrush}" />
+      <Path Data="M0.5,8.5 L8,1 L15.5,8.5" Stroke="{DynamicResource SurfaceStrokeColorDefaultBrush}" />
+    </Panel>
+  </Grid>
+</UserControl>

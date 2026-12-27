@@ -38,5 +38,8 @@
   <StreamGeometry x:Key="CopyIcon">F0 M8 3 H20 V16 H8 Z M9.5 4.5 V14.5 H18.5 V4.5 Z M4 7 H6.5 V8.5 H5.5 V19.5 H15.5 V17.5 H17 V21 H4 Z</StreamGeometry>
   <StreamGeometry x:Key="SaveIcon">F0 M4 4 H17 L20 7 V20 H4 Z M8 5.5 V9.5 H15.5 V5.5 Z M7.5 13 V18.5 H16.5 V13 Z</StreamGeometry>
   <StreamGeometry x:Key="BookmarkIcon">F0 M6 3 H18 V21 L12 16.5 L6 21 Z M7.5 4.5 V18 L12 14.6 L16.5 18 V4.5 Z</StreamGeometry>
+  <!-- Three sliders. -->
+  <StreamGeometry x:Key="SettingsIcon">F0 M3 5.25 H13.1 A2.75 2.75 0 0 1 18.4 5.25 H21 V6.75 H18.4 A2.75 2.75 0 0 1 13.1 6.75 H3 Z M3 11.25 H5.6 A2.75 2.75 0 0 1 10.9 11.25 H21 V12.75 H10.9 A2.75 2.75 0 0 1 5.6 12.75 H3 Z M3 17.25 H13.1 A2.75 2.75 0 0 1 18.4 17.25 H21 V18.75 H18.4 A2.75 2.75 0 0 1 13.1 18.75 H3 Z M15.75 4.75 A1.25 1.25 0 1 0 15.75 7.25 A1.25 1.25 0 1 0 15.75 4.75 Z M8.25 10.75 A1.25 1.25 0 1 0 8.25 13.25 A1.25 1.25 0 1 0 8.25 10.75 Z M15.75 16.75 A1.25 1.25 0 1 0 15.75 19.25 A1.25 1.25 0 1 0 15.75 16.75 Z</StreamGeometry>
+  <StreamGeometry x:Key="KeyboardIcon">F0 M2 5 H22 V19 H2 Z M3.5 6.5 V17.5 H20.5 V6.5 Z M5.5 8.5 H7.5 V10.5 H5.5 Z M9.2 8.5 H11.2 V10.5 H9.2 Z M12.9 8.5 H14.9 V10.5 H12.9 Z M16.5 8.5 H18.5 V10.5 H16.5 Z M7 13.5 H17 V15.5 H7 Z</StreamGeometry>
   <StreamGeometry x:Key="DeleteIcon">M9 3 H15 V5 H20 V6.5 H4 V5 H9 Z M5.5 8 H18.5 L17.5 21 H6.5 Z</StreamGeometry>
 </ResourceDictionary>

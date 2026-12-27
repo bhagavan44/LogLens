@@ -37,6 +37,9 @@ public sealed partial class FilterBar : UserControl
 
     private LogViewModel ViewModel => (LogViewModel)DataContext!;
 
+    /// <summary>The query bar, for a hint to point at.</summary>
+    public Control QueryTarget => Query;
+
     public void FocusQuery(NavigationMethod method = NavigationMethod.Unspecified) => Query.FocusQuery(method);
 
     /// <summary>
