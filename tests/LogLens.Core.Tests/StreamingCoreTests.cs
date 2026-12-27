@@ -147,6 +147,7 @@ public class GrowingDocumentTests
         Assert.Equal("day2.txt", document.CurrentFilePath);
         Assert.Equal("day2.txt", document.FileName);
         Assert.Equal("day1.txt", document.FilePath);
+        Assert.Equal(["day1.txt", "day2.txt"], document.Files);
         Assert.Equal([1, 2, 1, 2], document.Events.Select(document.LineNumberOf));
         Assert.Equal("2026-11-14 00:00:01.000 +00:00 [ERR] four", document.GetRaw(document.Events[3]));
     }
