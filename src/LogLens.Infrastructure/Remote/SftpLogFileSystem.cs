@@ -190,6 +190,12 @@ public sealed class ShareFolders(RemoteHost host) : IRemoteFolders
     public Task<IReadOnlyList<RemoteEntry>> ListAsync(string folder, CancellationToken cancellationToken)
         => Task.Run<IReadOnlyList<RemoteEntry>>(() =>
         {
+            if (!RemoteHost.SharesSupported && folder.StartsWith(@"\\", StringComparison.Ordinal))
+            {
+                // a host from settings imported from a Windows PC
+                throw new IOException("Windows shares can only be browsed on Windows. Mount the share, then open the folder it is mounted on.");
+            }
+
             var entries = new List<RemoteEntry>();
             var options = new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = FileAttributes.System | FileAttributes.Hidden };
             var directory = new DirectoryInfo(folder);

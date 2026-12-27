@@ -20,6 +20,9 @@ public sealed record RemoteHost
 {
     public const int DefaultSshPort = 22;
 
+    /// <summary>Whether this platform opens <c>\\server\share</c> folders. Elsewhere a share is mounted first and is then a local folder.</summary>
+    public static bool SharesSupported => OperatingSystem.IsWindows();
+
     /// <summary>What the host is called in the list; defaults to <see cref="Address"/>.</summary>
     public string Name { get; init; } = string.Empty;
 
@@ -34,7 +37,7 @@ public sealed record RemoteHost
     /// <summary>SSH user name.</summary>
     public string UserName { get; init; } = string.Empty;
 
-    /// <summary>SSH private key file (OpenSSH, PEM or PuTTY .ppk); empty to try the usual keys in <c>%USERPROFILE%\.ssh</c>.</summary>
+    /// <summary>SSH private key file (OpenSSH, PEM or PuTTY .ppk); empty to try the usual keys in <c>~/.ssh</c>.</summary>
     public string KeyFile { get; init; } = string.Empty;
 
     /// <summary>SSH: the folder to show first (absolute, or empty for the user's home folder).</summary>
