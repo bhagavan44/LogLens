@@ -24,7 +24,7 @@ public static class CrashReports
         ArgumentNullException.ThrowIfNull(exception);
         try
         {
-            Directory.CreateDirectory(paths.LogDirectory);
+            paths.CreateLogDirectory();
             var at = now ?? DateTimeOffset.Now;
             var path = Path.Combine(paths.LogDirectory, $"{Prefix}{at.ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture)}.txt");
             File.WriteAllText(path, Format(exception, source, version, survived, at), Encoding.UTF8);
