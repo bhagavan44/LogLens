@@ -75,6 +75,9 @@ public sealed class TimelineData
         return (int)Math.Clamp(index, 0, BucketCount - 1);
     }
 
+    /// <summary>The times from the start of bucket <paramref name="first"/> to the end of bucket <paramref name="last"/>, both included.</summary>
+    public (DateTime From, DateTime To) RangeOf(int first, int last) => (BucketStart(first), BucketStart(last + 1) - TimeSpan.FromTicks(1));
+
     /// <summary>The time at <paramref name="fraction"/> (0 … 1) across the histogram.</summary>
     public DateTime TimeAt(double fraction)
         => Start + TimeSpan.FromTicks((long)(Math.Clamp(fraction, 0, 1) * (End - Start).Ticks));
