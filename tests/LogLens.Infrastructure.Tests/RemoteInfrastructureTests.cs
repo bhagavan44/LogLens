@@ -616,3 +616,146 @@ public sealed class RemoteOpeningTests
         public Task<bool> ConfirmHostKeyAsync(SshTarget target, HostKeyInfo key, CancellationToken cancellationToken) => Task.FromResult(false);
     }
 }
+
+/// <summary>Signing in to an SSH host, as far as it goes without one: keys, questions and giving up (FR-O7).</summary>
+public sealed class SftpConnectionsTests : IDisposable
+{
+    // An ed25519 key made for this test, with the passphrase "open sesame".
+    private const string LockedKey = """
+-----BEGIN OPENSSH PRIVATE KEY-----
+b3BlbnNzaC1rZXktdjEAAAAACmFlczI1Ni1jdHIAAAAGYmNyeXB0AAAAGAAAABBVuO7pf7
+ODSUKx0ObDDDULAAAAGAAAAAEAAAAzAAAAC3NzaC1lZDI1NTE5AAAAIFkdxFabAPz7Iztv
+jt2PFPOpm8QZI7FUz4knqLs2vEU3AAAAkHJpSnV8JQPMMXE0iQsRBtcghgDoUFILj96A/h
+yPAcz1TpR132t6UZChtkqPztnmqrW3KZUjCoRFOag4ObKAgGR9HZ8NQMMTbVZWyQ1dt8TB
+Mhj4Pled7KR+oSyf+eIbqjne3F2fIwSjDgUswsE+tLDBSTnZby8mDtw65SuSVQp0Jtz1Yl
+iqldgDhsLOgLaqlg==
+-----END OPENSSH PRIVATE KEY-----
+""";
+
+    private readonly string _home = Directory.CreateTempSubdirectory("loglens-ssh-").FullName;
+    private readonly System.Net.Sockets.TcpListener _silent = new(System.Net.IPAddress.Loopback, 0); // accepts and never says a word
+
+    public SftpConnectionsTests()
+    {
+        _silent.Start();
+        Directory.CreateDirectory(Path.Combine(_home, ".ssh"));
+        File.WriteAllText(Path.Combine(_home, ".ssh", "locked"), LockedKey + "\n");
+    }
+
+    public void Dispose()
+    {
+        _silent.Stop();
+        Directory.Delete(_home, recursive: true);
+    }
+
+    private SftpConnections Connections() => new(new HostKeyTrust(new JsonStateStore(new AppPaths(_home, _home)), null), Path.Combine(_home, ".ssh"));
+
+    private SshTarget Target(string keyFile = "") => new("127.0.0.1", ((System.Net.IPEndPoint)_silent.LocalEndpoint).Port, "u", keyFile, "test");
+
+    [Fact]
+    public async Task Calls_for_one_login_share_one_question_and_its_answer()
+    {
+        using var connections = Connections();
+        var prompt = new Prompt();
+        var first = connections.ConnectAsync(Target("~/.ssh/locked"), prompt, CancellationToken.None);
+        var second = connections.ConnectAsync(Target("~/.ssh/locked"), prompt, CancellationToken.None);
+        await prompt.Asked.Task;
+        prompt.Answer.SetResult(null); // declined
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => first);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => second);
+        Assert.Equal([Path.Combine(_home, ".ssh", "locked")], prompt.KeyFiles); // ~ is the home folder
+    }
+
+    [Fact]
+    public async Task When_the_first_call_is_given_up_another_takes_over()
+    {
+        using var connections = Connections();
+        using var cancellation = new CancellationTokenSource();
+        var abandoned = new Prompt();
+        var prompt = new Prompt();
+        var first = connections.ConnectAsync(Target("~/.ssh/locked"), abandoned, cancellation.Token);
+        await abandoned.Asked.Task;
+        var second = connections.ConnectAsync(Target("~/.ssh/locked"), prompt, CancellationToken.None);
+        Assert.Empty(prompt.KeyFiles);
+
+        await cancellation.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => first);
+        await prompt.Asked.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        prompt.Answer.SetResult(null);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => second);
+    }
+
+    [Fact]
+    public async Task Giving_up_does_not_wait_for_a_host_that_doesnt_answer()
+    {
+        using var connections = Connections();
+        using var cancellation = new CancellationTokenSource();
+        var connecting = connections.ConnectAsync(Target(), new Prompt(), cancellation.Token);
+        (await _silent.AcceptSocketAsync(TestToken)).Dispose();
+        await cancellation.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => connecting.WaitAsync(TimeSpan.FromSeconds(5)));
+    }
+
+    [Fact]
+    public async Task A_wrong_passphrase_is_asked_for_again_without_repeating_it()
+    {
+        using var connections = Connections();
+        var prompt = new Prompt { Wrong = "hunter2" };
+        var connecting = connections.ConnectAsync(Target("~/.ssh/locked"), prompt, CancellationToken.None);
+        await prompt.Asked.Task;
+        prompt.Answer.SetResult(null);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => connecting);
+        Assert.Equal([null, "That passphrase didn't unlock the key. Try again."], prompt.Problems);
+    }
+
+    [Fact]
+    public async Task A_key_file_that_isnt_there_is_named()
+    {
+        using var connections = Connections();
+        var error = await Assert.ThrowsAsync<SshConnectFailedException>(() => connections.ConnectAsync(Target("~/.ssh/gone"), new Prompt(), CancellationToken.None));
+        Assert.Equal($"The key file {Path.Combine(_home, ".ssh", "gone")} doesn't exist.", error.Message);
+    }
+
+    [Theory]
+    [InlineData("ssh-ed25519", "ed25519")]
+    [InlineData("ssh-rsa", "rsa")]
+    [InlineData("ecdsa-sha2-nistp256", "ecdsa")]
+    [InlineData("something-new", "*")]
+    public void The_fingerprint_can_be_compared_with_a_file_on_the_server(string type, string name)
+        => Assert.Equal($"/etc/ssh/ssh_host_{name}_key.pub", new HostKeyInfo(type, "SHA256:x", "x").ServerFile);
+
+    private static CancellationToken TestToken => new CancellationTokenSource(TimeSpan.FromSeconds(10)).Token;
+
+    /// <summary>Answers a passphrase question with <see cref="Wrong"/> first, then with <see cref="Answer"/>.</summary>
+    private sealed class Prompt : ISshPrompt
+    {
+        public string? Wrong { get; set; }
+
+        public TaskCompletionSource Asked { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource<string?> Answer { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public List<string> KeyFiles { get; } = [];
+
+        public List<string?> Problems { get; } = [];
+
+        public Task<string?> AskPassphraseAsync(SshTarget target, string keyFile, string? problem, CancellationToken cancellationToken)
+        {
+            KeyFiles.Add(keyFile);
+            Problems.Add(problem);
+            if (Wrong is { } wrong)
+            {
+                Wrong = null;
+                return Task.FromResult<string?>(wrong);
+            }
+
+            Asked.TrySetResult();
+            return Answer.Task.WaitAsync(cancellationToken);
+        }
+
+        public Task<string?> AskPasswordAsync(SshTarget target, string? problem, CancellationToken cancellationToken) => Task.FromResult<string?>(null);
+
+        public Task<bool> ConfirmHostKeyAsync(SshTarget target, HostKeyInfo key, CancellationToken cancellationToken) => Task.FromResult(false);
+    }
+}
