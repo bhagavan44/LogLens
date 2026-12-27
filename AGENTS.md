@@ -70,6 +70,9 @@ render there as PNG files. Check light and dark against [DESIGN.md](DESIGN.md).
 - **Dialogs in `LogLens.Desktop`** derive from `AppDialog` and are shown with `DialogHost.ShowAsync`, which handles the focus, Enter / Esc,
   small windows, errors and dialogs on top of each other. Check input and do the work in `OnAcceptAsync`; don't open a window of your own.
 - **Shortcuts in `LogLens.Desktop`** are listed in `Shortcuts` only and assigned to a menu item in `MainWindow.Menus.cs`.
+  A new one also gets a line in `Shortcuts.List`, which F1 shows.
+- **Settings in `LogLens.Desktop`** are edited in `SettingsViewModel`; its `ApplyTo` changes the settings as they are on Save, so nothing
+  that changed meanwhile is lost.
 - **Avalonia:** colours come from `Themes/Colors.axaml` through `{DynamicResource …}`, each with a light and a dark value; text
   is in the Inter that comes with the app (`AppFonts`), and shortcuts are in `Shortcuts`, which uses Cmd on macOS. Bindings are
   compiled. New UI gets a headless test derived from `UiTest`.
