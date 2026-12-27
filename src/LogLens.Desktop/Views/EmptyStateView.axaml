@@ -1,0 +1,26 @@
+<UserControl
+    x:Class="LogLens.Desktop.Views.EmptyStateView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- UX-2: the drop zone. The whole window accepts dropped files (MainWindow.OnDrop); this only says so. It scrolls in a small window. -->
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <Border Margin="32" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="560" Padding="48,40" CornerRadius="8" BorderThickness="2"
+            BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}"
+            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+      <StackPanel Spacing="12">
+        <PathIcon Data="{StaticResource ImportIcon}" Width="48" Height="48" HorizontalAlignment="Center"
+                  Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        <TextBlock Classes="subtitle" Text="Drop log files here" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
+        <TextBlock x:Name="Hint" Classes="secondary" TextWrapping="Wrap" TextAlignment="Center" />
+        <Button x:Name="OpenButton" Classes="accent" Content="Open files…" HorizontalAlignment="Center" Margin="0,8,0,0" Click="OnOpenClick" />
+
+        <!-- UX-2: recent files, newest first. -->
+        <StackPanel x:Name="RecentPanel" Margin="0,16,0,0" Spacing="2" IsVisible="False">
+          <TextBlock Classes="bodyStrong" Text="Recent files" Margin="0,0,0,4" />
+          <StackPanel x:Name="RecentList" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </ScrollViewer>
+</UserControl>

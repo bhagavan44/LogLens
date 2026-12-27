@@ -1,0 +1,15 @@
+{
+  "solution": {
+    "path": "LogLens.sln",
+    "projects": [
+      "src\\LogLens.Core\\LogLens.Core.csproj",
+      "src\\LogLens.Desktop\\LogLens.Desktop.csproj",
+      "src\\LogLens.Infrastructure\\LogLens.Infrastructure.csproj",
+      "src\\LogLens.ViewModels\\LogLens.ViewModels.csproj",
+      "tests\\LogLens.Core.Tests\\LogLens.Core.Tests.csproj",
+      "tests\\LogLens.Desktop.Tests\\LogLens.Desktop.Tests.csproj",
+      "tests\\LogLens.Infrastructure.Tests\\LogLens.Infrastructure.Tests.csproj",
+      "tests\\LogLens.ViewModels.Tests\\LogLens.ViewModels.Tests.csproj"
+    ]
+  }
+}

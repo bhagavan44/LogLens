@@ -1,0 +1,13 @@
+<UserControl
+    x:Class="LogLens.Desktop.Views.LogSummaryView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:LogLens.ViewModels"
+    x:DataType="vm:LogViewModel">
+
+  <!-- What was read from the log in front. The event list replaces this (FR-G1). -->
+  <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="32" Spacing="8">
+    <TextBlock Classes="subtitle" Text="{Binding Document.FileName}" TextTrimming="CharacterEllipsis" TextAlignment="Center" />
+    <TextBlock Classes="caption secondary" Text="{Binding StatusText}" TextWrapping="Wrap" TextAlignment="Center" />
+  </StackPanel>
+</UserControl>

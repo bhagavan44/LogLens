@@ -1,0 +1,51 @@
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
+using LogLens.Desktop.Services;
+
+namespace LogLens.Desktop.Views;
+
+/// <summary>Shown when no file is open (UX-2): the drop zone, the Open button and the recent files.</summary>
+public sealed partial class EmptyStateView : UserControl
+{
+    public EmptyStateView()
+    {
+        InitializeComponent();
+        Hint.Text = $"or open them with the button below ({Shortcuts.Text(Shortcuts.Open)}). LogLens reads logs written by Serilog, NLog and log4net, and never changes them.";
+    }
+
+    public event EventHandler? OpenRequested;
+
+    /// <summary>A recent file was clicked; carries its path.</summary>
+    public event EventHandler<string>? RecentFileRequested;
+
+    /// <summary>Shows <paramref name="files"/> (newest first) as links; the list is hidden when it is empty.</summary>
+    public void SetRecentFiles(IReadOnlyList<string> files)
+    {
+        RecentList.Children.Clear();
+        foreach (var path in files)
+        {
+            var link = new HyperlinkButton
+            {
+                Content = new TextBlock { Text = Path.GetFileName(path), TextTrimming = TextTrimming.CharacterEllipsis },
+                Padding = new Thickness(4, 2),
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Left,
+            };
+            ToolTip.SetTip(link, path);
+            AutomationProperties.SetName(link, $"Open {Path.GetFileName(path)}");
+            AutomationProperties.SetHelpText(link, path);
+            link.Click += (_, _) => RecentFileRequested?.Invoke(this, path);
+            RecentList.Children.Add(link);
+        }
+
+        RecentPanel.IsVisible = files.Count > 0;
+    }
+
+    public void FocusOpen() => OpenButton.Focus();
+
+    private void OnOpenClick(object? sender, RoutedEventArgs e) => OpenRequested?.Invoke(this, EventArgs.Empty);
+}
