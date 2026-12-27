@@ -4,11 +4,12 @@ Publishing a stable GitHub release starts preparation. The tag must be `vMAJOR.M
 point to a commit on `main` containing the workflow and packaging scripts, and match
 `Directory.Build.props`. Drafts and prereleases do not build. A tag push alone does nothing.
 
-The current Release Please workflow uses the default `GITHUB_TOKEN`. GitHub
+Release Please publishes with the `RELEASE_PLEASE_TOKEN` repository secret. GitHub
 [suppresses downstream workflow runs](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow)
-for releases published with that token. Publish through the GitHub UI or arrange for the
-release publisher to use a separately authorized GitHub App or personal access token.
-There is no manual dispatch or push fallback.
+for releases published with the default `GITHUB_TOKEN`, which is the fallback when the secret is
+missing: the release succeeds, but this workflow does not start. Use a fine-grained personal access
+token for this repository with read and write access to Contents, Issues and Pull requests, and
+renew it before it expires. There is no manual dispatch or push fallback.
 
 ## Before enabling submissions
 
