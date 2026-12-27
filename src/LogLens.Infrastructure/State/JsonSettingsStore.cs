@@ -31,9 +31,15 @@ public sealed class JsonSettingsStore(AppPaths paths) : ISettingsStore
     /// <exception cref="UnauthorizedAccessException">The folder is not writable.</exception>
     public static void Export(AppSettings settings, string path)
     {
-        ArgumentNullException.ThrowIfNull(settings);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        File.WriteAllBytes(path, JsonSerializer.SerializeToUtf8Bytes(settings.Normalised().Portable(), JsonFileStore<AppSettings>.Options));
+        File.WriteAllBytes(path, Export(settings));
+    }
+
+    /// <summary>The contents of a settings file for another PC, see <see cref="Export(AppSettings, string)"/>.</summary>
+    public static byte[] Export(AppSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return JsonSerializer.SerializeToUtf8Bytes(settings.Normalised().Portable(), JsonFileStore<AppSettings>.Options);
     }
 
     /// <summary>
@@ -49,6 +55,11 @@ public sealed class JsonSettingsStore(AppPaths paths) : ISettingsStore
         ArgumentNullException.ThrowIfNull(current);
 
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        if (!stream.CanSeek)
+        {
+            throw new InvalidDataException(NotASettingsFile); // a pipe or a device
+        }
+
         if (stream.Length > MaxImportBytes)
         {
             throw new InvalidDataException("This file is too large to be a LogLens settings file.");
