@@ -17,6 +17,11 @@ public sealed partial class EventDetails : UserControl
     public EventDetails()
     {
         InitializeComponent();
+        foreach (var text in Texts)
+        {
+            text.Selected += OnTextSelected;
+        }
+
         AddPropertyItem("Filter to this value", "FilterIcon", row => ViewModel.FilterToProperty(row, exclude: false));
         AddPropertyItem("Exclude this value", "CloseIcon", row => ViewModel.FilterToProperty(row, exclude: true));
         _propertyMenu.Items.Add(new Separator());
@@ -25,6 +30,11 @@ public sealed partial class EventDetails : UserControl
 
     /// <summary>Text for the clipboard: an exception or the value of a property.</summary>
     public event EventHandler<string>? CopyRequested;
+
+    /// <summary>What is selected in the message, the exception or the raw text; only one of them has a selection at a time.</summary>
+    public string SelectedText => Texts.Select(text => text.SelectedText).FirstOrDefault(selected => selected.Length > 0) ?? string.Empty;
+
+    private DetailText[] Texts => [MessageText, ExceptionText, RawText];
 
     private LogViewModel ViewModel => (LogViewModel)DataContext!;
 
@@ -35,8 +45,23 @@ public sealed partial class EventDetails : UserControl
         MessageText.FontSize = ExceptionText.FontSize = RawText.FontSize = size;
     }
 
-    /// <summary>Back to the top, for another event.</summary>
-    public void ScrollToTop() => Scroller.Offset = default;
+    /// <summary>Another event is shown: back to the top, with nothing selected.</summary>
+    public void Reset()
+    {
+        Scroller.Offset = default;
+        foreach (var text in Texts)
+        {
+            text.ClearSelection();
+        }
+    }
+
+    private void OnTextSelected(object? sender, EventArgs e)
+    {
+        foreach (var other in Texts.Where(text => !ReferenceEquals(text, sender)))
+        {
+            other.ClearSelection();
+        }
+    }
 
     private void AddPropertyItem(string text, string icon, Action<PropertyRow> action)
     {

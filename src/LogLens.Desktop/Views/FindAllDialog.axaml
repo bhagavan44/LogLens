@@ -1,0 +1,26 @@
+<views:AppDialog
+    x:Class="LogLens.Desktop.Views.FindAllDialog"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:views="using:LogLens.Desktop.Views"
+    Title="Find all events containing"
+    PrimaryText="Find"
+    PreferredWidth="480">
+
+  <!-- FR-N4: follow an order number or request id through a log (across every file of a merged view). -->
+  <StackPanel Spacing="12">
+    <StackPanel Spacing="4">
+      <TextBlock Text="Text to find" />
+      <TextBox x:Name="InputBox" PlaceholderText="an order number, request id, user name …" AutomationProperties.Name="Text to find" TextChanged="OnInputChanged" />
+    </StackPanel>
+    <StackPanel Spacing="4">
+      <TextBlock Text="Events to show before and after each match" TextWrapping="Wrap" />
+      <NumericUpDown x:Name="ContextBox" Minimum="0" Increment="1" FormatString="0" ParsingNumberStyle="Integer" ClipValueToMinMax="True"
+                     AutomationProperties.Name="Context events around each match" />
+    </StackPanel>
+    <CheckBox x:Name="ClearBox" IsChecked="True">
+      <TextBlock Text="Search the whole log (clear the other filters first)" TextWrapping="Wrap" />
+    </CheckBox>
+    <TextBlock x:Name="HintText" Classes="caption secondary" TextWrapping="Wrap" />
+  </StackPanel>
+</views:AppDialog>

@@ -5,8 +5,9 @@
 
   <StackPanel Spacing="4">
     <!-- Grows with its text; only a huge one stops at MaxHeight and scrolls inside. Without a colour of their own for selected letters, the
-         lines keep their layout while text is selected. -->
-    <TextBox x:Name="Box" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="1600" SelectionForegroundBrush="{x:Null}" />
+         lines keep their layout while text is selected. A selection stays when the focus leaves, for Find all (EventDetails.SelectedText). -->
+    <TextBox x:Name="Box" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="1600" SelectionForegroundBrush="{x:Null}"
+             ClearSelectionOnLostFocus="False" />
     <HyperlinkButton x:Name="ShowAllButton" IsVisible="False" Padding="4,2" FontSize="12" Click="OnShowAllClick" />
   </StackPanel>
 </UserControl>

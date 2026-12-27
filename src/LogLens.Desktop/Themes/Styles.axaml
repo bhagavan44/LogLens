@@ -19,6 +19,30 @@
     <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
+  <!-- Over what can't be used while a dialog or a progress box is in front of it. -->
+  <Style Selector="Border.smoke">
+    <Setter Property="Background" Value="{DynamicResource SmokeFillColorDefaultBrush}" />
+  </Style>
+  <!-- A button without a surface of its own has none while it is off either. -->
+  <Style Selector=":is(Button).subtle">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Style Selector="^:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+  </Style>
+  <!-- The ticks say which rows are chosen, so the accent colour of a list doesn't have to. -->
+  <Style Selector="ListBox.checks ListBoxItem:selected">
+    <Style Selector="^ /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+    </Style>
+    <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+    </Style>
+    <Style Selector="^:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+    </Style>
+  </Style>
   <!-- The theme draws the hint of a text box at half strength, too faint to read (UX-5). Only a style with a
        state, here :empty, goes before what a template sets. -->
   <Style Selector="TextBox">

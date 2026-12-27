@@ -28,6 +28,11 @@
       <SolidColorBrush x:Key="ControlStrongStrokeColorDefaultBrush" Color="#72000000" />
       <SolidColorBrush x:Key="LayerFillColorDefaultBrush" Color="#80FFFFFF" />
       <SolidColorBrush x:Key="DividerStrokeColorDefaultBrush" Color="#0F000000" />
+      <!-- Hovered tabs, the surface of a dialog, its edge, and what darkens the window behind it. -->
+      <SolidColorBrush x:Key="SubtleFillColorSecondaryBrush" Color="#09000000" />
+      <SolidColorBrush x:Key="LayerFillColorAltBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="SurfaceStrokeColorDefaultBrush" Color="#66757575" />
+      <SolidColorBrush x:Key="SmokeFillColorDefaultBrush" Color="#4D000000" />
       <!-- The user's accent colour: selected rows and bookmarks. -->
       <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="{DynamicResource SystemAccentColorDark1}" />
 
@@ -67,6 +72,10 @@
       <SolidColorBrush x:Key="ControlStrongStrokeColorDefaultBrush" Color="#8BFFFFFF" />
       <SolidColorBrush x:Key="LayerFillColorDefaultBrush" Color="#4C3A3A3A" />
       <SolidColorBrush x:Key="DividerStrokeColorDefaultBrush" Color="#15FFFFFF" />
+      <SolidColorBrush x:Key="SubtleFillColorSecondaryBrush" Color="#0FFFFFFF" />
+      <SolidColorBrush x:Key="LayerFillColorAltBrush" Color="#0DFFFFFF" />
+      <SolidColorBrush x:Key="SurfaceStrokeColorDefaultBrush" Color="#66757575" />
+      <SolidColorBrush x:Key="SmokeFillColorDefaultBrush" Color="#4D000000" />
       <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="{DynamicResource SystemAccentColorLight2}" />
 
       <SolidColorBrush x:Key="SystemFillColorSuccessBrush" Color="#6CCB5F" />

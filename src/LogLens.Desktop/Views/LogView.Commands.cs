@@ -5,12 +5,17 @@ using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using LogLens.Core.Models;
+using LogLens.ViewModels;
 
 namespace LogLens.Desktop.Views;
 
 /// <summary>What the menus, the shortcuts and the row menu do with the log, the clipboard, and where the keyboard focus goes.</summary>
 public sealed partial class LogView
 {
+    /// <summary>Find all starts with the text of the event, but not with all of a huge one.</summary>
+    private const int MaxFindAllSeedLength = 200;
+
     private Control? _lastFocused;
     private bool _lastFocusedInFilters;
     private NavigationMethod _lastFocusMethod;
@@ -44,6 +49,35 @@ public sealed partial class LogView
 
     /// <summary>Ctrl+E / Ctrl+Shift+E: the next / previous warning, error or fatal event (FR-N3).</summary>
     public void GoToProblem(bool forward) => EventGrid.RevealIndex(ViewModel.NextProblemRow(EventGrid.ActiveIndex, forward));
+
+    /// <summary>Ctrl+G: jumps to an event number or a time (FR-G7).</summary>
+    public async Task GoToAsync()
+    {
+        var dialog = new GoToDialog(ViewModel.ResolveGoTo);
+        if (Dialogs is { } dialogs && await dialogs.ShowAsync(dialog) == DialogResult.Primary)
+        {
+            EventGrid.RevealIndex(dialog.TargetRow);
+            FocusList();
+        }
+    }
+
+    /// <summary>Ctrl+Shift+F: lists every event that contains a text (FR-N4), offering the one selected in the detail pane or the active message.</summary>
+    public async Task FindAllAsync()
+    {
+        var seed = SelectedDetailText() ?? (EventGrid.ActiveEvent is { IsUnparsed: false } active ? LogText.FirstLine(active.Message) : string.Empty);
+        var dialog = new FindAllDialog(LogText.Start(seed, MaxFindAllSeedLength), ViewModel.ContextEvents, ViewModel.IsMerged);
+        if (Dialogs is { } dialogs && await dialogs.ShowAsync(dialog) == DialogResult.Primary)
+        {
+            ViewModel.FindAllContaining(dialog.Text, dialog.ContextEvents, dialog.ClearOtherFilters);
+            FocusList();
+        }
+    }
+
+    /// <summary>The first line of the text selected in the detail pane, if any.</summary>
+    private string? SelectedDetailText()
+        => ViewModel is { DetailView: DetailView.Event, DetailPaneHidden: false } && LogText.FirstLine(Details.SelectedText.Trim()).Trim() is { Length: > 0 } text ? text : null;
+
+    private DialogHost? Dialogs => (TopLevel.GetTopLevel(this) as MainWindow)?.Dialogs;
 
     /// <summary>Ctrl+T: starts or stops showing new events as they are written (FR-T1).</summary>
     public void ToggleTail()
@@ -191,6 +225,8 @@ public sealed partial class LogView
     }
 
     private void OnRowAroundClick(object? sender, RoutedEventArgs e) => ViewModel.SetAround(TimeSpan.FromSeconds(30));
+
+    private async void OnRowFindAllClick(object? sender, RoutedEventArgs e) => await FindAllAsync();
 
     // ------------------------------------------------------------------ clipboard (FR-X2)
 

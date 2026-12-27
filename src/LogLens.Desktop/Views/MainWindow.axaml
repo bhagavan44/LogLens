@@ -11,43 +11,106 @@
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     DragDrop.AllowDrop="True">
 
-  <Grid RowDefinitions="Auto,Auto,*">
-    <!-- Only what works so far is listed; the other items of the WinUI app come with their features. Shortcuts are assigned in code. -->
-    <Menu x:Name="MainMenu" AutomationProperties.Name="Menu bar">
-      <MenuItem Header="_File">
-        <MenuItem x:Name="OpenItem" Header="Open…" Click="OnOpen" />
-        <!-- FR-O1: filled from MainViewModel.RecentFiles. -->
-        <MenuItem x:Name="RecentMenu" Header="Recent files" />
-        <Separator />
-        <MenuItem x:Name="CloseItem" Header="Close tab" Click="OnClose" />
-        <MenuItem x:Name="CloseOthersItem" Header="Close other tabs" Click="OnCloseOthers" />
-        <Separator />
-        <MenuItem Header="Exit" Click="OnExit" />
-      </MenuItem>
-      <MenuItem Header="_Navigate">
-        <MenuItem x:Name="NextTabItem" Header="Next tab" Click="OnNextTab" />
-        <MenuItem x:Name="PreviousTabItem" Header="Previous tab" Click="OnPreviousTab" />
-      </MenuItem>
-    </Menu>
+  <Panel>
+    <Grid x:Name="Shell" RowDefinitions="Auto,Auto,Auto,*">
+      <!--
+        Only what works so far is listed; the other items of the WinUI app come with their features. Shortcuts are assigned in code, and the
+        items are enabled and ticked there (MainWindow.Menus.cs).
+      -->
+      <Menu x:Name="MainMenu" AutomationProperties.Name="Menu bar">
+        <MenuItem Header="_File">
+          <MenuItem x:Name="OpenItem" Header="Open…" Click="OnOpen">
+            <MenuItem.Icon><PathIcon Data="{StaticResource OpenFileIcon}" /></MenuItem.Icon>
+          </MenuItem>
+          <MenuItem x:Name="OpenFolderItem" Header="Open folder…" Click="OnOpenFolder">
+            <MenuItem.Icon><PathIcon Data="{StaticResource FolderIcon}" /></MenuItem.Icon>
+          </MenuItem>
+          <MenuItem x:Name="MergeItem" Header="Merge files into one view…" Click="OnMergeFiles" />
+          <!-- FR-O1: filled from MainViewModel.RecentFiles. -->
+          <MenuItem x:Name="RecentMenu" Header="Recent files">
+            <MenuItem.Icon><PathIcon Data="{StaticResource RecentIcon}" /></MenuItem.Icon>
+          </MenuItem>
+          <Separator />
+          <MenuItem x:Name="CloseItem" Header="Close tab" Click="OnClose" />
+          <MenuItem x:Name="CloseOthersItem" Header="Close other tabs" Click="OnCloseOthers" />
+          <Separator />
+          <MenuItem Header="Exit" Click="OnExit" />
+        </MenuItem>
+        <MenuItem Header="_Edit">
+          <MenuItem x:Name="FindItem" Header="Find…" Click="OnFind">
+            <MenuItem.Icon><PathIcon Data="{StaticResource SearchIcon}" /></MenuItem.Icon>
+          </MenuItem>
+          <MenuItem x:Name="FindNextItem" Header="Find next" Click="OnFindNext" />
+          <MenuItem x:Name="FindPreviousItem" Header="Find previous" Click="OnFindPrevious" />
+          <MenuItem x:Name="FindAllItem" Header="Find all events containing…" Click="OnFindAll" />
+          <Separator />
+          <MenuItem x:Name="FilterItem" Header="Filter query…" Click="OnFocusFilter">
+            <MenuItem.Icon><PathIcon Data="{StaticResource FilterIcon}" /></MenuItem.Icon>
+          </MenuItem>
+          <MenuItem x:Name="ClearFiltersItem" Header="Clear all filters" Click="OnClearFilters" />
+        </MenuItem>
+        <MenuItem Header="_View">
+          <MenuItem x:Name="TailItem" Header="Tail" ToggleType="CheckBox" Click="OnTailClick" />
+          <MenuItem x:Name="PauseItem" Header="Pause tail" ToggleType="CheckBox" Click="OnPauseClick" />
+          <MenuItem x:Name="FollowRolledItem" Header="Follow the next file of a rolling log" ToggleType="CheckBox" Click="OnFollowRolledClick" />
+          <Separator />
+          <MenuItem x:Name="RefreshItem" Header="Refresh" Click="OnRefreshClick">
+            <MenuItem.Icon><PathIcon Data="{StaticResource RefreshIcon}" /></MenuItem.Icon>
+          </MenuItem>
+          <Separator />
+          <MenuItem x:Name="DetailPaneItem" Header="Details pane" ToggleType="CheckBox" Click="OnDetailPaneClick" />
+          <Separator />
+          <MenuItem x:Name="NewestFirstItem" Header="Newest events first" ToggleType="CheckBox" Click="OnNewestFirstClick" />
+          <MenuItem x:Name="WrapItem" Header="Wrap long messages" ToggleType="CheckBox" Click="OnWrapClick" />
+          <MenuItem x:Name="TimeColumnMenu" Header="Time column">
+            <MenuItem x:Name="TimeTimestampItem" Header="Timestamp" ToggleType="Radio" GroupName="TimeColumn" Click="OnTimeModeClick" />
+            <MenuItem x:Name="TimeSincePreviousItem" Header="Time since the previous event" ToggleType="Radio" GroupName="TimeColumn" Click="OnTimeModeClick" />
+            <MenuItem x:Name="TimeSinceSelectedItem" Header="Time since the selected event" ToggleType="Radio" GroupName="TimeColumn" Click="OnTimeModeClick" />
+          </MenuItem>
+          <Separator />
+          <!-- FR-F1: the format the log in front is read with; filled in code (built-in formats and custom templates). -->
+          <MenuItem x:Name="FormatMenu" Header="Format">
+            <MenuItem.Icon><PathIcon Data="{StaticResource FormatIcon}" /></MenuItem.Icon>
+          </MenuItem>
+        </MenuItem>
+        <MenuItem Header="_Navigate">
+          <MenuItem x:Name="GoToItem" Header="Go to event or time…" Click="OnGoTo" />
+          <Separator />
+          <MenuItem x:Name="NextProblemItem" Header="Next warning or error" Click="OnNextProblem" />
+          <MenuItem x:Name="PreviousProblemItem" Header="Previous warning or error" Click="OnPreviousProblem" />
+          <Separator />
+          <MenuItem x:Name="NextTabItem" Header="Next tab" Click="OnNextTab" />
+          <MenuItem x:Name="PreviousTabItem" Header="Previous tab" Click="OnPreviousTab" />
+        </MenuItem>
+      </Menu>
 
-    <!-- UX-3 / UX-7: non-blocking errors and hints. -->
-    <views:NoticeBar x:Name="NoticeBar" Grid.Row="1" Margin="8,4,8,8" Notice="{Binding Notice, Mode=TwoWay}" Closed="OnNoticeClosed" />
+      <views:LogTabs x:Name="Tabs" Grid.Row="1" AddRequested="OnAddTab" />
 
-    <Panel Grid.Row="2">
-      <views:EmptyStateView x:Name="EmptyState" IsVisible="{Binding ShowEmptyState}" OpenRequested="OnEmptyStateOpen"
-                            RecentFileRequested="OnRecentFileRequested" />
+      <!-- UX-3 / UX-7: non-blocking errors and hints. -->
+      <views:NoticeBar x:Name="NoticeBar" Grid.Row="2" Margin="8,4,8,8" Notice="{Binding Notice, Mode=TwoWay}" />
 
-      <!-- The log in front: its LogView, set in code. -->
-      <ContentControl x:Name="LogHost" IsVisible="{Binding HasLog}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+      <Panel Grid.Row="3">
+        <views:EmptyStateView x:Name="EmptyState" IsVisible="{Binding ShowEmptyState}" OpenRequested="OnEmptyStateOpen" OpenFolderRequested="OnEmptyStateOpenFolder"
+                              RecentFileRequested="OnRecentFileRequested" />
 
-      <!-- Shown until a file being opened has its first rows. -->
-      <Border IsVisible="{Binding IsLoading}" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="320" Padding="24"
-              CornerRadius="8" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
-        <StackPanel Spacing="12">
-          <TextBlock Text="{Binding LoadingText}" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" />
-          <ProgressBar IsIndeterminate="True" AutomationProperties.Name="Opening" />
-        </StackPanel>
-      </Border>
-    </Panel>
-  </Grid>
+        <!-- The log in front: its LogView, set in code. -->
+        <ContentControl x:Name="LogHost" IsVisible="{Binding HasLog}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+
+        <!-- Shown until a file being opened has its first rows; the open tabs stay meanwhile and the open can be cancelled. -->
+        <Panel x:Name="LoadingOverlay" IsVisible="{Binding IsLoading}">
+          <Border Classes="smoke" />
+          <Border HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="320" MaxWidth="480" Margin="16" Padding="24"
+                  CornerRadius="8" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+            <StackPanel Spacing="12">
+              <TextBlock Text="{Binding LoadingText}" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" />
+              <ProgressBar IsIndeterminate="True" AutomationProperties.Name="Opening" />
+              <Button x:Name="CancelLoadButton" Content="Cancel" HorizontalAlignment="Right" Click="OnCancelLoad" />
+            </StackPanel>
+          </Border>
+        </Panel>
+      </Panel>
+    </Grid>
+
+    <views:DialogHost x:Name="Dialogs" Covered="{Binding #Shell}" />
+  </Panel>
 </Window>

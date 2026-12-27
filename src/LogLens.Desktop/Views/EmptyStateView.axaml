@@ -11,9 +11,12 @@
       <StackPanel Spacing="12">
         <PathIcon Data="{StaticResource ImportIcon}" Width="48" Height="48" HorizontalAlignment="Center"
                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-        <TextBlock Classes="subtitle" Text="Drop log files here" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
+        <TextBlock Classes="subtitle" Text="Drop log files or a folder here" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
         <TextBlock x:Name="Hint" Classes="secondary" TextWrapping="Wrap" TextAlignment="Center" />
-        <Button x:Name="OpenButton" Classes="accent" Content="Open files…" HorizontalAlignment="Center" Margin="0,8,0,0" Click="OnOpenClick" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8" Margin="0,8,0,0">
+          <Button x:Name="OpenButton" Classes="accent" Content="Open files…" Click="OnOpenClick" />
+          <Button x:Name="OpenFolderButton" Content="Open folder…" Click="OnOpenFolderClick" />
+        </StackPanel>
 
         <!-- UX-2: recent files, newest first. -->
         <StackPanel x:Name="RecentPanel" Margin="0,16,0,0" Spacing="2" IsVisible="False">

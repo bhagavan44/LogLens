@@ -1,0 +1,96 @@
+<UserControl
+    x:Class="LogLens.Desktop.Views.LogTabs"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:views="using:LogLens.Desktop.Views">
+
+  <UserControl.Resources>
+    <!-- As the tabs of WinUI: the one in front has the surface of the log below it and an outline in the accent colour. -->
+    <ControlTheme x:Key="{x:Type views:LogTab}" TargetType="views:LogTab">
+      <Setter Property="Height" Value="32" />
+      <Setter Property="MinWidth" Value="80" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border x:Name="Shape" Background="{TemplateBinding Background}" BorderThickness="2,2,2,0" BorderBrush="Transparent" CornerRadius="8,8,0,0" Padding="8,0,4,0">
+            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto">
+              <PathIcon x:Name="MergedMark" Data="{StaticResource MergedIcon}" Width="14" Height="14" Margin="0,0,6,0" IsVisible="False" />
+              <Ellipse x:Name="LiveMark" Grid.Column="1" Width="8" Height="8" Margin="0,0,6,0" VerticalAlignment="Center" IsVisible="False"
+                       Fill="{DynamicResource SystemFillColorSuccessBrush}" />
+              <PathIcon x:Name="AttentionMark" Grid.Column="2" Data="{StaticResource PauseIcon}" Width="10" Height="10" Margin="0,0,6,0" IsVisible="False"
+                        Foreground="{DynamicResource SystemFillColorCautionBrush}" />
+              <TextBlock x:Name="PART_Title" Grid.Column="3" Text="{TemplateBinding Content}" FontSize="12" MaxWidth="240" TextTrimming="CharacterEllipsis"
+                         VerticalAlignment="Center" />
+              <!-- For the pointer: Ctrl+W, the menu of the tab and the File menu close a tab with the keyboard. -->
+              <Button x:Name="PART_Close" Grid.Column="4" Margin="6,0,0,0" Classes="subtle" Padding="6" Focusable="False" VerticalAlignment="Center"
+                      AutomationProperties.Name="Close tab">
+                <PathIcon Data="{StaticResource CloseIcon}" Width="10" Height="10" />
+              </Button>
+            </Grid>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:merged /template/ PathIcon#MergedMark">
+        <Setter Property="IsVisible" Value="True" />
+      </Style>
+      <Style Selector="^:live /template/ Ellipse#LiveMark">
+        <Setter Property="IsVisible" Value="True" />
+      </Style>
+      <Style Selector="^:attention /template/ PathIcon#AttentionMark">
+        <Setter Property="IsVisible" Value="True" />
+      </Style>
+      <Style Selector="^:pointerover">
+        <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+      </Style>
+      <Style Selector="^:selected">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Style Selector="^ /template/ Border#Shape">
+          <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+        </Style>
+      </Style>
+    </ControlTheme>
+    <ControlTheme x:Key="StripButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Width" Value="32" />
+      <Setter Property="Height" Value="32" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </ControlTheme>
+    <ControlTheme x:Key="ScrollButton" TargetType="RepeatButton" BasedOn="{StaticResource {x:Type RepeatButton}}">
+      <Setter Property="Width" Value="24" />
+      <Setter Property="Height" Value="32" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Focusable" Value="False" />
+    </ControlTheme>
+  </UserControl.Resources>
+
+  <!-- As wide as the tabs, so that + follows the last one; when they don't fit the strip scrolls and + stays in sight. -->
+  <DockPanel HorizontalAlignment="Left" Margin="8,2,8,0">
+    <Button x:Name="AddButton" Classes="subtle" DockPanel.Dock="Right" Theme="{StaticResource StripButton}" Click="OnAddClick" AutomationProperties.Name="Open files in new tabs">
+      <PathIcon Data="{StaticResource AddIcon}" Width="12" Height="12" />
+    </Button>
+    <RepeatButton x:Name="ScrollRightButton" Classes="subtle" DockPanel.Dock="Right" Theme="{StaticResource ScrollButton}" IsVisible="False" Click="OnScrollRightClick"
+                  AutomationProperties.Name="Scroll the tabs right">
+      <PathIcon Data="{StaticResource ChevronRightIcon}" Width="10" Height="10" />
+    </RepeatButton>
+    <RepeatButton x:Name="ScrollLeftButton" Classes="subtle" DockPanel.Dock="Left" Theme="{StaticResource ScrollButton}" IsVisible="False" Click="OnScrollLeftClick"
+                  AutomationProperties.Name="Scroll the tabs left">
+      <PathIcon Data="{StaticResource ChevronLeftIcon}" Width="10" Height="10" />
+    </RepeatButton>
+    <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" ScrollChanged="OnScrollChanged">
+      <TabStrip x:Name="Strip" SelectionChanged="OnSelectionChanged" AutomationProperties.Name="Open logs" AutomationProperties.ControlTypeOverride="Tab">
+        <TabStrip.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Orientation="Horizontal" />
+          </ItemsPanelTemplate>
+        </TabStrip.ItemsPanel>
+      </TabStrip>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

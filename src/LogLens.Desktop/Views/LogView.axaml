@@ -90,6 +90,8 @@
             <MenuItem x:Name="RowOnlyLevelItem" Header="Show only this level" Click="OnRowOnlyLevelClick" />
             <MenuItem x:Name="RowHideLevelItem" Header="Hide this level" Click="OnRowHideLevelClick" />
             <MenuItem x:Name="RowAroundItem" Header="Show events within ± 30 s of this one" Click="OnRowAroundClick" />
+            <Separator />
+            <MenuItem x:Name="RowFindAllItem" Header="Find all events containing…" Click="OnRowFindAllClick" />
           </MenuFlyout>
         </views:LogGrid.ContextFlyout>
       </views:LogGrid>
