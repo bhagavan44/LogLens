@@ -1,4 +1,4 @@
-using LogLens.Core;
+using System.IO.Enumeration;
 
 namespace LogLens.Infrastructure.Loading;
 
@@ -22,7 +22,12 @@ public static class FolderScanner
     /// <exception cref="DirectoryNotFoundException">The folder does not exist.</exception>
     /// <exception cref="UnauthorizedAccessException">The folder can't be read.</exception>
     /// <exception cref="IOException">The folder can't be read.</exception>
-    public static IReadOnlyList<LogFileInfo> Enumerate(string folder, string? patterns = null, bool includeSubfolders = false)
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled; a large tree takes long to walk.</exception>
+    public static IReadOnlyList<LogFileInfo> Enumerate(
+        string folder,
+        string? patterns = null,
+        bool includeSubfolders = false,
+        CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
 
@@ -31,7 +36,6 @@ public static class FolderScanner
         {
             RecurseSubdirectories = includeSubfolders,
             IgnoreInaccessible = true,
-            MatchCasing = MatchCasing.CaseInsensitive,
             AttributesToSkip = FileAttributes.System,
         };
 
@@ -41,20 +45,66 @@ public static class FolderScanner
             throw new DirectoryNotFoundException($"{folder} does not exist.");
         }
 
-        var found = new Dictionary<string, LogFileInfo>(LocalPath.Comparer);
-        foreach (var pattern in list)
+        // One walk for all patterns. The filter runs for every entry, so a cancelled scan stops also where nothing matches.
+        var files = new FileSystemEnumerable<FileInfo>(directory.FullName, (ref FileSystemEntry entry) => (FileInfo)entry.ToFileSystemInfo(), options)
         {
-            foreach (var info in directory.EnumerateFiles(pattern, options))
+            ShouldIncludePredicate = (ref FileSystemEntry entry) =>
             {
-                found.TryAdd(info.FullName, new LogFileInfo(info.FullName, info.Name, info.Length, info.LastWriteTime));
-                if (found.Count >= MaxFiles)
-                {
-                    break;
-                }
+                cancellationToken.ThrowIfCancellationRequested();
+                return !entry.IsDirectory && Matches(list, entry.FileName);
+            },
+        };
+
+        var found = new List<LogFileInfo>();
+        foreach (var info in files)
+        {
+            if (Target(info) is not { Exists: true } target)
+            {
+                continue; // a link to a file that is gone, or one deleted meanwhile
+            }
+
+            found.Add(new LogFileInfo(info.FullName, info.Name, target.Length, target.LastWriteTime));
+            if (found.Count >= MaxFiles)
+            {
+                break;
             }
         }
 
-        return [.. found.Values.OrderBy(f => f.Path, StringComparer.OrdinalIgnoreCase).ThenBy(f => f.Path, StringComparer.Ordinal)];
+        return [.. found.OrderBy(f => f.Path, StringComparer.OrdinalIgnoreCase).ThenBy(f => f.Path, StringComparer.Ordinal)];
+    }
+
+    /// <summary>
+    /// The file <paramref name="file"/> stands for. On Linux and macOS a log is often a link (the "current" file of a rolling log, container
+    /// logs), whose own size and time say nothing about the log. Null when the link leads nowhere.
+    /// </summary>
+    private static FileInfo? Target(FileInfo file)
+    {
+        if (OperatingSystem.IsWindows() || !file.Attributes.HasFlag(FileAttributes.ReparsePoint))
+        {
+            return file;
+        }
+
+        try
+        {
+            return file.ResolveLinkTarget(returnFinalTarget: true) as FileInfo;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null; // links in a circle, or no right to look
+        }
+    }
+
+    private static bool Matches(IReadOnlyList<string> patterns, ReadOnlySpan<char> name)
+    {
+        foreach (var pattern in patterns)
+        {
+            if (FileSystemName.MatchesSimpleExpression(pattern, name))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>The wildcards in <paramref name="patterns"/>; the default ones when it holds none that can be used.</summary>
