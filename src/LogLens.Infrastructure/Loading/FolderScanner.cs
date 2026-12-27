@@ -1,3 +1,5 @@
+using LogLens.Core;
+
 namespace LogLens.Infrastructure.Loading;
 
 /// <summary>A file offered by Open folder.</summary>
@@ -39,7 +41,7 @@ public static class FolderScanner
             throw new DirectoryNotFoundException($"{folder} does not exist.");
         }
 
-        var found = new Dictionary<string, LogFileInfo>(StringComparer.OrdinalIgnoreCase);
+        var found = new Dictionary<string, LogFileInfo>(LocalPath.Comparer);
         foreach (var pattern in list)
         {
             foreach (var info in directory.EnumerateFiles(pattern, options))
@@ -52,7 +54,7 @@ public static class FolderScanner
             }
         }
 
-        return [.. found.Values.OrderBy(f => f.Path, StringComparer.OrdinalIgnoreCase)];
+        return [.. found.Values.OrderBy(f => f.Path, StringComparer.OrdinalIgnoreCase).ThenBy(f => f.Path, StringComparer.Ordinal)];
     }
 
     /// <summary>The wildcards in <paramref name="patterns"/>; the default ones when it holds none that can be used.</summary>

@@ -11,8 +11,11 @@ public readonly record struct RemoteLocation(string UserName, string Host, int P
 {
     public const string Scheme = "sftp://";
 
-    /// <summary>Compares Windows file paths ignoring case, and SFTP file paths by login, host, port and the case-sensitive server path.</summary>
-    public static IEqualityComparer<string?> FilePathComparer { get; } = new LogFilePathComparer();
+    /// <summary>Compares local file paths as the platform does (<see cref="LocalPath"/>), and SFTP file paths by login, host, port and the case-sensitive server path.</summary>
+    public static IEqualityComparer<string?> FilePathComparer { get; } = new LogFilePathComparer(LocalPath.IgnoresCase);
+
+    /// <summary>Test seam: <see cref="FilePathComparer"/> for a platform whose local paths ignore case, or don't.</summary>
+    internal static IEqualityComparer<string?> ComparerFor(bool localIgnoresCase) => new LogFilePathComparer(localIgnoresCase);
 
     /// <summary>True for an <c>sftp://</c> location (which is never a local path).</summary>
     public static bool IsRemote(string? path) => path is not null && path.StartsWith(Scheme, StringComparison.OrdinalIgnoreCase);
@@ -97,8 +100,10 @@ public readonly record struct RemoteLocation(string UserName, string Host, int P
         return !host.IsEmpty;
     }
 
-    private sealed class LogFilePathComparer : IEqualityComparer<string?>
+    private sealed class LogFilePathComparer(bool localIgnoresCase) : IEqualityComparer<string?>
     {
+        private readonly StringComparer _local = localIgnoresCase ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+
         public bool Equals(string? x, string? y)
         {
             if (string.Equals(x, y, StringComparison.Ordinal))
@@ -108,7 +113,7 @@ public readonly record struct RemoteLocation(string UserName, string Host, int P
 
             if (!IsRemote(x) && !IsRemote(y))
             {
-                return StringComparer.OrdinalIgnoreCase.Equals(x, y);
+                return _local.Equals(x, y);
             }
 
             return TryParseParts(x, out var xUser, out var xHost, out var xPort, out var xPath)
@@ -127,7 +132,7 @@ public readonly record struct RemoteLocation(string UserName, string Host, int P
                     port, string.GetHashCode(serverPath));
             }
 
-            return path is null ? 0 : path.GetHashCode(IsRemote(path) ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
+            return path is null ? 0 : (IsRemote(path) ? StringComparer.Ordinal : _local).GetHashCode(path);
         }
     }
 
