@@ -277,16 +277,10 @@ public sealed partial class LogView : UserControl
     /// </summary>
     private void UpdateTimeHeader()
     {
-        var day = HeaderDay;
-        var title = TimeMode switch
-        {
-            TimeColumnMode.SincePrevious => "Since previous",
-            TimeColumnMode.SinceSelected => "Since selected",
-            _ => day is { } d ? TimeDisplay.DayHeader(d) : "Time",
-        };
-        TimeHeaderText.Text = title + (ViewModel.NewestFirst ? " ↓" : string.Empty);
-        AutomationProperties.SetName(TimeHeaderText, day is null ? TimeHeaderText.Text : $"Time, {TimeHeaderText.Text}");
-        ToolTipService.SetToolTip(TimeHeaderText, day is null ? null : "Every event is on this day, so the rows show the time only.");
+        var header = TimeColumnHeader.For(TimeMode, HeaderDay, ViewModel.NewestFirst);
+        TimeHeaderText.Text = header.Text;
+        AutomationProperties.SetName(TimeHeaderText, header.Name);
+        ToolTipService.SetToolTip(TimeHeaderText, header.ToolTip);
     }
 
     /// <summary>Sizes the header and the rows to the column layout and the wrap option; a hidden column is 0 wide.</summary>

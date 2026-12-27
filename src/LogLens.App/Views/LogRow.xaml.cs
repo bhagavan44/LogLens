@@ -113,7 +113,6 @@ public sealed partial class LogRow : UserControl
         TimeDisplay timeDisplay,
         TimeDisplay cellTimeDisplay)
     {
-        var time = timeDisplay.Time(e); // screen readers always get the whole timestamp
         var message = LogText.FirstLine(e.Message);
 
         // FR-G5: the cell shows the timestamp in the chosen zone and format, or the time since the row before it in time or the selected event.
@@ -152,10 +151,10 @@ public sealed partial class LogRow : UserControl
         HoverBg.Visibility = Visibility.Collapsed;
         FocusRect.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
 
-        // Screen readers get the level spelled out (UX-5: never colour alone, and "ERR" reads poorly).
+        // Screen readers get the level spelled out and the whole timestamp (UX-5).
         AutomationProperties.SetName(
             this,
-            $"{(bookmarked ? "Bookmarked, " : string.Empty)}{LogText.LevelName(e.Level)}, {time}, {message}{(e.Exception is null ? string.Empty : ", has exception")}{(context is null ? string.Empty : ", in " + context)}{(source is null ? string.Empty : ", from " + source)}");
+            LogText.RowName(e, timeDisplay, bookmarked, context, source));
     }
 
     /// <summary>

@@ -16,8 +16,8 @@ public enum TimeColumnMode
 }
 
 /// <summary>
-/// How an event is rendered as text in the grid, the detail pane and the clipboard. Kept in Core so it is unit-tested; the WinUI layer only
-/// adds colours. The timestamp helpers here show times as logged; a view with the user's zone and format uses <see cref="TimeDisplay"/>.
+/// How an event is rendered as text in the grid, the detail pane and the clipboard. Kept in Core so it is unit-tested; the user interface
+/// only adds colours. The timestamp helpers here show times as logged; a view with the user's zone and format uses <see cref="TimeDisplay"/>.
 /// </summary>
 public static class LogText
 {
@@ -93,5 +93,62 @@ public static class LogText
         ArgumentNullException.ThrowIfNull(message);
         var newline = message.IndexOf('\n');
         return newline < 0 ? message : message[..newline].TrimEnd('\r');
+    }
+
+    /// <summary>
+    /// The first line of <paramref name="message"/>, or the start of it when it is longer than <paramref name="maxLength"/>: a grid row shows
+    /// a few hundred characters at most, and laying out the 100,000 of a logged document for it would stall scrolling.
+    /// </summary>
+    public static string FirstLine(string message, int maxLength)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxLength);
+        if (message.Length <= maxLength)
+        {
+            return FirstLine(message);
+        }
+
+        var newline = message.AsSpan(0, maxLength).IndexOf('\n');
+        if (newline >= 0)
+        {
+            return message[..newline].TrimEnd('\r');
+        }
+
+        // Never half of a surrogate pair.
+        return message[..(char.IsHighSurrogate(message[maxLength - 1]) ? maxLength - 1 : maxLength)];
+    }
+
+    /// <summary>
+    /// <paramref name="line"/> for a cell of one line: control characters and Unicode line separators, which would break or garble the row, are
+    /// spaces. The length stays the same, so positions in the text (find highlights) still fit.
+    /// </summary>
+    public static string Printable(string line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        return line.AsSpan().IndexOfAnyInRange('\0', '\u001F') < 0 && line.AsSpan().IndexOfAnyInRange('\u007F', '\u009F') < 0 && line.AsSpan().IndexOfAny('\u2028', '\u2029') < 0
+            ? line
+            : string.Create(line.Length, line, static (cell, text) =>
+            {
+                for (var i = 0; i < cell.Length; i++)
+                {
+                    cell[i] = char.IsControl(text[i]) || text[i] is '\u2028' or '\u2029' ? ' ' : text[i];
+                }
+            });
+    }
+
+    /// <summary>
+    /// What a screen reader says for a row of the grid (UX-5): the level spelled out ("ERR" reads poorly, and colour says nothing), the whole
+    /// timestamp and message, and what the row shows with a mark or in the other columns.
+    /// </summary>
+    /// <param name="e">The event in the row.</param>
+    /// <param name="display">The user's zone and format, not the shorter form the cells may use.</param>
+    /// <param name="bookmarked">The row has the bookmark mark.</param>
+    /// <param name="context">The Context cell; null when the column is hidden or the event has none.</param>
+    /// <param name="source">The Source cell; null when the column is hidden.</param>
+    public static string RowName(LogEvent e, TimeDisplay display, bool bookmarked, string? context, string? source)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        ArgumentNullException.ThrowIfNull(display);
+        return $"{(bookmarked ? "Bookmarked, " : string.Empty)}{LevelName(e.Level)}, {display.Time(e)}, {FirstLine(e.Message)}{(e.Exception is null ? string.Empty : ", has exception")}{(context is null ? string.Empty : ", in " + context)}{(source is null ? string.Empty : ", from " + source)}";
     }
 }

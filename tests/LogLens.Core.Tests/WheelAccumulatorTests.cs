@@ -85,6 +85,21 @@ public class WheelAccumulatorTests
     }
 
     [Fact]
+    public void Parts_of_a_unit_add_up_and_what_is_no_number_is_ignored()
+    {
+        var wheel = new WheelAccumulator();
+        var total = 0;
+        for (var i = 0; i < 16; i++)
+        {
+            total += wheel.Add(-7.5);
+            total += wheel.Add(double.NaN);
+            total += wheel.Add(double.PositiveInfinity);
+        }
+
+        Assert.Equal(3, total);
+    }
+
+    [Fact]
     public void Extreme_deltas_do_not_overflow()
     {
         var wheel = new WheelAccumulator();
