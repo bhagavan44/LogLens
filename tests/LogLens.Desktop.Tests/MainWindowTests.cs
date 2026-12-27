@@ -67,7 +67,7 @@ public sealed class MainWindowTests : UiTest
         Render(window, "log");
         Assert.Equal("orders.log — LogLens", window.Title);
         Assert.False(Find<EmptyStateView>(window, "EmptyState").IsVisible);
-        Assert.Contains(Texts(window), t => t.StartsWith("1,200 events", StringComparison.Ordinal));
+        Assert.Equal(1200, Find<LogGrid>(window, "EventGrid").RowCount);
     }
 
     [AvaloniaFact]
@@ -246,14 +246,4 @@ public sealed class MainWindowTests : UiTest
 
     private static T Resource<T>(string key, ThemeVariant theme)
         => Application.Current!.TryGetResource(key, theme, out var value) ? Assert.IsAssignableFrom<T>(value) : throw new KeyNotFoundException(key);
-
-    private static Color PixelAt(WriteableBitmap frame, int x, int y)
-    {
-        using var buffer = frame.Lock();
-        var bytes = new byte[4];
-        System.Runtime.InteropServices.Marshal.Copy(buffer.Address + (y * buffer.RowBytes) + (x * 4), bytes, 0, 4);
-        return buffer.Format == Avalonia.Platform.PixelFormats.Bgra8888
-            ? Color.FromRgb(bytes[2], bytes[1], bytes[0])
-            : Color.FromRgb(bytes[0], bytes[1], bytes[2]);
-    }
 }

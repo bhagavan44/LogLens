@@ -21,6 +21,7 @@ public sealed partial class MainWindow : Window
     private static readonly FilePickerFileType AllFiles = new("All files") { Patterns = ["*"] };
 
     private readonly SettingsService _settings;
+    private readonly Dictionary<LogViewModel, LogView> _views = []; // one per tab, so each keeps its scroll position and selection
 
     public MainWindow(MainViewModel viewModel, SettingsService settings)
     {
@@ -45,10 +46,11 @@ public sealed partial class MainWindow : Window
             viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             viewModel.Tabs.CollectionChanged -= OnTabsChanged;
             settings.Changed -= OnSettingsChanged;
+            LogHost.Content = null; // the view lets go of its log
         };
 
         ApplyWindowSettings(settings.Current);
-        SyncTabItems();
+        SyncTabs();
         SyncRecentFiles();
     }
 
@@ -87,6 +89,10 @@ public sealed partial class MainWindow : Window
     {
         ThemeService.Apply(settings.Theme);
         ViewModel.TailByDefault = settings.TailByDefault;
+        foreach (var view in _views.Values)
+        {
+            view.ApplySettings(settings);
+        }
     }
 
     // ---------------------------------------------------------------- view-model → view
@@ -96,7 +102,7 @@ public sealed partial class MainWindow : Window
         switch (e.PropertyName)
         {
             case nameof(MainViewModel.CurrentLog):
-                SyncTabItems();
+                SyncTabs();
                 break;
             case nameof(MainViewModel.RecentFiles):
                 SyncRecentFiles();
@@ -104,10 +110,26 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnTabsChanged(object? sender, EventArgs e) => SyncTabItems();
+    private void OnTabsChanged(object? sender, EventArgs e) => SyncTabs();
 
-    private void SyncTabItems()
+    private LogView? CurrentView => LogHost.Content as LogView;
+
+    /// <summary>Keeps one view per open log, shows the one in front, and enables the menu items that need logs.</summary>
+    private void SyncTabs()
     {
+        // The log in front is still shown for a moment after its tab went.
+        foreach (var closed in _views.Keys.Except(ViewModel.Tabs).Where(log => log != ViewModel.CurrentLog).ToList())
+        {
+            _views.Remove(closed);
+        }
+
+        LogView? view = null;
+        if (ViewModel.CurrentLog is { } log && !_views.TryGetValue(log, out view))
+        {
+            view = _views[log] = new LogView(log, _settings);
+        }
+
+        LogHost.Content = view;
         CloseItem.IsEnabled = ViewModel.HasLog;
         CloseOthersItem.IsEnabled = NextTabItem.IsEnabled = PreviousTabItem.IsEnabled = ViewModel.Tabs.Count > 1;
     }
@@ -151,7 +173,7 @@ public sealed partial class MainWindow : Window
         }
         else
         {
-            LogHost.Focus();
+            CurrentView?.FocusList();
         }
     }
 

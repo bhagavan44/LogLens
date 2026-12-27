@@ -37,15 +37,8 @@
       <views:EmptyStateView x:Name="EmptyState" IsVisible="{Binding ShowEmptyState}" OpenRequested="OnEmptyStateOpen"
                             RecentFileRequested="OnRecentFileRequested" />
 
-      <!-- The log in front. -->
-      <ContentControl x:Name="LogHost" Content="{Binding CurrentLog}" IsVisible="{Binding HasLog}" Focusable="True"
-                      HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
-        <ContentControl.ContentTemplate>
-          <DataTemplate x:DataType="vm:LogViewModel">
-            <views:LogSummaryView />
-          </DataTemplate>
-        </ContentControl.ContentTemplate>
-      </ContentControl>
+      <!-- The log in front: its LogView, set in code. -->
+      <ContentControl x:Name="LogHost" IsVisible="{Binding HasLog}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
 
       <!-- Shown until a file being opened has its first rows. -->
       <Border IsVisible="{Binding IsLoading}" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="320" Padding="24"
