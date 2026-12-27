@@ -21,6 +21,7 @@ public sealed partial class MainWindow : Window
 {
     private readonly SettingsService _settings;
     private readonly Serilog.ILogger _log;
+    private readonly RemoteHosts _remoteHosts;
     private readonly AppPaths _paths;
     private readonly Dictionary<LogViewModel, LogView> _views = []; // one per tab, so each keeps its scroll position and selection
     private LogViewModel? _observedLog;
@@ -29,10 +30,11 @@ public sealed partial class MainWindow : Window
     // What the Time column shows (View ▸ Time column, FR-G5). Not saved: every start shows timestamps again.
     private TimeColumnMode _timeMode = TimeColumnMode.Timestamp;
 
-    public MainWindow(MainViewModel viewModel, SettingsService settings, AppPaths paths, Serilog.ILogger log)
+    public MainWindow(MainViewModel viewModel, SettingsService settings, RemoteHosts remoteHosts, AppPaths paths, Serilog.ILogger log)
     {
         ViewModel = viewModel;
         _settings = settings;
+        _remoteHosts = remoteHosts;
         _paths = paths;
         _log = log;
         DataContext = viewModel;
@@ -61,6 +63,8 @@ public sealed partial class MainWindow : Window
             settings.Changed -= OnSettingsChanged;
             ObserveLog(null);
             Tabs.Detach();
+            viewModel.RemembersSession = false; // closing the questions below ends the restore of a session: what it has so far is not the session
+            viewModel.CancelLoad();
             Dialogs.CloseAll();
             CloseHints();
             LogHost.Content = null; // the view lets go of its log
@@ -187,7 +191,11 @@ public sealed partial class MainWindow : Window
     /// <summary>Gives the focus to what the window shows: the log in front, or the Open button.</summary>
     private void FocusContent()
     {
-        if (ViewModel.IsLoading)
+        if (ViewModel.IsConnecting)
+        {
+            CancelConnectButton.Focus();
+        }
+        else if (ViewModel.IsLoading)
         {
             CancelLoadButton.Focus();
         }

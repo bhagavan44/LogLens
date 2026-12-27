@@ -74,6 +74,8 @@ public partial class App : Application
         desktop.MainWindow = window;
         desktop.Exit += (_, _) =>
         {
+            // Says goodbye to the SSH hosts (FR-O7), but doesn't wait for one that stopped answering.
+            Task.Run(services.GetRequiredService<RemoteHosts>().Close).Wait(TimeSpan.FromSeconds(2));
             Log.Information("LogLens closed");
             (Log as IDisposable)?.Dispose(); // flushes the file
         };

@@ -14,12 +14,15 @@ public sealed partial class EmptyStateView : UserControl
     public EmptyStateView()
     {
         InitializeComponent();
-        Hint.Text = $"or open them with the buttons below ({Shortcuts.Text(Shortcuts.Open)}, {Shortcuts.Text(Shortcuts.OpenFolder)}). Each file opens in a tab, or merge several into one view. LogLens reads logs written by Serilog, NLog and log4net, and never changes them.";
+        Hint.Text = $"or open them with the buttons below ({Shortcuts.Text(Shortcuts.Open)}, {Shortcuts.Text(Shortcuts.OpenFolder)}, {Shortcuts.Text(Shortcuts.OpenRemote)} for a remote host). Each file opens in a tab, or merge several into one view. LogLens reads logs written by Serilog, NLog and log4net, and never changes them.";
     }
 
     public event EventHandler? OpenRequested;
 
     public event EventHandler? OpenFolderRequested;
+
+    /// <summary>Remote host was clicked (FR-O7).</summary>
+    public event EventHandler? OpenRemoteRequested;
 
     /// <summary>A recent file was clicked; carries its path.</summary>
     public event EventHandler<string>? RecentFileRequested;
@@ -52,4 +55,6 @@ public sealed partial class EmptyStateView : UserControl
     private void OnOpenClick(object? sender, RoutedEventArgs e) => OpenRequested?.Invoke(this, EventArgs.Empty);
 
     private void OnOpenFolderClick(object? sender, RoutedEventArgs e) => OpenFolderRequested?.Invoke(this, EventArgs.Empty);
+
+    private void OnOpenRemoteClick(object? sender, RoutedEventArgs e) => OpenRemoteRequested?.Invoke(this, EventArgs.Empty);
 }

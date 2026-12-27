@@ -30,6 +30,8 @@ internal static class Shortcuts
 
     public static KeyGesture OpenFolder { get; } = new(Key.O, Command | KeyModifiers.Shift);
 
+    public static KeyGesture OpenRemote { get; } = new(Key.R, Command | KeyModifiers.Shift);
+
     public static KeyGesture CloseTab { get; } = new(Key.W, Command);
 
     // Ctrl on macOS too: Cmd+Tab switches between apps there.
@@ -88,6 +90,7 @@ internal static class Shortcuts
     [
         new("Open files", Open),
         new("Open folder", OpenFolder),
+        new("Open from remote host", OpenRemote),
         new("Close tab", CloseTab),
         new("Next / previous tab", NextTab, PreviousTab),
         new("Export events", Export),

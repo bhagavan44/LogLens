@@ -44,7 +44,7 @@ public abstract class UiTest : IDisposable
     protected UiTest()
     {
         Folder = Directory.CreateTempSubdirectory("loglens-ui-").FullName;
-        _services = AppServices.Create(new AppPaths(Folder, Folder), Serilog.Core.Logger.None);
+        _services = AppServices.Create(new AppPaths(Folder, Folder), Serilog.Core.Logger.None, Folder);
     }
 
     /// <summary>A folder of this test, deleted after it.</summary>

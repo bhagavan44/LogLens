@@ -1,0 +1,14 @@
+<views:AppDialog
+    x:Class="LogLens.Desktop.Views.SshPromptDialog"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:views="using:LogLens.Desktop.Views"
+    PreferredWidth="530">
+
+  <StackPanel Spacing="12">
+    <TextBlock x:Name="MessageText" TextWrapping="Wrap" />
+    <SelectableTextBlock x:Name="FingerprintText" FontFamily="{StaticResource CodeFontFamily}" TextWrapping="Wrap" IsVisible="False" IsTabStop="False"
+                         AutomationProperties.Name="Host key fingerprint" />
+    <views:PasswordBox x:Name="SecretBox" IsVisible="False" />
+  </StackPanel>
+</views:AppDialog>

@@ -13,10 +13,11 @@
                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
         <TextBlock Classes="subtitle" Text="Drop log files or a folder here" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
         <TextBlock x:Name="Hint" Classes="secondary" TextWrapping="Wrap" TextAlignment="Center" />
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8" Margin="0,8,0,0">
+        <WrapPanel HorizontalAlignment="Center" ItemSpacing="8" LineSpacing="8" Margin="0,8,0,0">
           <Button x:Name="OpenButton" Classes="accent" Content="Open files…" Click="OnOpenClick" />
           <Button x:Name="OpenFolderButton" Content="Open folder…" Click="OnOpenFolderClick" />
-        </StackPanel>
+          <Button x:Name="OpenRemoteButton" Content="Remote host…" Click="OnOpenRemoteClick" ToolTip.Tip="Open logs from an SSH host" />
+        </WrapPanel>
 
         <!-- UX-2: recent files, newest first. -->
         <StackPanel x:Name="RecentPanel" Margin="0,16,0,0" Spacing="2" IsVisible="False">

@@ -1,0 +1,23 @@
+<UserControl
+    x:Class="LogLens.Desktop.Views.FolderPathBar"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <UserControl.Styles>
+    <!-- A part of the path, or the arrow after it. -->
+    <Style Selector="Button.crumb">
+      <Setter Property="MinHeight" Value="26" />
+      <Setter Property="Padding" Value="6,3" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+
+  <!-- Each part opens its folder, the arrow after it lists that folder's sub-folders, the empty space types a path. -->
+  <Panel MinHeight="32">
+    <Border x:Name="Bar" Padding="2,0" CornerRadius="4" BorderThickness="1" ClipToBounds="True" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+            BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}" Tapped="OnBarTapped" SizeChanged="OnBarSizeChanged">
+      <StackPanel x:Name="Parts" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left" AutomationProperties.Name="Folder path" />
+    </Border>
+    <TextBox x:Name="PathBox" IsVisible="False" VerticalAlignment="Center" LostFocus="OnPathBoxLostFocus" KeyDown="OnPathBoxKeyDown" AutomationProperties.Name="Folder"
+             ToolTip.Tip="Type a folder and press Enter (Esc goes back to the path)" />
+  </Panel>
+</UserControl>
