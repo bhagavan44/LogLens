@@ -161,13 +161,13 @@ public sealed class MainWindowTests : UiTest
         await ViewModel.OpenAsync([WriteLog("a.log"), WriteLog("b.log")]);
         Assert.Equal("b.log", ViewModel.CurrentLog?.Document.FileName);
 
-        Press(window, Shortcuts.NextTab);
+        Press(window, Shortcuts.Current.NextTab);
         Assert.Equal("a.log", ViewModel.CurrentLog?.Document.FileName);
 
-        Press(window, Shortcuts.PreviousTab);
+        Press(window, Shortcuts.Current.PreviousTab);
         Assert.Equal("b.log", ViewModel.CurrentLog?.Document.FileName);
 
-        Press(window, Shortcuts.CloseTab);
+        Press(window, Shortcuts.Current.CloseTab);
         Assert.Equal("a.log", Assert.Single(ViewModel.Tabs).Document.FileName);
     }
 
@@ -185,18 +185,18 @@ public sealed class MainWindowTests : UiTest
         await WaitFor(() => ViewModel.CurrentLog is { IsLoading: false });
         var log = ViewModel.CurrentLog!;
 
-        Press(window, Shortcuts.Tail);
+        Press(window, Shortcuts.Current.Tail);
         Assert.True(log.IsFollowing);
         Assert.True(Find<MenuItem>(window, "TailItem").IsChecked);
-        Press(window, Shortcuts.PauseTail);
+        Press(window, Shortcuts.Current.PauseTail);
         Assert.True(Find<MenuItem>(window, "PauseItem").IsChecked);
         Assert.True(log.IsPaused);
-        Press(window, Shortcuts.Find);
+        Press(window, Shortcuts.Current.Find);
         Assert.True(log.FindBarVisible);
-        Press(window, Shortcuts.DetailPane);
+        Press(window, Shortcuts.Current.DetailPane);
         Assert.True(Settings.Current.DetailPaneHidden);
         Assert.False(Find<MenuItem>(window, "DetailPaneItem").IsChecked);
-        Press(window, Shortcuts.FocusQuery);
+        Press(window, Shortcuts.Current.FocusQuery);
         Assert.True(Find<QueryBox>(window, "Query").IsKeyboardFocusWithin);
     }
 

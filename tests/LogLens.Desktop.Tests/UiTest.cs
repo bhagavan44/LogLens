@@ -23,10 +23,13 @@ namespace LogLens.Desktop.Tests;
 internal static class TestApp
 {
     public static AppBuilder BuildAvaloniaApp()
-        => AppBuilder.Configure<App>()
+    {
+        Shortcuts.Current = new Shortcuts(DesktopKind.Linux);
+        return AppBuilder.Configure<App>()
             .UseSkia()
             .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
             .WithAppFonts();
+    }
 }
 
 /// <summary>
@@ -63,6 +66,7 @@ public abstract class UiTest : IDisposable
     {
         Settings.Update(s => s with { Theme = theme, HintsSeen = hintsSeen });
         _window = Service<MainWindow>();
+        _window.FileAssociations = null; // the ones of the user who runs the tests
         _window.Show();
         Dispatcher.UIThread.RunJobs();
         return _window;

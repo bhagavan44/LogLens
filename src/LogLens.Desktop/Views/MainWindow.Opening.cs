@@ -1,7 +1,9 @@
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using LogLens.Core.Diagnostics;
+using LogLens.Desktop.Services;
 using LogLens.ViewModels;
 
 namespace LogLens.Desktop.Views;
@@ -34,6 +36,31 @@ public sealed partial class MainWindow
 
     private void OnCancelLoad(object? sender, RoutedEventArgs e) => ViewModel.CancelLoad();
 
+    /// <summary>
+    /// macOS doesn't start LogLens again for a file opened in the Finder, but tells the one that runs. The same event comes for the file it
+    /// was started with, and for a click on its icon in the Dock.
+    /// </summary>
+    internal async void HandleActivation(ActivatedEventArgs e)
+    {
+        if (e.Kind is not (ActivationKind.File or ActivationKind.OpenUri or ActivationKind.Reopen))
+        {
+            return; // only another window lost or got the focus
+        }
+
+        BringToFront();
+        switch (e)
+        {
+            case FileActivatedEventArgs { Files: var items }:
+                var paths = LocalPaths(items);
+                await ViewModel.OpenAsync(paths.Usable);
+                NameUnreachable(paths.Unreachable);
+                break;
+            case ProtocolActivatedEventArgs { Uri: { IsAbsoluteUri: true, IsFile: true } uri }: // no other link opens anything
+                await ViewModel.OpenAsync([uri.LocalPath]);
+                break;
+        }
+    }
+
     // ---------------------------------------------------------------- pickers
 
     /// <summary>File ▸ Open: one or more files, each in a tab of its own (FR-O2).</summary>
@@ -50,7 +77,7 @@ public sealed partial class MainWindow
         var picked = await PickAsync(() => PickFilesAsync("Merge log files"));
         if (picked.Count == 1)
         {
-            ViewModel.Notice = new Notice(NoticeSeverity.Informational, "Choose two or more files", "A merged view combines several files. Select them together in the file dialog (Ctrl+click).");
+            ViewModel.Notice = new Notice(NoticeSeverity.Informational, "Choose two or more files", $"A merged view combines several files. Select them together in the file dialog ({Shortcuts.Current.AddClick}).");
             return;
         }
 

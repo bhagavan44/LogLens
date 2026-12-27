@@ -210,7 +210,7 @@ public sealed partial class RemoteDialog : AppDialog
 
     private void OnDialogKeyDown(object? sender, KeyEventArgs e)
     {
-        if (ViewModel.IsBrowse && Shortcuts.FocusQuery.Matches(e))
+        if (ViewModel.IsBrowse && Shortcuts.Current.FocusQuery.Matches(e))
         {
             e.Handled = true;
             PathBar.BeginTyping();

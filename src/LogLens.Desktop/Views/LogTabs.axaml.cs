@@ -31,7 +31,7 @@ public sealed partial class LogTabs : UserControl
     {
         InitializeComponent();
         TextElement.SetFontFeatures(this, AppFonts.Verbatim); // file names as written
-        ToolTip.SetTip(AddButton, $"Open files ({Shortcuts.Text(Shortcuts.Open)})");
+        ToolTip.SetTip(AddButton, $"Open files ({Shortcuts.Current.Text(Shortcuts.Current.Open)})");
         Scroller.AddHandler(PointerWheelChangedEvent, OnWheel, RoutingStrategies.Tunnel);
 
         // Tabs mark presses as handled when they select.
@@ -135,7 +135,7 @@ public sealed partial class LogTabs : UserControl
     {
         var tab = new LogTab(log);
         tab.CloseRequested += (_, _) => _viewModel!.CloseTab(log);
-        var close = new MenuItem { Header = "Close tab", InputGesture = Shortcuts.CloseTab };
+        var close = new MenuItem { Header = "Close tab", InputGesture = Shortcuts.Current.CloseTab };
         close.Click += (_, _) => _viewModel!.CloseTab(log);
         var closeOthers = new MenuItem { Header = "Close other tabs" };
         closeOthers.Click += (_, _) => _viewModel!.CloseOthers(log);

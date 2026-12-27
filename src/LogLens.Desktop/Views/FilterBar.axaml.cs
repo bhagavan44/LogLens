@@ -18,10 +18,10 @@ public sealed partial class FilterBar : UserControl
     public FilterBar()
     {
         InitializeComponent();
-        ToolTip.SetTip(TailButton, $"Show new events as they are written ({Shortcuts.Text(Shortcuts.Tail)})");
+        ToolTip.SetTip(TailButton, $"Show new events as they are written ({Shortcuts.Current.Text(Shortcuts.Current.Tail)})");
         ToolTip.SetTip(PauseButton, "Hold back new events so the list stays still; they are kept and shown on resume");
-        ToolTip.SetTip(RefreshButton, $"Read what was written since ({Shortcuts.Text(Shortcuts.Refresh)})");
-        ToolTip.SetTip(DetailPaneButton, $"Hide or show the details pane ({Shortcuts.Text(Shortcuts.DetailPane)})");
+        ToolTip.SetTip(RefreshButton, $"Read what was written since ({Shortcuts.Current.Text(Shortcuts.Current.Refresh)})");
+        ToolTip.SetTip(DetailPaneButton, $"Hide or show the details pane ({Shortcuts.Current.Text(Shortcuts.Current.DetailPane)})");
         Query.Applied += (_, _) => Finished?.Invoke(this, EventArgs.Empty);
     }
 

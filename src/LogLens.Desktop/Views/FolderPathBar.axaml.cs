@@ -33,7 +33,7 @@ public sealed partial class FolderPathBar : UserControl
     public FolderPathBar()
     {
         InitializeComponent();
-        ToolTip.SetTip(Bar, $"Click to type a folder ({Services.Shortcuts.Text(Services.Shortcuts.FocusQuery)})");
+        ToolTip.SetTip(Bar, $"Click to type a folder ({Services.Shortcuts.Current.Text(Services.Shortcuts.Current.FocusQuery)})");
     }
 
     /// <summary>Whose folder is shown; null for none.</summary>

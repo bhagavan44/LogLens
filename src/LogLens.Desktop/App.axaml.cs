@@ -71,6 +71,23 @@ public partial class App : Application
 
         var window = services.GetRequiredService<MainWindow>();
         _window = window;
+        if (window.NativeMenus is { } menus)
+        {
+            NativeMenu.SetMenu(this, menus.Application); // now: Avalonia puts an About of its own there when it finds none
+        }
+
+        if (PlatformSettings is { } system)
+        {
+            var settings = services.GetRequiredService<SettingsService>();
+            system.ColorValuesChanged += (_, _) => ThemeService.Apply(settings.Current.Theme); // the contrast (UX-6)
+        }
+
+        // macOS: a file opened in the Finder, also the one LogLens was started with. It arrives when the main loop runs, after the window is made.
+        if (this.TryGetFeature<IActivatableLifetime>() is { } activation)
+        {
+            activation.Activated += (_, e) => window.HandleActivation(e);
+        }
+
         desktop.MainWindow = window;
         desktop.Exit += (_, _) =>
         {

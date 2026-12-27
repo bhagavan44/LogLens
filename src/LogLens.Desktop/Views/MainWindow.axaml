@@ -45,7 +45,7 @@
             <MenuItem.Icon><PathIcon Data="{StaticResource SettingsIcon}" /></MenuItem.Icon>
           </MenuItem>
           <Separator />
-          <MenuItem Header="Exit" Click="OnExit" />
+          <MenuItem x:Name="ExitItem" Header="Exit" Click="OnExit" />
         </MenuItem>
         <MenuItem Header="_Edit">
           <MenuItem x:Name="FindItem" Header="Find…" Click="OnFind">

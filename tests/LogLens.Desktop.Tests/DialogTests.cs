@@ -55,8 +55,8 @@ public sealed class DialogTests : LogViewTest
 
         // Neither code nor shortcuts nor a click get behind it.
         view.FocusList();
-        Press(window, Shortcuts.CloseTab.Key, RawInputModifiers.Control);
-        Press(window, Shortcuts.Find.Key, RawInputModifiers.Control);
+        Press(window, Shortcuts.Current.CloseTab.Key, RawInputModifiers.Control);
+        Press(window, Shortcuts.Current.Find.Key, RawInputModifiers.Control);
         window.MouseDown(new Point(5, 400), MouseButton.Left);
         window.MouseUp(new Point(5, 400), MouseButton.Left);
         Dispatcher.UIThread.RunJobs();

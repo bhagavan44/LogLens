@@ -38,10 +38,10 @@ public sealed partial class LogView : UserControl
         InitializeComponent();
         TextElement.SetFontFeatures(this, AppFonts.Verbatim); // what is in the log, and only that, wherever it is shown
         Filters.Settings = settings;
-        RowCopyItem.InputGesture = Shortcuts.Copy; // the grid handles them
-        RowCopyRawItem.InputGesture = Shortcuts.CopyRaw;
-        RowBookmarkItem.InputGesture = Shortcuts.ToggleBookmark; // in the menu bar, as is
-        RowFindAllItem.InputGesture = Shortcuts.FindAll;
+        RowCopyItem.InputGesture = Shortcuts.Current.Copy; // the grid handles them
+        RowCopyRawItem.InputGesture = Shortcuts.Current.CopyRaw;
+        RowBookmarkItem.InputGesture = Shortcuts.Current.ToggleBookmark; // in the menu bar, as is
+        RowFindAllItem.InputGesture = Shortcuts.Current.FindAll;
 
         foreach (var grip in new[] { TimeGrip, ContextGrip, SourceGrip })
         {

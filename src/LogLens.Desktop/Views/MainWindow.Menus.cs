@@ -18,35 +18,94 @@ public sealed partial class MainWindow
         FormatMenu, GoToItem, NextProblemItem, PreviousProblemItem, ToggleBookmarkItem, NextBookmarkItem, PreviousBookmarkItem,
     ];
 
-    /// <summary>The shortcuts of the menu (UX-1). An item shows its own, and the keys do nothing while the item is off.</summary>
-    private void AssignShortcuts()
-    {
-        Assign(OpenItem, Shortcuts.Open);
-        Assign(OpenFolderItem, Shortcuts.OpenFolder);
-        Assign(OpenRemoteItem, Shortcuts.OpenRemote);
-        Assign(ExportItem, Shortcuts.Export);
-        Assign(CloseItem, Shortcuts.CloseTab);
-        Assign(FindItem, Shortcuts.Find);
-        Assign(FindNextItem, Shortcuts.FindNext);
-        Assign(FindPreviousItem, Shortcuts.FindPrevious);
-        Assign(FindAllItem, Shortcuts.FindAll);
-        Assign(FilterItem, Shortcuts.FocusQuery);
-        Assign(TailItem, Shortcuts.Tail);
-        Assign(PauseItem, Shortcuts.PauseTail);
-        Assign(RefreshItem, Shortcuts.Refresh);
-        Assign(DetailPaneItem, Shortcuts.DetailPane);
-        Assign(GoToItem, Shortcuts.GoTo);
-        Assign(NextProblemItem, Shortcuts.NextProblem);
-        Assign(PreviousProblemItem, Shortcuts.PreviousProblem);
-        Assign(ToggleBookmarkItem, Shortcuts.ToggleBookmark);
-        Assign(NextBookmarkItem, Shortcuts.NextBookmark);
-        Assign(PreviousBookmarkItem, Shortcuts.PreviousBookmark);
-        Assign(NextTabItem, Shortcuts.NextTab);
-        Assign(PreviousTabItem, Shortcuts.PreviousTab);
-        Assign(SettingsItem, Shortcuts.Settings);
-        Assign(ShortcutsItem, Shortcuts.Help);
+    /// <summary>The menu bar of macOS; null elsewhere.</summary>
+    internal NativeMenuBar? NativeMenus { get; private set; }
 
-        void Assign(MenuItem item, KeyGesture gesture) => Shortcuts.Assign(this, item, gesture, () => Dialogs.Current is null);
+    /// <summary>
+    /// The shortcuts of the menu (UX-1). An item shows its own, and the keys do nothing while the item is off. On macOS the menu itself moves
+    /// into the menu bar of the system, which then also listens for most of the keys.
+    /// </summary>
+    internal void SetUpMenu(Shortcuts keys)
+    {
+        var native = keys.Desktop == DesktopKind.MacOS;
+        KeyBindings.Clear();
+        Assign(OpenItem, keys.Open);
+        Assign(OpenFolderItem, keys.OpenFolder);
+        Assign(OpenRemoteItem, keys.OpenRemote);
+        Assign(ExportItem, keys.Export);
+        Assign(CloseItem, keys.CloseTab);
+        Assign(FindItem, keys.Find);
+        Assign(FindNextItem, keys.FindNext);
+        Assign(FindPreviousItem, keys.FindPrevious);
+        Assign(FindAllItem, keys.FindAll);
+        Assign(FilterItem, keys.FocusQuery);
+        Assign(TailItem, keys.Tail);
+        Assign(PauseItem, keys.PauseTail);
+        Assign(RefreshItem, keys.Refresh);
+        Assign(DetailPaneItem, keys.DetailPane);
+        Assign(GoToItem, keys.GoTo);
+        Assign(NextProblemItem, keys.NextProblem);
+        Assign(PreviousProblemItem, keys.PreviousProblem);
+        Assign(ToggleBookmarkItem, keys.ToggleBookmark);
+        Assign(NextBookmarkItem, keys.NextBookmark);
+        Assign(PreviousBookmarkItem, keys.PreviousBookmark);
+        Assign(NextTabItem, keys.NextTab);
+        Assign(PreviousTabItem, keys.PreviousTab);
+        Assign(SettingsItem, keys.Settings);
+        Assign(ShortcutsItem, keys.Help);
+
+        if (!native)
+        {
+            return;
+        }
+
+        MainMenu.IsVisible = false;
+        NativeMenus = new NativeMenuBar(MainMenu, [AboutItem, SettingsItem], [ExitItem], NoDialog); // the system adds Quit
+        NativeMenus.Window.Items.Insert(NativeMenus.Window.Items.Count - 1, WindowMenu()); // before Help
+        NativeMenu.SetMenu(this, NativeMenus.Window);
+        Dialogs.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == IsVisibleProperty)
+            {
+                NativeMenus.Refresh();
+            }
+        };
+
+        bool NoDialog() => Dialogs.Current is null;
+
+        void Assign(MenuItem item, KeyGesture gesture)
+        {
+            if (native && NativeMenuBar.Handles(gesture))
+            {
+                item.InputGesture = gesture;
+            }
+            else
+            {
+                Shortcuts.Assign(this, item, gesture, NoDialog);
+            }
+        }
+    }
+
+    /// <summary>The Window menu every macOS app has.</summary>
+    private NativeMenuItem WindowMenu()
+    {
+        var minimize = new NativeMenuItem("Minimize") { Gesture = new KeyGesture(Key.M, KeyModifiers.Meta) };
+        minimize.Click += (_, _) => WindowState = WindowState.Minimized;
+        var zoom = new NativeMenuItem("Zoom");
+        zoom.Click += (_, _) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+        return new NativeMenuItem("Window") { Menu = [minimize, zoom] };
+    }
+
+    /// <summary>
+    /// Alt with a letter is for the menus and buttons that show it. When none has that letter, the text box with the focus must not get it as
+    /// text, which X11 would do. On macOS Option is how some characters are typed, and AltGr is another key.
+    /// </summary>
+    private static void OnAltKey(object? sender, KeyEventArgs e)
+    {
+        if (Shortcuts.Current.Desktop != DesktopKind.MacOS && e is { KeyModifiers: KeyModifiers.Alt or (KeyModifiers.Alt | KeyModifiers.Shift), Key: >= Key.A and <= Key.Z or >= Key.D0 and <= Key.D9 })
+        {
+            e.Handled = true;
+        }
     }
 
     // ---------------------------------------------------------------- the log in front

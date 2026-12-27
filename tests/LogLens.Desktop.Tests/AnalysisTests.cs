@@ -78,9 +78,9 @@ public class AnalysisTests : LogViewTest
         var path = WriteStructuredLog();
         var (window, view) = await Open(path, theme);
         Grid(view).RevealIndex(2);
-        Press(window, Key.F2, RawInputModifiers.Control);
+        Press(window, Key.B, RawInputModifiers.Control);
         Grid(view).RevealIndex(5);
-        Press(window, Key.F2, RawInputModifiers.Control);
+        Press(window, Key.B, RawInputModifiers.Control);
         Invoke(window, "BookmarksPanelItem");
         Dispatcher.UIThread.RunJobs();
 

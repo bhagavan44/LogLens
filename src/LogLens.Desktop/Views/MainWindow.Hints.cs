@@ -66,7 +66,7 @@ public sealed partial class MainWindow
             HintTip.Show(
                 CurrentView!.FilterTarget,
                 "Find what matters",
-                $"Type a query such as @l >= 'Warning' ({Shortcuts.Text(Shortcuts.FocusQuery)}); ? lists the syntax. Right-click a row to show or hide events like it. Saved keeps a filter for later.",
+                $"Type a query such as @l >= 'Warning' ({Shortcuts.Current.Text(Shortcuts.Current.FocusQuery)}); ? lists the syntax. Right-click a row to show or hide events like it. Saved keeps a filter for later.",
                 "Skip",
                 hasNext: true);
         }
