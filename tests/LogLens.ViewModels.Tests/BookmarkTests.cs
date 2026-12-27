@@ -206,6 +206,51 @@ public class BookmarkTests
         Assert.Equal("event 8", Assert.Single(loading.Bookmarks).Event.Message);
     }
 
+    // The last event is parsed again with every batch of a tail.
+    [Fact]
+    public void The_line_of_a_bookmark_stays_while_its_event_is_read_again()
+    {
+        var parser = LogFormats.SerilogText.CreateParser(PathA);
+        var vm = new LogViewModel(new LogDocument(PathA, LogFormats.SerilogText), new BookmarkService(new MemoryStateStore()));
+        Send(TestSupport.Lines(0, 4));
+        vm.ToggleBookmark(Find(vm, "event 4"));
+        vm.ToggleBookmark(Find(vm, "event 1"));
+        var items = vm.Bookmarks.ToArray();
+        items[1].Note = "being typed";
+        var listChanges = 0;
+        vm.Bookmarks.CollectionChanged += (_, _) => listChanges++;
+
+        Send(TestSupport.Lines(5, 9));
+
+        Assert.Equal(["event 1", "event 4"], vm.Bookmarks.Select(b => b.Event.Message));
+        Assert.Equal(items, vm.Bookmarks);
+        Assert.Equal(0, listChanges);
+        Assert.Equal("being typed", items[1].Note);
+        Assert.Same(vm.Document.Events[4], items[1].Event);
+        Assert.True(vm.IsBookmarked(vm.Document.Events[4]));
+        Assert.Equal(4, vm.RowOf(items[1]));
+
+        vm.ToggleBookmark(Find(vm, "event 2"));
+        Assert.Equal([items[0], items[1]], vm.Bookmarks.Where(b => b.Event.Message != "event 2"));
+        Assert.Equal(["event 1", "event 2", "event 4"], vm.Bookmarks.Select(b => b.Event.Message));
+
+        void Send(string text) => vm.HandleBatch(new ChunkBatch(text, parser.Append(text), 1, 2, true, PathA, "UTF-8"));
+    }
+
+    [Fact]
+    public void A_note_typed_in_one_tab_is_in_the_others_when_their_list_is_next_brought_up_to_date()
+    {
+        var service = new BookmarkService(new MemoryStateStore());
+        var one = Vm(service);
+        var two = Vm(service);
+        one.ToggleBookmark(Find(one, "Order 1 shipped"));
+        one.Bookmarks[0].Note = "first";
+
+        one.ToggleBookmark(Find(one, "cache hit"));
+
+        Assert.Equal("first", two.Bookmarks[0].Note);
+    }
+
     // ------------------------------------------------------------------ find all events containing (FR-N4)
 
     [Fact]

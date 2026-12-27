@@ -22,9 +22,9 @@ public sealed class BookmarkItem : ObservableObject
         _note = bookmark.Note;
     }
 
-    public LogEvent Event { get; }
+    public LogEvent Event { get; private set; }
 
-    public Bookmark Bookmark { get; }
+    public Bookmark Bookmark { get; private set; }
 
     public string TimeText => _owner.TimeDisplay.Time(Event);
 
@@ -53,6 +53,14 @@ public sealed class BookmarkItem : ObservableObject
                 _owner.SaveBookmarkNote(this, value);
             }
         }
+    }
+
+    /// <summary>The event was read again, or its note changed in another tab: the line stays, so a note being typed keeps the cursor.</summary>
+    internal void Update(LogEvent logEvent, Bookmark bookmark)
+    {
+        Event = logEvent;
+        Bookmark = bookmark;
+        SetProperty(ref _note, bookmark.Note, nameof(Note));
     }
 }
 
@@ -143,16 +151,17 @@ public sealed partial class LogViewModel
 
     /// <summary>
     /// Matches the stored bookmarks with the events from <paramref name="firstIndex"/> on (everything before it is unchanged): after a load, an
-    /// append, a re-read, or a bookmark added or removed in any tab.
+    /// append, a re-read, or a bookmark added or removed in any tab. A line whose bookmark is still there stays the same object.
     /// </summary>
     private void ResolveBookmarks(int firstIndex)
     {
-        var changed = false;
-        for (var i = Bookmarks.Count - 1; i >= 0 && Bookmarks[i].Event.Id >= firstIndex; i--)
+        var kept = Bookmarks.TakeWhile(b => b.Event.Id < firstIndex).Count();
+        var before = Bookmarks.Skip(kept).ToList();
+        var reusable = new List<BookmarkItem>(before);
+        var found = new List<BookmarkItem>();
+        foreach (var item in before)
         {
-            _bookmarkedIds.Remove(Bookmarks[i].Event.Id);
-            Bookmarks.RemoveAt(i);
-            changed = true;
+            _bookmarkedIds.Remove(item.Event.Id);
         }
 
         var events = Document.Events;
@@ -178,20 +187,43 @@ public sealed partial class LogViewModel
                 if (!string.Equals(file, lastFile, StringComparison.Ordinal))
                 {
                     lastFile = file;
-                    lastMap = file is not null && byFile.TryGetValue(file, out var found) ? found : null;
+                    lastMap = file is not null && byFile.TryGetValue(file, out var ofFile) ? ofFile : null;
                 }
 
                 // The timestamp keeps a bookmark off another event when the file was replaced since.
                 if (lastMap is not null && lastMap.TryGetValue(Document.OriginalOffset(e), out var bookmark) && bookmark.Timestamp == e.Timestamp)
                 {
-                    Bookmarks.Add(new BookmarkItem(this, e, bookmark));
+                    if (reusable.Find(b => b.Bookmark.IsSameEvent(bookmark)) is { } item)
+                    {
+                        reusable.Remove(item);
+                        item.Update(e, bookmark);
+                    }
+                    else
+                    {
+                        item = new BookmarkItem(this, e, bookmark);
+                    }
+
+                    found.Add(item);
                     _bookmarkedIds.Add(e.Id);
-                    changed = true;
                 }
             }
         }
 
-        if (changed)
+        foreach (var gone in reusable)
+        {
+            Bookmarks.Remove(gone);
+        }
+
+        // What is left is in the order of the events, as is what was found.
+        for (var i = 0; i < found.Count; i++)
+        {
+            if (kept + i >= Bookmarks.Count || !ReferenceEquals(Bookmarks[kept + i], found[i]))
+            {
+                Bookmarks.Insert(kept + i, found[i]);
+            }
+        }
+
+        if (before.Count > 0 || found.Count > 0)
         {
             OnPropertyChanged(nameof(HasBookmarks));
             BookmarksChanged?.Invoke(this, EventArgs.Empty);
