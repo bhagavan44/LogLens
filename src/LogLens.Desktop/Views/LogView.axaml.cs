@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Interactivity;
 using LogLens.Core.Collections;
 using LogLens.Core.Models;
@@ -12,18 +13,17 @@ using LogLens.ViewModels;
 namespace LogLens.Desktop.Views;
 
 /// <summary>
-/// One open log: the column headers and the event grid. All state lives in <see cref="LogViewModel"/> and <see cref="SettingsService"/>; this
-/// class only moves focus, reveals rows and lays out the columns.
+/// One open log: filters, find bar, event grid and detail pane. All state lives in <see cref="LogViewModel"/> and <see cref="SettingsService"/>; this
+/// class only moves focus, reveals rows and lays out the columns and the detail pane.
 /// </summary>
 public sealed partial class LogView : UserControl
 {
     private readonly SettingsService _settings;
     private AppSettings _applied = new();
-    private ColumnLayout _columns = new();
     private GridMetrics _metrics = GridMetrics.Default;
-    private double _gripStartWidth;
     private bool _autoSelected;
     private bool _shownBefore;
+    private bool _announcedNoMatches;
 
     public LogView(LogViewModel viewModel, SettingsService settings)
     {
@@ -31,6 +31,10 @@ public sealed partial class LogView : UserControl
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         DataContext = viewModel;
         InitializeComponent();
+        TextElement.SetFontFeatures(this, AppFonts.Verbatim); // what is in the log, and only that, wherever it is shown
+        Filters.Settings = settings;
+        RowCopyItem.InputGesture = Shortcuts.Copy; // the grid handles them
+        RowCopyRawItem.InputGesture = Shortcuts.CopyRaw;
 
         foreach (var grip in new[] { TimeGrip, ContextGrip, SourceGrip })
         {
@@ -45,15 +49,14 @@ public sealed partial class LogView : UserControl
         EventGrid.Source = viewModel.Events;
         EventGrid.AtEndChanged += OnGridAtEndChanged;
         EventGrid.PropertyChanged += OnGridPropertyChanged;
+        EventGrid.AddHandler(ContextRequestedEvent, OnRowMenuRequested, RoutingStrategies.Tunnel);
+        AddHandler(GotFocusEvent, OnDescendantGotFocus, handledEventsToo: true);
         ApplySettings(settings.Current);
     }
 
     public LogViewModel ViewModel { get; }
 
     private TextBlock[] HeaderTexts => [TimeHeaderText, LevelHeaderText, ContextHeaderText, MessageHeaderText, SourceHeaderText];
-
-    /// <summary>Moves the keyboard focus to the list.</summary>
-    public void FocusList() => EventGrid.Focus();
 
     // The view of a tab in the background is out of the window and listens to nothing.
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -88,6 +91,7 @@ public sealed partial class LogView : UserControl
         // The order, the layout and the rows may have changed while this tab was in the background.
         SyncOrder();
         SyncTimeColumn();
+        SyncTailTone();
 
         // Rows that arrived before the view was shown, or while its tab was in the background (where a tail kept following the end).
         var followLatest = ViewModel.FollowLatest;
@@ -126,14 +130,43 @@ public sealed partial class LogView : UserControl
             case nameof(LogViewModel.ColumnTimeDisplay):
                 SyncTimeColumn(); // the log now spans one day, or more than one
                 break;
+            case nameof(LogViewModel.SelectedEvent):
+                Details.ScrollToTop();
+                break;
+            case nameof(LogViewModel.DetailPaneHidden):
+                ApplyDetailPane();
+                break;
+            case nameof(LogViewModel.TailTone):
+                SyncTailTone();
+                break;
+            case nameof(LogViewModel.ShowNoMatches):
+                AnnounceNoMatches();
+                break;
         }
+    }
+
+    private void SyncTailTone()
+    {
+        TailStatusText.Classes.Set("live", ViewModel.TailTone == TailTone.Live);
+        TailStatusText.Classes.Set("attention", ViewModel.TailTone == TailTone.Attention);
+    }
+
+    // The empty list replaces the rows without moving the focus, so a screen reader has to be told once.
+    private void AnnounceNoMatches()
+    {
+        if (ViewModel.ShowNoMatches && !_announcedNoMatches)
+        {
+            Announcer.Say("No events match these filters");
+        }
+
+        _announcedNoMatches = ViewModel.ShowNoMatches;
     }
 
     // ------------------------------------------------------------------ view options (settings, FR-G1, FR-G3, FR-G6)
 
     /// <summary>
     /// Takes the settings a tab shows: the row order, wrapped messages, the column layout, the log font and row density (FR-P2), how timestamps
-    /// are shown (FR-G5, FR-P3) and the hide rules (FR-S6).
+    /// are shown (FR-G5, FR-P3), the hide rules (FR-S6) and the detail pane (FR-D6).
     /// </summary>
     public void ApplySettings(AppSettings settings)
     {
@@ -143,10 +176,14 @@ public sealed partial class LogView : UserControl
         ViewModel.NewestFirst = settings.NewestFirst;
         ViewModel.SetTimeDisplay(settings.ToTimeDisplay());
         ViewModel.SetHideRules(settings.HideRules);
+        ViewModel.DetailPaneHidden = settings.DetailPaneHidden;
+        _paneWidth = settings.DetailPaneWidth;
+        ApplyDetailPane();
 
         // The column labels are set in the log font, so a label never outsizes the cells under it (FontSize follows the metrics in ApplyLayout).
         var font = AppFonts.TextFont(settings.FontFamily);
         EventGrid.TextFont = font;
+        Details.SetTextFont(font, settings.FontSize);
         EventGrid.TimeDisplay = ViewModel.TimeDisplay;
         foreach (var header in HeaderTexts)
         {
@@ -241,63 +278,6 @@ public sealed partial class LogView : UserControl
         {
             AlignHeader();
         }
-    }
-
-    // ------------------------------------------------------------------ columns (FR-G1)
-
-    private void OnColumnMenuOpening(object? sender, EventArgs e)
-    {
-        ColumnTimeItem.IsChecked = _columns.ShowTime;
-        ColumnLevelItem.IsChecked = _columns.ShowLevel;
-        ColumnSourceItem.IsChecked = _columns.ShowSource;
-        ColumnSourceItem.IsEnabled = ViewModel.IsMerged;
-        ColumnContextItem.IsChecked = _columns.ShowContext;
-        ColumnContextItem.IsEnabled = ViewModel.HasSourceContext;
-    }
-
-    private void OnColumnToggleClick(object? sender, RoutedEventArgs e)
-        => CommitColumns(_columns with
-        {
-            ShowTime = ColumnTimeItem.IsChecked,
-            ShowLevel = ColumnLevelItem.IsChecked,
-            ShowSource = ColumnSourceItem.IsChecked,
-            ShowContext = ColumnContextItem.IsChecked,
-        });
-
-    private void OnColumnResetClick(object? sender, RoutedEventArgs e)
-        => CommitColumns(_columns with { TimeWidth = null, SourceWidth = null, ContextWidth = null });
-
-    private double GripWidth(object? grip)
-        => ReferenceEquals(grip, TimeGrip) ? _metrics.TimeColumnWidth
-            : ReferenceEquals(grip, ContextGrip) ? _metrics.ContextColumnWidth
-            : _metrics.SourceColumnWidth;
-
-    private ColumnLayout WithGripWidth(object? grip, double? width)
-        => ReferenceEquals(grip, TimeGrip) ? _columns with { TimeWidth = width }
-            : ReferenceEquals(grip, ContextGrip) ? _columns with { ContextWidth = width }
-            : _columns with { SourceWidth = width };
-
-    private void OnGripDragStarted(object? sender, EventArgs e) => _gripStartWidth = GripWidth(sender);
-
-    // While a header edge is dragged only this tab follows; the layout is saved (and every tab updated) when the drag ends.
-    private void OnGripDragDelta(object? sender, double delta) => PreviewColumns(WithGripWidth(sender, _gripStartWidth + delta));
-
-    private void OnGripDragCompleted(object? sender, EventArgs e) => CommitColumns(_columns);
-
-    private void OnGripNudged(object? sender, double delta) => CommitColumns(WithGripWidth(sender, GripWidth(sender) + delta));
-
-    private void OnGripReset(object? sender, EventArgs e) => CommitColumns(WithGripWidth(sender, null));
-
-    private void PreviewColumns(ColumnLayout layout)
-    {
-        _columns = layout.Normalised();
-        ApplyLayout();
-    }
-
-    private void CommitColumns(ColumnLayout layout)
-    {
-        PreviewColumns(layout);
-        _settings.Update(s => s with { Columns = _columns });
     }
 
     // ------------------------------------------------------------------ view-model → grid

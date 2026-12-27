@@ -1,0 +1,15 @@
+<UserControl
+    x:Class="LogLens.Desktop.Views.SaveFilterForm"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <StackPanel Width="320" Spacing="8">
+    <TextBlock Classes="bodyStrong" Text="Save filter" />
+    <TextBlock TextWrapping="Wrap" Text="Saves the query and the level buttons as they are now. Pick it again from the Saved menu in any log." />
+    <TextBox x:Name="NameBox" PlaceholderText="Name, e.g. Payment errors" MaxLength="80" AutomationProperties.Name="Saved filter name" TextChanged="OnNameChanged" KeyDown="OnNameKeyDown" />
+    <StackPanel Orientation="Horizontal" Spacing="6">
+      <Button x:Name="SaveButton" Classes="accent" Content="Save" IsEnabled="False" Click="OnSaveClick" />
+      <Button Content="Cancel" Click="OnCancelClick" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

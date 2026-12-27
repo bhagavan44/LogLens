@@ -2,7 +2,9 @@
     x:Class="LogLens.Desktop.Views.LogView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:views="using:LogLens.Desktop.Views">
+    xmlns:views="using:LogLens.Desktop.Views"
+    xmlns:vm="using:LogLens.ViewModels"
+    x:DataType="vm:LogViewModel">
 
   <UserControl.Styles>
     <Style Selector="Grid#HeaderGrid > TextBlock">
@@ -11,57 +13,130 @@
       <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
     <!-- The negative margin puts each grip over the gap next to its column. -->
-    <Style Selector="views|ColumnGrip">
+    <Style Selector="Grid#HeaderGrid > views|ColumnGrip">
       <Setter Property="Width" Value="9" />
       <Setter Property="Margin" Value="0,0,-8,0" />
       <Setter Property="HorizontalAlignment" Value="Right" />
       <Setter Property="ToolTip.Tip" Value="Drag to resize; double-click to reset" />
       <Setter Property="AutomationProperties.HelpText" Value="Left and right arrows resize the column; Home resets it." />
     </Style>
-    <Style Selector="views|ColumnGrip > Border">
+    <Style Selector="Grid#HeaderGrid > views|ColumnGrip > Border">
       <Setter Property="Width" Value="1" />
       <Setter Property="HorizontalAlignment" Value="Center" />
       <Setter Property="Background" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
     </Style>
+    <Style Selector="TextBlock#TailStatusText.live">
+      <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+    </Style>
+    <Style Selector="TextBlock#TailStatusText.attention">
+      <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+    </Style>
   </UserControl.Styles>
 
-  <!-- ===== Event list ===== -->
-  <Grid RowDefinitions="Auto,*" Background="{DynamicResource LayerFillColorDefaultBrush}">
-    <!-- Column widths are set from GridMetrics in code so they always match LogRow. Right-click for the column menu (FR-G1). -->
-    <Border x:Name="Header" Height="30" Background="Transparent" BorderThickness="0,1"
+  <Grid x:Name="Root" RowDefinitions="Auto,Auto,*,Auto" ColumnDefinitions="*,0">
+    <views:FilterBar x:Name="Filters" Grid.ColumnSpan="2" Finished="OnFiltersFinished" ClearRequested="OnClearFiltersRequested"
+                     DetailPaneRequested="OnDetailPaneRequested" />
+
+    <!-- FR-S3; Ctrl+F shows it. -->
+    <views:FindBar x:Name="Find" Grid.Row="1" Grid.ColumnSpan="2" IsVisible="{Binding FindBarVisible}" StepRequested="OnFindStepRequested"
+                   CloseRequested="OnFindCloseRequested" />
+
+    <!-- ===== Event list ===== -->
+    <Grid Grid.Row="2" RowDefinitions="Auto,*" Background="{DynamicResource LayerFillColorDefaultBrush}">
+      <!-- Column widths are set from GridMetrics in code so they always match LogRow; clipped where the list is too narrow for them. Right-click for the column menu (FR-G1). -->
+      <Border x:Name="Header" Height="30" Background="Transparent" BorderThickness="0,1" ClipToBounds="True"
+              BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
+        <Border.ContextFlyout>
+          <MenuFlyout Opening="OnColumnMenuOpening">
+            <MenuItem x:Name="ColumnTimeItem" Header="Time" ToggleType="CheckBox" Click="OnColumnToggleClick" />
+            <MenuItem x:Name="ColumnLevelItem" Header="Level" ToggleType="CheckBox" Click="OnColumnToggleClick" />
+            <MenuItem x:Name="ColumnContextItem" Header="Context (structured logs)" ToggleType="CheckBox" Click="OnColumnToggleClick" />
+            <MenuItem x:Name="ColumnSourceItem" Header="Source (merged views)" ToggleType="CheckBox" Click="OnColumnToggleClick" />
+            <Separator />
+            <MenuItem Header="Reset column widths" Click="OnColumnResetClick" />
+          </MenuFlyout>
+        </Border.ContextFlyout>
+
+        <Grid x:Name="HeaderGrid" ColumnSpacing="8" ColumnDefinitions="0,0,16,0,*,0">
+          <TextBlock x:Name="TimeHeaderText" Text="Time" />
+          <TextBlock x:Name="LevelHeaderText" Grid.Column="1" Text="Level" />
+          <TextBlock x:Name="ContextHeaderText" Grid.Column="3" Text="Context" />
+          <TextBlock x:Name="MessageHeaderText" Grid.Column="4" Text="Message" />
+          <TextBlock x:Name="SourceHeaderText" Grid.Column="5" Text="Source" />
+
+          <!-- Draggable column edges. -->
+          <views:ColumnGrip x:Name="TimeGrip" AutomationProperties.Name="Width of the Time column">
+            <Border />
+          </views:ColumnGrip>
+          <views:ColumnGrip x:Name="ContextGrip" Grid.Column="3" AutomationProperties.Name="Width of the Context column">
+            <Border />
+          </views:ColumnGrip>
+          <views:ColumnGrip x:Name="SourceGrip" Grid.Column="5" Direction="-1" Margin="-8,0,0,0" HorizontalAlignment="Left"
+                            AutomationProperties.Name="Width of the Source column">
+            <Border />
+          </views:ColumnGrip>
+        </Grid>
+      </Border>
+
+      <views:LogGrid x:Name="EventGrid" Grid.Row="1" SelectionChanged="OnGridSelectionChanged" RowPicked="OnRowPicked" CopyRequested="OnCopyRequested">
+        <views:LogGrid.ContextFlyout>
+          <MenuFlyout Opening="OnRowMenuOpening">
+            <MenuItem x:Name="RowCopyItem" Header="Copy" Click="OnCopyClick" />
+            <MenuItem x:Name="RowCopyRawItem" Header="Copy original lines" Click="OnCopyRawClick" />
+            <MenuItem Header="Copy as Markdown table" Click="OnCopyMarkdownClick" />
+            <Separator />
+            <MenuItem x:Name="RowShowLikeItem" Header="Show only events like this one" Click="OnRowShowLikeClick" />
+            <MenuItem x:Name="RowHideLikeItem" Header="Hide events like this one" Click="OnRowHideLikeClick" />
+            <MenuItem x:Name="RowOnlyLevelItem" Header="Show only this level" Click="OnRowOnlyLevelClick" />
+            <MenuItem x:Name="RowHideLevelItem" Header="Hide this level" Click="OnRowHideLevelClick" />
+            <MenuItem x:Name="RowAroundItem" Header="Show events within ± 30 s of this one" Click="OnRowAroundClick" />
+          </MenuFlyout>
+        </views:LogGrid.ContextFlyout>
+      </views:LogGrid>
+
+      <views:NoMatchesView x:Name="NoMatches" Grid.Row="1" IsVisible="{Binding ShowNoMatches}" ClearRequested="OnClearFiltersRequested" />
+
+      <!-- FR-T2: new events arrived while the list was scrolled away from the end. -->
+      <Button x:Name="NewEventsButton" Grid.Row="1" Classes="accent" Margin="0,0,0,16" CornerRadius="16" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+              IsVisible="{Binding HasPendingNewEvents}" Click="OnJumpToLatestClick" AutomationProperties.Name="{Binding PendingNewEventsLabel}"
+              AutomationProperties.HelpText="Jump to the latest event" AutomationProperties.LiveSetting="Polite">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <PathIcon Data="{StaticResource ArrowDownIcon}" Width="12" Height="12" />
+          <TextBlock Text="{Binding PendingNewEventsLabel}" />
+        </StackPanel>
+      </Button>
+    </Grid>
+
+    <!-- ===== Detail pane (FR-D1 … FR-D6): the active event ===== -->
+    <Border x:Name="DetailPane" Grid.Row="2" Grid.Column="1" Padding="12,8,0,0" BorderThickness="1,1,0,0"
             BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
-      <Border.ContextFlyout>
-        <MenuFlyout Opening="OnColumnMenuOpening">
-          <MenuItem x:Name="ColumnTimeItem" Header="Time" ToggleType="CheckBox" Click="OnColumnToggleClick" />
-          <MenuItem x:Name="ColumnLevelItem" Header="Level" ToggleType="CheckBox" Click="OnColumnToggleClick" />
-          <MenuItem x:Name="ColumnContextItem" Header="Context (structured logs)" ToggleType="CheckBox" Click="OnColumnToggleClick" />
-          <MenuItem x:Name="ColumnSourceItem" Header="Source (merged views)" ToggleType="CheckBox" Click="OnColumnToggleClick" />
-          <Separator />
-          <MenuItem Header="Reset column widths" Click="OnColumnResetClick" />
-        </MenuFlyout>
-      </Border.ContextFlyout>
+      <views:EventDetails x:Name="Details" CopyRequested="OnDetailCopyRequested" />
+    </Border>
 
-      <Grid x:Name="HeaderGrid" ColumnSpacing="8" ColumnDefinitions="0,0,16,0,*,0">
-        <TextBlock x:Name="TimeHeaderText" Text="Time" />
-        <TextBlock x:Name="LevelHeaderText" Grid.Column="1" Text="Level" />
-        <TextBlock x:Name="ContextHeaderText" Grid.Column="3" Text="Context" />
-        <TextBlock x:Name="MessageHeaderText" Grid.Column="4" Text="Message" />
-        <TextBlock x:Name="SourceHeaderText" Grid.Column="5" Text="Source" />
+    <!-- The pane's left edge: drag it, or focus it and use the arrow keys (FR-D6). Inside the pane, clear of the list's scrollbar. -->
+    <views:ColumnGrip x:Name="PaneGrip" Grid.Row="2" Grid.Column="1" Width="9" HorizontalAlignment="Left" Direction="-1"
+                      DragStarted="OnPaneDragStarted" DragDelta="OnPaneDragDelta" DragCompleted="OnPaneDragCompleted" Nudged="OnPaneNudged" ResetRequested="OnPaneReset"
+                      ToolTip.Tip="Drag to resize; double-click to reset" AutomationProperties.Name="Width of the details pane"
+                      AutomationProperties.HelpText="Left and right arrows resize the pane; Home resets it.">
+      <Border Width="3" Height="32" CornerRadius="1.5" HorizontalAlignment="Center" VerticalAlignment="Center"
+              Background="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
+    </views:ColumnGrip>
 
-        <!-- Draggable column edges. -->
-        <views:ColumnGrip x:Name="TimeGrip" AutomationProperties.Name="Width of the Time column">
-          <Border />
-        </views:ColumnGrip>
-        <views:ColumnGrip x:Name="ContextGrip" Grid.Column="3" AutomationProperties.Name="Width of the Context column">
-          <Border />
-        </views:ColumnGrip>
-        <views:ColumnGrip x:Name="SourceGrip" Grid.Column="5" Direction="-1" Margin="-8,0,0,0" HorizontalAlignment="Left"
-                          AutomationProperties.Name="Width of the Source column">
-          <Border />
-        </views:ColumnGrip>
+    <!-- ===== Status bar ===== -->
+    <Border Grid.Row="3" Grid.ColumnSpan="2" Padding="12,4" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="12">
+        <TextBlock x:Name="StatusText" Classes="caption secondary" Text="{Binding StatusText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                   AutomationProperties.HelpText="Status" />
+        <!-- UX-4: the first read runs in the background; the list is usable meanwhile. -->
+        <ProgressBar Grid.Column="1" Width="120" MinWidth="0" Maximum="1" VerticalAlignment="Center" Value="{Binding LoadProgress}" IsVisible="{Binding IsLoading}"
+                     AutomationProperties.Name="Loading progress" />
+        <TextBlock x:Name="TailStatusText" Grid.Column="2" Classes="caption secondary" Text="{Binding TailStatus}" VerticalAlignment="Center"
+                   AutomationProperties.LiveSetting="Polite" AutomationProperties.HelpText="Live state" />
+        <HyperlinkButton x:Name="StopButton" Grid.Column="3" Padding="4,0" FontSize="12" Content="Stop" IsVisible="{Binding IsLoading}" Click="OnStopLoadingClick"
+                         ToolTip.Tip="Stop reading the file; what was read stays" AutomationProperties.Name="Stop loading" />
       </Grid>
     </Border>
 
-    <views:LogGrid x:Name="EventGrid" Grid.Row="1" SelectionChanged="OnGridSelectionChanged" RowPicked="OnRowPicked" />
+    <views:Announcer x:Name="Announcer" />
   </Grid>
 </UserControl>
