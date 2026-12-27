@@ -10,6 +10,7 @@
         <ResourceInclude Source="/Themes/Colors.axaml" />
         <ResourceInclude Source="/Themes/Typography.axaml" />
         <ResourceInclude Source="/Themes/Icons.axaml" />
+        <ResourceInclude Source="/Themes/Dialogs.axaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Application.Resources>

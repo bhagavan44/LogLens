@@ -128,7 +128,7 @@ public partial class App : Application
         }
 
         ReportCrash(exception, source, survived: true);
-        window.ViewModel.ReportUnexpectedError(exception);
+        window.ReportUnexpectedError(exception);
         return true;
     }
 

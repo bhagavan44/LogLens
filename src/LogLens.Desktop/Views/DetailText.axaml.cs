@@ -25,6 +25,13 @@ public sealed partial class DetailText : UserControl
     {
         InitializeComponent();
         Box.AddHandler(RequestBringIntoViewEvent, OnBoxBringIntoView);
+        Box.PropertyChanged += (_, e) =>
+        {
+            if ((e.Property == TextBox.SelectionStartProperty || e.Property == TextBox.SelectionEndProperty) && Box.SelectionStart != Box.SelectionEnd)
+            {
+                Selected?.Invoke(this, EventArgs.Empty);
+            }
+        };
     }
 
     public string Text
@@ -38,6 +45,13 @@ public sealed partial class DetailText : UserControl
         get => GetValue(LabelProperty);
         set => SetValue(LabelProperty, value);
     }
+
+    /// <summary>Text was selected here.</summary>
+    public event EventHandler? Selected;
+
+    public string SelectedText => IsEffectivelyVisible ? Box.SelectedText : string.Empty;
+
+    public void ClearSelection() => Box.ClearSelection();
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {

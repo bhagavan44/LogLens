@@ -32,7 +32,7 @@ public sealed class MainWindowTests : UiTest
         var frame = Render(window, $"empty-{theme}");
 
         Assert.Equal("LogLens", window.Title);
-        Assert.Equal(["Drop log files here"], Texts(window).Where(t => t.StartsWith("Drop", StringComparison.Ordinal)));
+        Assert.Equal(["Drop log files or a folder here"], Texts(window).Where(t => t.StartsWith("Drop", StringComparison.Ordinal)));
         Assert.True(Find<Button>(window, "OpenButton").IsEffectivelyVisible);
         Assert.False(Find<StackPanel>(window, "RecentPanel").IsVisible);
         Assert.False(Find<NoticeBar>(window, "NoticeBar").IsVisible);
@@ -155,42 +155,6 @@ public sealed class MainWindowTests : UiTest
     }
 
     [AvaloniaFact]
-    public async Task Dropped_files_open_and_a_folder_is_not_accepted()
-    {
-        var window = ShowMainWindow();
-        var file = await window.StorageProvider.TryGetFileFromPathAsync(WriteLog("dropped.log"));
-        var folder = await window.StorageProvider.TryGetFolderFromPathAsync(Folder);
-
-        Assert.Equal(DragDropEffects.None, Drag(folder!));
-        Assert.Equal(DragDropEffects.Copy, Drag(file!));
-        window.DragDrop(new Point(300, 300), RawDragEventType.DragEnter, Data(file!), DragDropEffects.Copy);
-        window.DragDrop(new Point(300, 300), RawDragEventType.DragOver, Data(file!), DragDropEffects.Copy);
-        window.DragDrop(new Point(300, 300), RawDragEventType.Drop, Data(file!), DragDropEffects.Copy);
-        await WaitFor(() => ViewModel.CurrentLog is not null);
-
-        Assert.Equal("dropped.log — LogLens", window.Title);
-
-        DragDropEffects Drag(IStorageItem item)
-        {
-            var seen = DragDropEffects.Link;
-            void OnOver(object? sender, DragEventArgs e) => seen = e.DragEffects;
-            window.AddHandler(DragDrop.DragOverEvent, OnOver);
-            window.DragDrop(new Point(300, 300), RawDragEventType.DragEnter, Data(item), DragDropEffects.Copy);
-            window.DragDrop(new Point(300, 300), RawDragEventType.DragOver, Data(item), DragDropEffects.Copy);
-            window.DragDrop(new Point(300, 300), RawDragEventType.DragLeave, Data(item), DragDropEffects.Copy);
-            window.RemoveHandler(DragDrop.DragOverEvent, OnOver);
-            return seen;
-        }
-
-        static DataTransfer Data(IStorageItem item)
-        {
-            var data = new DataTransfer();
-            data.Add(DataTransferItem.CreateFile(item));
-            return data;
-        }
-    }
-
-    [AvaloniaFact]
     public async Task The_shortcuts_of_the_menus_work_while_they_are_closed()
     {
         var window = ShowMainWindow();
@@ -205,6 +169,85 @@ public sealed class MainWindowTests : UiTest
 
         Press(window, Shortcuts.CloseTab);
         Assert.Equal("a.log", Assert.Single(ViewModel.Tabs).Document.FileName);
+    }
+
+    [AvaloniaFact]
+    public async Task Every_command_of_the_log_has_its_shortcut_in_the_menu()
+    {
+        var window = ShowMainWindow();
+        var menu = Find<Menu>(window, "MainMenu");
+        var items = menu.Items.OfType<MenuItem>().SelectMany(top => top.Items.OfType<MenuItem>()).Where(i => i.InputGesture is not null).ToList();
+        Assert.Equal(window.KeyBindings.Select(b => b.Gesture.ToString()).Order(), items.Select(i => i.InputGesture!.ToString()).Order());
+        Assert.Equal(items.Count, items.Select(i => i.InputGesture).Distinct().Count());
+        Assert.Equal(["OpenItem", "OpenFolderItem", "DetailPaneItem"], items.Where(i => i.IsEnabled).Select(i => i.Name));
+
+        await ViewModel.OpenAsync([WriteLog("a.log", events: 50)]);
+        await WaitFor(() => ViewModel.CurrentLog is { IsLoading: false });
+        var log = ViewModel.CurrentLog!;
+
+        Press(window, Shortcuts.Tail);
+        Assert.True(log.IsFollowing);
+        Assert.True(Find<MenuItem>(window, "TailItem").IsChecked);
+        Press(window, Shortcuts.PauseTail);
+        Assert.True(Find<MenuItem>(window, "PauseItem").IsChecked);
+        Assert.True(log.IsPaused);
+        Press(window, Shortcuts.Find);
+        Assert.True(log.FindBarVisible);
+        Press(window, Shortcuts.DetailPane);
+        Assert.True(Settings.Current.DetailPaneHidden);
+        Assert.False(Find<MenuItem>(window, "DetailPaneItem").IsChecked);
+        Press(window, Shortcuts.FocusQuery);
+        Assert.True(Find<QueryBox>(window, "Query").IsKeyboardFocusWithin);
+    }
+
+    [AvaloniaFact]
+    public async Task The_view_menu_shows_and_changes_the_options()
+    {
+        var window = ShowMainWindow();
+        await ViewModel.OpenAsync([WriteLog("a.log")]);
+        await WaitFor(() => ViewModel.CurrentLog is { IsLoading: false });
+        var wrap = Find<MenuItem>(window, "WrapItem");
+        ((MenuItem)wrap.Parent!).Open();
+        Render(window, "menu-view");
+
+        Click(wrap, MenuItem.ClickEvent);
+        Assert.True(Settings.Current.WrapMessages);
+        Assert.True(wrap.IsChecked);
+
+        Click(Find<MenuItem>(window, "TimeSincePreviousItem"), MenuItem.ClickEvent);
+        Assert.True(Find<MenuItem>(window, "TimeSincePreviousItem").IsChecked);
+        Assert.False(Find<MenuItem>(window, "TimeTimestampItem").IsChecked);
+
+        await ViewModel.OpenAsync([WriteLog("b.log")]); // another tab has the same mode
+        Assert.Equal(Core.Models.TimeColumnMode.SincePrevious, Assert.IsType<LogView>(Find<ContentControl>(window, "LogHost").Content).TimeMode);
+    }
+
+    [AvaloniaFact]
+    public async Task The_format_menu_reads_the_log_again()
+    {
+        var window = ShowMainWindow();
+        var menu = Find<MenuItem>(window, "FormatMenu");
+        Assert.False(menu.IsEnabled);
+        await ViewModel.OpenAsync([WriteLog("a.log")]);
+        await WaitFor(() => ViewModel.CurrentLog is { IsLoading: false });
+        ((MenuItem)menu.Parent!).Open();
+        menu.Open();
+        Render(window, "menu-format");
+
+        var items = menu.Items.OfType<MenuItem>().ToList();
+        Assert.StartsWith("Detect automatically (", Text(items[0]), StringComparison.Ordinal);
+        Assert.True(items[0].IsChecked);
+        var clef = items.Single(i => Text(i) == ViewModel.AvailableFormats.First(f => f.Id == "clef").DisplayName);
+
+        Click(clef, MenuItem.ClickEvent);
+        await WaitFor(() => ViewModel.CurrentLog is { ChosenFormat.Id: "clef" });
+        await WaitFor(() => ViewModel is { Notice: not null, Tabs.Count: 1 });
+
+        items = [.. menu.Items.OfType<MenuItem>()];
+        Assert.Equal("Detect automatically", Text(items[0]));
+        Assert.Equal([Text(clef)], items.Where(i => i.IsChecked).Select(Text));
+
+        static string Text(MenuItem item) => ((TextBlock)item.Header!).Text!;
     }
 
     [AvaloniaFact]

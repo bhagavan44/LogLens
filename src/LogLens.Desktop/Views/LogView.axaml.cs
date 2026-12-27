@@ -35,6 +35,7 @@ public sealed partial class LogView : UserControl
         Filters.Settings = settings;
         RowCopyItem.InputGesture = Shortcuts.Copy; // the grid handles them
         RowCopyRawItem.InputGesture = Shortcuts.CopyRaw;
+        RowFindAllItem.InputGesture = Shortcuts.FindAll; // in the menu bar
 
         foreach (var grip in new[] { TimeGrip, ContextGrip, SourceGrip })
         {
@@ -56,6 +57,9 @@ public sealed partial class LogView : UserControl
 
     public LogViewModel ViewModel { get; }
 
+    /// <summary>Whether the list takes the focus when the view comes to the front.</summary>
+    public bool FocusOnLoad { get; set; } = true;
+
     private TextBlock[] HeaderTexts => [TimeHeaderText, LevelHeaderText, ContextHeaderText, MessageHeaderText, SourceHeaderText];
 
     // The view of a tab in the background is out of the window and listens to nothing.
@@ -74,7 +78,10 @@ public sealed partial class LogView : UserControl
     protected override void OnLoaded(RoutedEventArgs e)
     {
         base.OnLoaded(e);
-        FocusList();
+        if (FocusOnLoad)
+        {
+            FocusList();
+        }
     }
 
     private void Subscribe()
@@ -131,7 +138,7 @@ public sealed partial class LogView : UserControl
                 SyncTimeColumn(); // the log now spans one day, or more than one
                 break;
             case nameof(LogViewModel.SelectedEvent):
-                Details.ScrollToTop();
+                Details.Reset();
                 break;
             case nameof(LogViewModel.DetailPaneHidden):
                 ApplyDetailPane();

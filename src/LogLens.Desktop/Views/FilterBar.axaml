@@ -173,7 +173,7 @@
       </WrapPanel>
 
       <!-- Stays at the right end of the level row however the row wraps; its words say what a click does (FR-D6). -->
-      <Button x:Name="DetailPaneButton" Grid.Column="1" VerticalAlignment="Top" Background="Transparent" Click="OnDetailPaneClick"
+      <Button x:Name="DetailPaneButton" Classes="subtle" Grid.Column="1" VerticalAlignment="Top" Click="OnDetailPaneClick"
               AutomationProperties.Name="{Binding DetailPaneAction}">
         <StackPanel Classes="labelled">
           <PathIcon Data="{StaticResource DetailPaneIcon}" />

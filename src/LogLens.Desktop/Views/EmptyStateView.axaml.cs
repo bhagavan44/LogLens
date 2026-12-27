@@ -8,16 +8,18 @@ using LogLens.Desktop.Services;
 
 namespace LogLens.Desktop.Views;
 
-/// <summary>Shown when no file is open (UX-2): the drop zone, the Open button and the recent files.</summary>
+/// <summary>Shown when no file is open (UX-2): the drop zone, the Open buttons and the recent files.</summary>
 public sealed partial class EmptyStateView : UserControl
 {
     public EmptyStateView()
     {
         InitializeComponent();
-        Hint.Text = $"or open them with the button below ({Shortcuts.Text(Shortcuts.Open)}). LogLens reads logs written by Serilog, NLog and log4net, and never changes them.";
+        Hint.Text = $"or open them with the buttons below ({Shortcuts.Text(Shortcuts.Open)}, {Shortcuts.Text(Shortcuts.OpenFolder)}). Each file opens in a tab, or merge several into one view. LogLens reads logs written by Serilog, NLog and log4net, and never changes them.";
     }
 
     public event EventHandler? OpenRequested;
+
+    public event EventHandler? OpenFolderRequested;
 
     /// <summary>A recent file was clicked; carries its path.</summary>
     public event EventHandler<string>? RecentFileRequested;
@@ -48,4 +50,6 @@ public sealed partial class EmptyStateView : UserControl
     public void FocusOpen() => OpenButton.Focus();
 
     private void OnOpenClick(object? sender, RoutedEventArgs e) => OpenRequested?.Invoke(this, EventArgs.Empty);
+
+    private void OnOpenFolderClick(object? sender, RoutedEventArgs e) => OpenFolderRequested?.Invoke(this, EventArgs.Empty);
 }

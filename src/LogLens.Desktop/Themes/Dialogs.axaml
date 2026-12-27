@@ -1,0 +1,41 @@
+<!-- The frame of AppDialog, after WinUI's ContentDialog: the content on the dialog surface, the buttons on a strip below. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:views="using:LogLens.Desktop.Views">
+  <ControlTheme x:Key="{x:Type views:AppDialog}" TargetType="views:AppDialog">
+    <Setter Property="Margin" Value="16" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="MaxWidth" Value="{Binding PreferredWidth, RelativeSource={RelativeSource Self}}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border CornerRadius="8" BorderThickness="1" ClipToBounds="True" BorderBrush="{DynamicResource SurfaceStrokeColorDefaultBrush}"
+                Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" BoxShadow="0 8 24 0 #40000000">
+          <Grid RowDefinitions="Auto,*,Auto">
+            <Border Grid.RowSpan="2" Background="{DynamicResource LayerFillColorAltBrush}" />
+            <TextBlock Classes="subtitle" Text="{TemplateBinding Title}" TextWrapping="Wrap" Margin="24,20,24,12" AutomationProperties.HeadingLevel="1" />
+            <!-- The padding is inside, so that the scroll bar is at the edge and focus outlines are not cut off. -->
+            <ScrollViewer x:Name="PART_Scroller" Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel Margin="24,2,24,20" Spacing="8">
+                <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" TextWrapping="Wrap" />
+                <TextBlock x:Name="PART_Error" Classes="error" Text="{TemplateBinding Error}" AutomationProperties.LiveSetting="Assertive"
+                           IsVisible="{TemplateBinding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </ScrollViewer>
+            <Border Grid.Row="2" Padding="24,16" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
+              <UniformGrid x:Name="PART_Buttons" Rows="1" ColumnSpacing="8">
+                <UniformGrid.Styles>
+                  <Style Selector="Button">
+                    <Setter Property="HorizontalAlignment" Value="Stretch" />
+                    <Setter Property="HorizontalContentAlignment" Value="Center" />
+                  </Style>
+                </UniformGrid.Styles>
+                <Button x:Name="PART_Primary" Classes="accent" Content="{TemplateBinding PrimaryText}" />
+                <Button x:Name="PART_Secondary" Content="{TemplateBinding SecondaryText}" />
+                <Button x:Name="PART_Close" Content="{TemplateBinding CloseText}" />
+              </UniformGrid>
+            </Border>
+          </Grid>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+</ResourceDictionary>

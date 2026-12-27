@@ -1,0 +1,64 @@
+<views:AppDialog
+    x:Class="LogLens.Desktop.Views.OpenFolderDialog"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:views="using:LogLens.Desktop.Views"
+    xmlns:vm="using:LogLens.ViewModels"
+    x:DataType="vm:OpenFolderViewModel"
+    Title="Open folder"
+    PrimaryText="Open in tabs"
+    SecondaryText="Merge into one view"
+    IsPrimaryEnabled="{Binding CanOpen}"
+    IsSecondaryEnabled="{Binding CanMerge}"
+    PreferredWidth="610">
+
+  <!-- FR-O3: the log files of a folder, filtered by a pattern; open the chosen ones in tabs or merge them (FR-O4). -->
+  <StackPanel Spacing="10">
+    <SelectableTextBlock x:Name="FolderText" Classes="caption secondary" Text="{Binding Folder}" TextTrimming="CharacterEllipsis" IsTabStop="False"
+                         ToolTip.Tip="{Binding Folder}" />
+
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+      <StackPanel Spacing="4">
+        <TextBlock Text="Files matching" />
+        <TextBox x:Name="PatternBox" Text="{Binding Patterns}" PlaceholderText="*.txt;*.log;*.json;*.clef" AutomationProperties.Name="File name pattern"
+                 AutomationProperties.HelpText="Wildcards separated by semicolons, for example *.log;app-*.txt" />
+      </StackPanel>
+      <CheckBox x:Name="SubfoldersBox" Grid.Column="1" Content="Include subfolders" IsChecked="{Binding IncludeSubfolders}" VerticalAlignment="Bottom" />
+    </Grid>
+
+    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+      <TextBlock x:Name="CountText" Classes="caption" Text="{Binding Summary}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+      <HyperlinkButton x:Name="SelectAllButton" Grid.Column="1" Content="Select all" Padding="6,2" FontSize="12" Click="OnSelectAllClick" />
+      <HyperlinkButton x:Name="SelectNoneButton" Grid.Column="2" Content="Select none" Padding="6,2" FontSize="12" Click="OnSelectNoneClick" />
+    </Grid>
+
+    <Border BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="4" ClipToBounds="True">
+      <views:CheckList x:Name="FileList" Height="280" ItemsSource="{Binding Files}" SelectionChanged="OnSelectionChanged"
+               Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Log files in the folder">
+        <views:CheckList.Styles>
+          <Style Selector="ListBoxItem" x:DataType="vm:FolderFile">
+            <Setter Property="Padding" Value="10,2" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding Description}" />
+            <Setter Property="ToolTip.Tip" Value="{Binding Path}" />
+          </Style>
+        </views:CheckList.Styles>
+        <views:CheckList.ItemTemplate>
+          <DataTemplate x:DataType="vm:FolderFile">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+              <!-- Shows that the row is chosen; the row itself takes the click and the space bar. -->
+              <CheckBox IsChecked="{Binding $parent[ListBoxItem].IsSelected, Mode=OneWay}" IsHitTestVisible="False" Focusable="False" MinWidth="0" MinHeight="28"
+                        AutomationProperties.AccessibilityView="Raw" />
+              <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="2" Classes="secondary" Text="{Binding SizeText}" MinWidth="64" TextAlignment="Right" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="3" Classes="secondary" Text="{Binding WhenText}" VerticalAlignment="Center" />
+            </Grid>
+          </DataTemplate>
+        </views:CheckList.ItemTemplate>
+      </views:CheckList>
+    </Border>
+
+    <TextBlock Classes="caption secondary" TextWrapping="Wrap"
+               Text="Merging puts the chosen files into one list ordered by time, with a Source column. A merged view is a snapshot: it does not follow new events." />
+    <TextBlock x:Name="ScanErrorText" Classes="error" Text="{Binding Error}" IsVisible="{Binding HasError}" AutomationProperties.LiveSetting="Polite" />
+  </StackPanel>
+</views:AppDialog>

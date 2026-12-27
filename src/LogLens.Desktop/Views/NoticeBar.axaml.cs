@@ -15,9 +15,6 @@ public sealed partial class NoticeBar : UserControl
 
     public NoticeBar() => InitializeComponent();
 
-    /// <summary>The user closed the notice.</summary>
-    public event EventHandler? Closed;
-
     public Notice? Notice
     {
         get => GetValue(NoticeProperty);
@@ -44,9 +41,5 @@ public sealed partial class NoticeBar : UserControl
         }
     }
 
-    private void OnCloseClick(object? sender, RoutedEventArgs e)
-    {
-        SetCurrentValue(NoticeProperty, null);
-        Closed?.Invoke(this, EventArgs.Empty);
-    }
+    private void OnCloseClick(object? sender, RoutedEventArgs e) => SetCurrentValue(NoticeProperty, null);
 }
