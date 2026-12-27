@@ -410,7 +410,7 @@ which release carried each round.
 | **v1.x** – Structured formats | CLEF and classic JSON with auto-detect and a per-tab override, properties pane and property filters, Context column, custom templates | Structured logs | 1.1.0 |
 | **v1.x** – Other loggers | NLog, log4net, custom regex | Logs not written by Serilog | 1.2.0 |
 | **v1.x** – Remote hosts | Open logs over SSH / SFTP and Windows shares; remote tail | Logs on servers without RDP | 1.2.0 |
-| **v1.x** – Linux and macOS | A second front end on Avalonia beside the WinUI app, with the same features; packages for `linux-x64`, `linux-arm64`, `osx-x64` and `osx-arm64`. So far: the window with its menu and tabs, opening files and folders, merged views, session restore, recent files, notices, themes, single instance, and an open log with its grid, filters, find, Go to, event details, timeline, statistics, bookmarks and export | LogLens on every desktop | In development |
+| **v1.x** – Linux and macOS | A second front end on Avalonia beside the WinUI app, with the same features; packages for `linux-x64`, `linux-arm64`, `osx-x64` and `osx-arm64`. So far: the window with its menu and tabs, opening files and folders, merged views, session restore, recent files, notices, themes, single instance, and an open log with its grid, filters, find, Go to, event details, timeline, statistics, bookmarks and export, the settings, the first-run hints and the shortcut list | LogLens on every desktop | In development |
 
 ## 9. Future ideas
 
