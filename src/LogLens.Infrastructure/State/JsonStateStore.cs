@@ -33,7 +33,7 @@ public sealed class JsonStateStore(AppPaths paths) : IStateStore
 
 /// <summary>
 /// Reads and writes one JSON document. A write goes to a temporary file that is then swapped in, so a crash mid-write can't leave a truncated
-/// file; an unreadable file is moved aside (<c>*.corrupt</c>) and the default value is used.
+/// file; an unreadable file is moved aside (<c>*.corrupt</c>) and the default value is used. On Unix only the user can read the file.
 /// </summary>
 internal sealed class JsonFileStore<T>(string path, Func<T> createDefault)
     where T : class
@@ -78,11 +78,11 @@ internal sealed class JsonFileStore<T>(string path, Func<T> createDefault)
             var directory = Path.GetDirectoryName(path);
             if (!string.IsNullOrEmpty(directory))
             {
-                Directory.CreateDirectory(directory);
+                PrivateFiles.CreateFolder(directory);
             }
 
             var temp = path + ".tmp";
-            using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
+            using (var stream = PrivateFiles.Open(temp, FileMode.Create, FileAccess.Write))
             {
                 JsonSerializer.Serialize(stream, value, Options);
             }

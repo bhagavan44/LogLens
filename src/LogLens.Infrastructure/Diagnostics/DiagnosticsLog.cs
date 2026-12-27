@@ -20,7 +20,7 @@ public static class DiagnosticsLog
         ArgumentNullException.ThrowIfNull(paths);
         try
         {
-            Directory.CreateDirectory(paths.LogDirectory);
+            paths.CreateLogDirectory();
             return new LoggerConfiguration()
                 .MinimumLevel.Information()
                 .WriteTo.File(
