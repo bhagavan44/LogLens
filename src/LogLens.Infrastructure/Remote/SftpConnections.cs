@@ -22,7 +22,17 @@ public sealed record SshTarget(string Host, int Port, string UserName, string Ke
 /// <param name="KeyType">The key's algorithm, e.g. <c>ssh-ed25519</c>.</param>
 /// <param name="Fingerprint">OpenSSH-style <c>SHA256:…</c> fingerprint, to compare with <c>ssh-keygen -lf</c> on the server.</param>
 /// <param name="KeyBase64">The public key itself.</param>
-public sealed record HostKeyInfo(string KeyType, string Fingerprint, string KeyBase64);
+public sealed record HostKeyInfo(string KeyType, string Fingerprint, string KeyBase64)
+{
+    /// <summary>Where a server usually keeps this public key, for comparing the fingerprint there.</summary>
+    public string ServerFile => $"/etc/ssh/ssh_host_{KeyType switch
+    {
+        "ssh-ed25519" => "ed25519",
+        "ssh-rsa" => "rsa",
+        var t when t.StartsWith("ecdsa", StringComparison.Ordinal) => "ecdsa",
+        _ => "*",
+    }}_key.pub";
+}
 
 /// <summary>
 /// Asks the user for what connecting needs. Every method returns null / false when the user cancels. Called on the thread that called
@@ -52,6 +62,7 @@ public sealed class SftpConnections : IDisposable
     private static readonly string[] DefaultKeyNames = ["id_ed25519", "id_ecdsa", "id_rsa"];
 
     private readonly Dictionary<string, SftpConnection> _connections = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, TaskCompletionSource<SftpConnection?>> _connecting = new(StringComparer.Ordinal);
     private readonly IHostKeyTrust _trust;
     private readonly string _sshFolder;
     private readonly ILogger _log;
@@ -85,19 +96,89 @@ public sealed class SftpConnections : IDisposable
 
     /// <summary>
     /// Connects (or returns the existing connection): checks the host key — asking the user about an unknown one and refusing a changed
-    /// one — then signs in with the key file or the usual keys, asking for passphrases and finally a password as needed.
+    /// one — then signs in with the key file or the usual keys, asking for passphrases and finally a password as needed. Several calls for
+    /// one login share the first one's questions and its outcome.
     /// </summary>
     /// <exception cref="OperationCanceledException">The user cancelled a prompt, or <paramref name="cancellationToken"/> fired.</exception>
     /// <exception cref="SshConnectFailedException">The host can't be reached, its key changed, or a key file can't be used.</exception>
     public async Task<SftpConnection> ConnectAsync(SshTarget target, ISshPrompt prompt, CancellationToken cancellationToken = default)
     {
-        if (Find(target.ConnectionKey) is { } existing)
+        while (true)
         {
-            return existing;
-        }
+            cancellationToken.ThrowIfCancellationRequested();
+            TaskCompletionSource<SftpConnection?>? running;
+            var mine = new TaskCompletionSource<SftpConnection?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            lock (_gate)
+            {
+                if (_connections.TryGetValue(target.ConnectionKey, out var open) && !open.IsClosed)
+                {
+                    return open;
+                }
 
+                if (!_connecting.TryGetValue(target.ConnectionKey, out running))
+                {
+                    _connecting[target.ConnectionKey] = mine;
+                }
+            }
+
+            if (running is not null)
+            {
+                if (await running.Task.WaitAsync(cancellationToken) is { } shared)
+                {
+                    return shared;
+                }
+
+                continue; // the call that was connecting was given up: this one takes over
+            }
+
+            SftpConnection? connection = null;
+            Exception? failure = null;
+            try
+            {
+                connection = await SignInAsync(target, prompt, cancellationToken);
+                return connection;
+            }
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+            {
+                failure = ex; // also for a question the user declined: the others would only ask it again
+                throw;
+            }
+            finally
+            {
+                lock (_gate)
+                {
+                    _connecting.Remove(target.ConnectionKey);
+                }
+
+                if (failure is null)
+                {
+                    mine.SetResult(connection);
+                }
+                else
+                {
+                    mine.SetException(failure);
+                    _ = mine.Task.Exception; // there may be nobody else to see it
+                }
+            }
+        }
+    }
+
+    /// <summary>Connects to <paramref name="host"/> (<see cref="ConnectAsync"/>) to browse its folders. A Windows share needs no connection.</summary>
+    /// <exception cref="OperationCanceledException">The user cancelled a prompt, or <paramref name="cancellationToken"/> fired.</exception>
+    /// <exception cref="SshConnectFailedException">The host can't be reached, its key changed, or a key file can't be used.</exception>
+    public async Task<IRemoteFolders> OpenFoldersAsync(RemoteHost host, ISshPrompt prompt, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+        return host.Kind == RemoteHostKind.WindowsShare
+            ? new ShareFolders(host)
+            : new SftpFolders(await ConnectAsync(SshTarget.From(host), prompt, cancellationToken), host);
+    }
+
+    private async Task<SftpConnection> SignInAsync(SshTarget target, ISshPrompt prompt, CancellationToken cancellationToken)
+    {
+        target = target with { KeyFile = SshConfig.ExpandHome(target.KeyFile, Path.GetDirectoryName(_sshFolder) ?? _sshFolder) };
         var credentials = new Credentials();
-        var encryptedDefaults = LoadKeys(target, credentials);
+        var encryptedDefaults = await Task.Run(() => LoadKeys(target, credentials), cancellationToken);
         if (target.KeyFile.Length > 0 && credentials.Keys.Count == 0)
         {
             // The chosen key is encrypted: ask for its passphrase up front.
@@ -111,7 +192,7 @@ public sealed class SftpConnections : IDisposable
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var outcome = await Task.Run(() => Attempt(target, credentials, known), cancellationToken);
+            var outcome = await AttemptAsync(target, credentials, known, cancellationToken);
 
             switch (outcome)
             {
@@ -225,7 +306,11 @@ public sealed class SftpConnections : IDisposable
             {
                 // encrypted: the caller asks for the passphrase
             }
-            catch (Exception ex) when (ex is SshException or IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or FormatException)
+            catch (UnauthorizedAccessException ex)
+            {
+                throw new SshConnectFailedException($"LogLens isn't allowed to read the key file {target.KeyFile}. Check its permissions.", ex);
+            }
+            catch (Exception ex) when (ex is SshException or IOException or ArgumentException or NotSupportedException or FormatException)
             {
                 throw new SshConnectFailedException($"The key file {Path.GetFileName(target.KeyFile)} can't be used: {ex.Message}", ex);
             }
@@ -276,10 +361,10 @@ public sealed class SftpConnections : IDisposable
 
             try
             {
-                credentials.Keys.Add(new PrivateKeyFile(keyFile, passphrase));
+                credentials.Keys.Add(await Task.Run(() => new PrivateKeyFile(keyFile, passphrase), cancellationToken)); // slow on purpose
                 return;
             }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
+            catch (Exception ex) when (ex is not OutOfMemoryException && !cancellationToken.IsCancellationRequested)
             {
                 problem = "That passphrase didn't unlock the key. Try again.";
             }
@@ -299,6 +384,28 @@ public sealed class SftpConnections : IDisposable
     private sealed record AuthenticationFailed(string Reason) : Outcome;
 
     private sealed record Failed(string Message, Exception Exception) : Outcome;
+
+    /// <summary>
+    /// <see cref="Attempt"/> on a worker thread. Cancelling returns at once: SSH.NET can't be interrupted, so the attempt runs on until it
+    /// ends or times out, and a connection it still makes is closed.
+    /// </summary>
+    private async Task<Outcome> AttemptAsync(SshTarget target, Credentials credentials, KnownHosts known, CancellationToken cancellationToken)
+    {
+        var attempt = Task.Run(() => Attempt(target, credentials, known), CancellationToken.None);
+        try
+        {
+            return await attempt.WaitAsync(cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            _ = attempt.ContinueWith(
+                finished => (finished.Result as Connected)?.Client.Dispose(),
+                CancellationToken.None,
+                TaskContinuationOptions.OnlyOnRanToCompletion,
+                TaskScheduler.Default);
+            throw;
+        }
+    }
 
     /// <summary>Connects once with what is known so far. Never prompts; the caller decides what to ask next from the outcome.</summary>
     private Outcome Attempt(SshTarget target, Credentials credentials, KnownHosts known)

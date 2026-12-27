@@ -182,11 +182,10 @@ public static class SshConfig
     private static string ExpandHome(string path, string homeFolder, string alias)
     {
         var expanded = path.Replace("%d", homeFolder, StringComparison.Ordinal).Replace("%h", alias, StringComparison.Ordinal);
-        if (expanded.StartsWith("~/", StringComparison.Ordinal) || expanded.StartsWith(@"~\", StringComparison.Ordinal))
-        {
-            expanded = Path.Combine(homeFolder, expanded[2..]);
-        }
-
-        return expanded.Replace('/', Path.DirectorySeparatorChar);
+        return ExpandHome(expanded, homeFolder).Replace('/', Path.DirectorySeparatorChar);
     }
+
+    /// <summary>A path that starts with <c>~/</c>, as people type and OpenSSH writes it, in <paramref name="homeFolder"/>; any other as it is.</summary>
+    internal static string ExpandHome(string path, string homeFolder)
+        => path.StartsWith("~/", StringComparison.Ordinal) || path.StartsWith(@"~\", StringComparison.Ordinal) ? Path.Combine(homeFolder, path[2..]) : path;
 }
