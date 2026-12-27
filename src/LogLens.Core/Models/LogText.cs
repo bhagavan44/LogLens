@@ -119,6 +119,24 @@ public static class LogText
     }
 
     /// <summary>
+    /// The start of a long text, for the detail pane: laying out a megabyte would hold up the window for seconds. Cut after a whole
+    /// line, unless that would drop more than half, and never between the halves of a surrogate pair.
+    /// </summary>
+    public static string Start(string text, int maxLength)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxLength, 2);
+        if (text.Length <= maxLength)
+        {
+            return text;
+        }
+
+        var lineEnd = text.LastIndexOf('\n', maxLength - 1);
+        var end = lineEnd >= maxLength / 2 ? lineEnd : char.IsHighSurrogate(text[maxLength - 1]) ? maxLength - 1 : maxLength;
+        return text[..end].TrimEnd('\r');
+    }
+
+    /// <summary>
     /// <paramref name="line"/> for a cell of one line: control characters and Unicode line separators, which would break or garble the row, are
     /// spaces. The length stays the same, so positions in the text (find highlights) still fit.
     /// </summary>

@@ -169,6 +169,18 @@ public class HideRuleFilterTests
 public class SettingsModelTests
 {
     [Fact]
+    public void A_saved_filter_replaces_the_one_of_that_name()
+    {
+        var s = new AppSettings()
+            .WithSavedFilter(new SavedFilter { Name = "Errors", Query = "a = 1" })
+            .WithSavedFilter(new SavedFilter { Name = "Slow" })
+            .WithSavedFilter(new SavedFilter { Name = "errors", Query = "a = 2" });
+
+        Assert.Equal([new SavedFilter { Name = "Slow" }, new SavedFilter { Name = "errors", Query = "a = 2" }], s.SavedFilters);
+        Assert.Equal("Slow", Assert.Single(s.WithoutSavedFilter("errors").SavedFilters).Name);
+    }
+
+    [Fact]
     public void The_defaults_match_the_spec()
     {
         var s = new AppSettings();

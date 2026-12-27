@@ -173,6 +173,16 @@ public sealed record AppSettings
     /// <summary>The formats files can be read with: the built-in ones and <see cref="CustomTemplates"/>.</summary>
     public FormatCatalog ToFormatCatalog() => CustomTemplates.Count == 0 ? FormatCatalog.BuiltIn : new FormatCatalog(CustomTemplates);
 
+    /// <summary>With <paramref name="filter"/> saved (FR-S7); it takes the place of one with the same name, ignoring case.</summary>
+    public AppSettings WithSavedFilter(SavedFilter filter)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        return this with { SavedFilters = [.. SavedFilters.Where(f => !string.Equals(f.Name, filter.Name, StringComparison.OrdinalIgnoreCase)), filter] };
+    }
+
+    /// <summary>Without the saved filter called <paramref name="name"/> (FR-S7).</summary>
+    public AppSettings WithoutSavedFilter(string name) => this with { SavedFilters = [.. SavedFilters.Where(f => f.Name != name)] };
+
     /// <summary>
     /// The settings with every value a hand-edited or imported file could make unusable put right: sizes clamped, unknown enum values and
     /// unusable formats back to their defaults, nulls replaced, empty rules and filters dropped. Always safe to call again.
