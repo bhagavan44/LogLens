@@ -17,8 +17,38 @@ public sealed class OpenWithRegistration(IFileAssociations associations, string 
     private readonly IFileAssociations _associations = associations ?? throw new ArgumentNullException(nameof(associations));
     private readonly string _exePath = !string.IsNullOrWhiteSpace(exePath) ? exePath : throw new ArgumentException("The path of the app is missing.", nameof(exePath));
 
-    /// <summary>How this system registers apps for file types; null where LogLens can't do it, and the settings then don't offer it.</summary>
-    public static IFileAssociations? ForThisSystem() => OperatingSystem.IsWindows() ? new FileAssociations() : null;
+    /// <summary>
+    /// How this system registers apps for file types; null where LogLens can't do it, and the settings then don't offer it. On macOS the app
+    /// bundle declares its file types and there is nothing to register.
+    /// </summary>
+    /// <param name="openIcon">The icon of the app, a PNG file of 256 by 256 pixels, for the systems that want it as a file.</param>
+    public static IFileAssociations? ForThisSystem(Func<Stream> openIcon)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return new FileAssociations();
+        }
+
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.DoNotVerify);
+        return OperatingSystem.IsLinux() && DesktopEntryAssociations.FindDataHome(Environment.GetEnvironmentVariable, home) is { } dataHome
+            ? new DesktopEntryAssociations(dataHome, openIcon)
+            : null;
+    }
+
+    /// <summary>The file to register: this program.</summary>
+    public static string? ThisApp() => FindApp(Environment.ProcessPath, Environment.GetEnvironmentVariable);
+
+    /// <summary>
+    /// An AppImage runs from a folder that is there only while it runs, and says in <c>APPIMAGE</c> which file it really is. Programs it starts
+    /// inherit that, so it counts only for a program in that folder (<c>APPDIR</c>).
+    /// </summary>
+    internal static string? FindApp(string? processPath, Func<string, string?> environmentVariable)
+        => processPath is not null
+           && environmentVariable("APPIMAGE") is { } image && Path.IsPathFullyQualified(image)
+           && environmentVariable("APPDIR") is { Length: > 0 } folder
+           && processPath.StartsWith(folder.TrimEnd('/') + "/", StringComparison.Ordinal)
+            ? image
+            : processPath;
 
     public OpenWithState Read()
     {

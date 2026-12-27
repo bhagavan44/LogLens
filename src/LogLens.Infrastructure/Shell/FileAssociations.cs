@@ -54,7 +54,7 @@ public sealed class FileAssociations : IFileAssociations
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(exePath);
         ArgumentNullException.ThrowIfNull(extensions);
-        var wanted = extensions.Select(Normalise).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var wanted = extensions.Select(LogFileTypes.Normalise).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var exeName = Path.GetFileName(exePath);
 
         if (RegisteredExePath() is { } previous && !string.Equals(Path.GetFileName(previous), exeName, StringComparison.OrdinalIgnoreCase))
@@ -203,22 +203,6 @@ public sealed class FileAssociations : IFileAssociations
         {
             _root.DeleteSubKey($@"{_classesPath}\{extension}", throwOnMissingSubKey: false); // only a key that was left empty
         }
-    }
-
-    private static string? Normalise(string extension)
-    {
-        if (string.IsNullOrWhiteSpace(extension))
-        {
-            return null;
-        }
-
-        var e = extension.Trim().ToLowerInvariant();
-        if (!e.StartsWith('.'))
-        {
-            e = "." + e;
-        }
-
-        return KnownExtensions.Contains(e) ? e : null;
     }
 
     private void NotifyShell()

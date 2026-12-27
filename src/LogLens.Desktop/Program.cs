@@ -2,6 +2,7 @@ using Avalonia;
 using LogLens.Desktop.Services;
 using LogLens.Infrastructure;
 using LogLens.Infrastructure.Instances;
+using LogLens.Infrastructure.Shell;
 
 namespace LogLens.Desktop;
 
@@ -72,6 +73,7 @@ public static class Program
     public static AppBuilder BuildAvaloniaApp()
         => AppBuilder.Configure<App>()
             .UsePlatformDetect()
+            .With(new X11PlatformOptions { WmClass = DesktopEntryAssociations.WindowClass })
             .WithAppFonts();
 
     /// <summary>Says why LogLens can't start on the terminal, and in a window where there is a display.</summary>

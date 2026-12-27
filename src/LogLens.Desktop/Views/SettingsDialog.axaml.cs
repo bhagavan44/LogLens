@@ -59,6 +59,11 @@ public sealed partial class SettingsDialog : AppDialog
         SyncFontHint();
         if (_openWith is not null)
         {
+            if (OperatingSystem.IsLinux())
+            {
+                OpenWithHelp.Text = "Adds LogLens to the Open with menu of your file manager for these file types, and to the list of applications. A default program that is set for a type stays as it is; for a type without one, such as .log on most systems, the desktop may choose LogLens. No administrator rights are needed. After moving or updating LogLens, register again.";
+            }
+
             _ = UseOpenWithAsync(o => o.Read());
         }
     }
@@ -175,6 +180,7 @@ public sealed partial class SettingsDialog : AppDialog
     /// <summary>Reads or changes the registration off the UI thread and shows how it is then.</summary>
     private async Task UseOpenWithAsync(Func<OpenWithRegistration, OpenWithState> use)
     {
+        var pressed = new[] { RegisterButton, UnregisterButton }.FirstOrDefault(b => b.IsFocused);
         RegisterButton.IsEnabled = UnregisterButton.IsEnabled = false;
         var state = await Task.Run(() => use(_openWith!));
         foreach (var check in FileTypes.Children.OfType<CheckBox>())
@@ -185,6 +191,10 @@ public sealed partial class SettingsDialog : AppDialog
         RegisterButton.IsEnabled = true;
         UnregisterButton.IsEnabled = state.CanRemove;
         OpenWithText.Text = state.Text;
+        if (pressed is not null && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is null)
+        {
+            (pressed.IsEnabled ? pressed : RegisterButton).Focus(); // it went when the button was switched off
+        }
     }
 
     // ---------------------------------------------------------------- settings file (FR-P4) and folders
