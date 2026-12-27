@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO.Pipes;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -20,8 +21,9 @@ public sealed record LaunchRequest(string WorkingDirectory, IReadOnlyList<string
 }
 
 /// <summary>
-/// Keeps one LogLens per user, Windows session and profile (<c>--data-dir</c>): a launch while another instance runs hands its command line to
-/// that instance (which opens the files and comes to the front) and exits. Election uses a session-local mutex; requests travel over a named pipe
+/// Keeps one LogLens per user, desktop session and profile (<c>--data-dir</c>): a launch while another instance runs hands its command line to
+/// that instance (which opens the files and comes to the front) and exits. Election uses a session-local mutex on Windows and a
+/// locked file elsewhere (<see cref="InstanceLock"/>); requests travel over a named pipe
 /// that only the same user can open (<see cref="PipeOptions.CurrentUserOnly"/>). If the running instance does not answer in time the
 /// new process simply starts as a normal, separate instance — a hung window never stops the user from opening a log.
 /// </summary>
@@ -30,7 +32,10 @@ public sealed class SingleInstance : IDisposable
     private const int MaxMessageBytes = 256 * 1024;
     private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(3);
 
-    private readonly Mutex _mutex;
+    private static readonly TimeSpan RetryInterval = TimeSpan.FromMilliseconds(100);
+
+    private readonly Mutex? _mutex; // Windows
+    private readonly InstanceLock? _lock; // elsewhere
     private readonly string _pipeName;
     private readonly CancellationTokenSource _stop = new();
     private readonly object _gate = new();
@@ -43,14 +48,28 @@ public sealed class SingleInstance : IDisposable
         _pipeName = pipeName;
     }
 
+    private SingleInstance(InstanceLock? instanceLock)
+    {
+        _lock = instanceLock;
+        _pipeName = instanceLock?.SocketPath ?? string.Empty;
+    }
+
     /// <summary>
     /// Becomes the primary instance for <paramref name="key"/>, or forwards <paramref name="request"/> to the instance that already is.
     /// Returns the primary's <see cref="SingleInstance"/> (start listening with <see cref="Listen"/>), or null when the request was
-    /// delivered and this process should exit. <paramref name="allowForeground"/> receives the primary's process id just before the
-    /// request is sent, so the caller can let it take the foreground (Windows only lets the foreground process grant that).
+    /// delivered and this process should exit.
     /// </summary>
+    /// <param name="key">The profile folder (<see cref="AppPaths.InstanceKey"/>); outside Windows the lock file is kept in it.</param>
+    /// <param name="request">This launch's command line.</param>
+    /// <param name="allowForeground">Receives the primary's process id just before the request is sent, so the caller can let it take the foreground
+    /// (Windows only lets the foreground process grant that).</param>
     public static SingleInstance? Claim(string key, LaunchRequest request, Action<int>? allowForeground = null)
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            return ClaimWithLockFile(key, request, allowForeground);
+        }
+
         var names = Names(key);
         var mutex = new Mutex(initiallyOwned: true, names.Mutex, out var createdNew);
         if (!createdNew)
@@ -68,7 +87,7 @@ public sealed class SingleInstance : IDisposable
 
             if (!acquired)
             {
-                if (TrySend(names.Pipe, request, allowForeground))
+                if (TrySend(names.Pipe, request, allowForeground, ConnectTimeout, CancellationToken.None))
                 {
                     mutex.Dispose();
                     return null;
@@ -83,6 +102,42 @@ public sealed class SingleInstance : IDisposable
         var instance = new SingleInstance(mutex, names.Pipe) { IsPrimary = true };
         instance.StartServer();
         return instance;
+    }
+
+    private static SingleInstance ClaimedOrOwn(InstanceLock? instanceLock)
+    {
+        var instance = new SingleInstance(instanceLock) { IsPrimary = instanceLock is not null };
+        instance.StartServer();
+        return instance;
+    }
+
+    private static SingleInstance? ClaimWithLockFile(string profileFolder, LaunchRequest request, Action<int>? allowForeground)
+    {
+        try
+        {
+            var path = InstanceLock.PathFor(profileFolder);
+            using var timeout = new CancellationTokenSource(ConnectTimeout);
+            do
+            {
+                // Both are tried again until the time is up: the primary may be just starting (not listening yet) or just exiting.
+                if (InstanceLock.TryTake(path) is { } instanceLock)
+                {
+                    return ClaimedOrOwn(instanceLock);
+                }
+
+                if (InstanceLock.ReadSocketPath(path) is { } socketPath && TrySend(socketPath, request, allowForeground, RetryInterval, timeout.Token))
+                {
+                    return null;
+                }
+            }
+            while (!timeout.Token.WaitHandle.WaitOne(RetryInterval));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // the profile folder can't be written: every launch is on its own
+        }
+
+        return ClaimedOrOwn(null);
     }
 
     /// <summary>True when this process owns the channel (other launches are forwarded to it).</summary>
@@ -145,7 +200,7 @@ public sealed class SingleInstance : IDisposable
                 {
                     return;
                 }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SocketException)
                 {
                     await Task.Delay(250).ConfigureAwait(false); // e.g. a client that disconnected at once; keep listening
                 }
@@ -225,15 +280,19 @@ public sealed class SingleInstance : IDisposable
         return new LaunchRequest(message.Cwd, message.Args);
     }
 
-    private static bool TrySend(string pipeName, LaunchRequest request, Action<int>? allowForeground)
+    /// <summary>
+    /// Sends <paramref name="request"/> and waits until it was taken. <paramref name="exchange"/> limits the time after connecting: a Unix
+    /// socket accepts connections even while its process is suspended.
+    /// </summary>
+    private static bool TrySend(string pipeName, LaunchRequest request, Action<int>? allowForeground, TimeSpan connectTimeout, CancellationToken exchange)
     {
         try
         {
             using var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.CurrentUserOnly);
-            pipe.Connect(ConnectTimeout);
+            pipe.Connect(connectTimeout);
 
             var hello = new byte[4];
-            pipe.ReadExactly(hello);
+            pipe.ReadExactlyAsync(hello, exchange).AsTask().GetAwaiter().GetResult();
             allowForeground?.Invoke(BitConverter.ToInt32(hello));
 
             var body = JsonSerializer.SerializeToUtf8Bytes(new Message(request.WorkingDirectory, [.. request.Arguments.Take(LaunchRequest.MaxArguments)]));
@@ -241,9 +300,10 @@ public sealed class SingleInstance : IDisposable
             pipe.Write(body);
             pipe.Flush();
 
-            return pipe.ReadByte() == 1;
+            var acknowledged = new byte[1];
+            return pipe.ReadAsync(acknowledged, exchange).AsTask().GetAwaiter().GetResult() == 1 && acknowledged[0] == 1;
         }
-        catch (Exception ex) when (ex is IOException or TimeoutException or UnauthorizedAccessException or InvalidOperationException)
+        catch (Exception ex) when (ex is IOException or TimeoutException or UnauthorizedAccessException or InvalidOperationException or OperationCanceledException)
         {
             return false;
         }
@@ -256,7 +316,7 @@ public sealed class SingleInstance : IDisposable
         {
             if (IsPrimary)
             {
-                _mutex.ReleaseMutex();
+                _mutex?.ReleaseMutex();
             }
         }
         catch (ApplicationException)
@@ -264,7 +324,8 @@ public sealed class SingleInstance : IDisposable
             // released already, or called from another thread at shutdown
         }
 
-        _mutex.Dispose();
+        _mutex?.Dispose();
+        _lock?.Dispose();
         _stop.Dispose();
     }
 
