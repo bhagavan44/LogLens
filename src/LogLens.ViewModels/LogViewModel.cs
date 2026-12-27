@@ -130,6 +130,7 @@ public sealed partial class LogViewModel : ObservableObject
 
     /// <summary>
     /// Text for the clipboard (FR-G4): rendered rows as tab-separated Time, Level, Message (exception included), or the original lines.
+    /// The lines end as the platform writes them.
     /// </summary>
     public string BuildCopyText(IEnumerable<LogEvent> events, bool raw)
     {
@@ -139,7 +140,7 @@ public sealed partial class LogViewModel : ObservableObject
         {
             if (sb.Length > 0)
             {
-                sb.Append("\r\n");
+                sb.AppendLine();
             }
 
             if (raw)
@@ -151,11 +152,18 @@ public sealed partial class LogViewModel : ObservableObject
             sb.Append(TimeDisplay.Time(e)).Append('\t').Append(LogText.LevelAbbreviation(e.Level)).Append('\t').Append(e.Message);
             if (e.Exception is not null)
             {
-                sb.Append("\r\n").Append(e.Exception);
+                sb.AppendLine().Append(e.Exception);
             }
         }
 
         return sb.ToString();
+    }
+
+    /// <summary>Tells the user that nothing was copied: another program holds the clipboard, or the desktop has none.</summary>
+    public void ReportCopyFailed(Exception exception)
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+        NoticeRaised?.Invoke(this, new Notice(NoticeSeverity.Warning, "Could not copy to the clipboard", exception.Message));
     }
 
     private static void Append(StringBuilder sb, int count, string singular, string plural)

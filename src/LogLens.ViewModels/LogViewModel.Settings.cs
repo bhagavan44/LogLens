@@ -163,6 +163,15 @@ public sealed partial class LogViewModel
         return string.Equals(QueryText.Trim(), filter.Query, StringComparison.Ordinal) && CurrentLevelMask() == LevelsShownBy(filter.Levels);
     }
 
+    /// <summary>"Levels: WRN, ERR" and the query on a line of its own: what <paramref name="filter"/> sets, for its tooltip.</summary>
+    public string Describe(SavedFilter filter)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        var levels = LevelToggles.Where(t => LevelMask.Allows(filter.Levels, t.Level)).Select(t => t.Label).ToList();
+        var levelText = levels.Count == LevelToggles.Count ? "All levels" : levels.Count == 0 ? "No levels" : "Levels: " + string.Join(", ", levels);
+        return string.IsNullOrWhiteSpace(filter.Query) ? levelText : $"{levelText}\n{filter.Query}";
+    }
+
     /// <summary>Sets the level buttons and the query bar from <paramref name="filter"/>, with a single filter pass. Other filters stay as they are.</summary>
     public void ApplySavedFilter(SavedFilter filter)
     {

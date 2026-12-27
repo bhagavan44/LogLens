@@ -70,4 +70,14 @@ public class GridTextTests
         Assert.True(columns.Message.Width > 0);
         Assert.False(GridColumns.For(metrics, 100).Message.IsVisible); // too narrow: never a negative width
     }
+
+    [Theory]
+    [InlineData("short", "short")]
+    [InlineData("12345678", "12345678")]
+    [InlineData("one two\r\nthree", "one two")]
+    [InlineData("1234\n67890", "1234")]
+    [InlineData("1\n34567890", "1\n345678")]
+    [InlineData("1234567\U0001F600", "1234567")]
+    public void A_long_text_is_cut_after_a_whole_line_when_there_is_one(string text, string expected)
+        => Assert.Equal(expected, LogText.Start(text, 8));
 }

@@ -217,6 +217,16 @@ public class SavedFilterViewModelTests
         Assert.Equal(string.Empty, vm.QueryText);
         Assert.True(vm.Matches(errorsOnly));
     }
+
+    [Fact]
+    public void A_saved_filter_is_described_by_its_levels_and_query()
+    {
+        var vm = Docs.Vm();
+
+        Assert.Equal("All levels\n@m contains 'x'", vm.Describe(new SavedFilter { Name = "a", Query = "@m contains 'x'" }));
+        Assert.Equal("Levels: ERR", vm.Describe(new SavedFilter { Name = "b", Levels = LevelMask.With(0, LogLevel.Error, true) }));
+        Assert.Equal("No levels", vm.Describe(new SavedFilter { Name = "c", Levels = 0 }));
+    }
 }
 
 /// <summary>Tail by default (FR-P3).</summary>

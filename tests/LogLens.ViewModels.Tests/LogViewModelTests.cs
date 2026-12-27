@@ -85,8 +85,24 @@ public class LogViewModelTests
         var text = vm.BuildCopyText(vm.Events.Take(2), raw: false);
 
         Assert.Equal(
-            "2026-11-13 08:00:00.012\tINF\tApplication starting up\r\n2026-11-13 08:00:05.301\tERR\tPayment failed\r\nSystem.InvalidOperationException: boom\n   at A.B()",
+            string.Join(
+                Environment.NewLine,
+                "2026-11-13 08:00:00.012\tINF\tApplication starting up",
+                "2026-11-13 08:00:05.301\tERR\tPayment failed",
+                "System.InvalidOperationException: boom\n   at A.B()"),
             text);
+    }
+
+    [Fact]
+    public void A_copy_that_failed_is_reported()
+    {
+        var vm = new LogViewModel(TestSupport.Document());
+        Notice? notice = null;
+        vm.NoticeRaised += (_, n) => notice = n;
+
+        vm.ReportCopyFailed(new InvalidOperationException("The clipboard is busy"));
+
+        Assert.Equal(new Notice(NoticeSeverity.Warning, "Could not copy to the clipboard", "The clipboard is busy"), notice);
     }
 
     [Fact]
