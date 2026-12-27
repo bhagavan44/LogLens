@@ -357,7 +357,7 @@ public sealed partial class LogGrid : UserControl
     private void LayoutRows()
     {
         var size = RowsHost.Bounds.Size;
-        ScrollBarWidth = Math.Max(0, Bounds.Width - size.Width);
+        ScrollBarWidth = VerticalBar.DesiredSize.Width; // the grid's own width is still the old one while its rows are resized
         if (size.Height <= 0)
         {
             return;
