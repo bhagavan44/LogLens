@@ -7,7 +7,8 @@ namespace LogLens.Desktop.Services;
 /// <summary>The keyboard shortcuts of the menus (UX-1), in one place, with Cmd instead of Ctrl on macOS.</summary>
 internal static class Shortcuts
 {
-    private static readonly KeyModifiers Command = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
+    /// <summary>The modifier of commands, and of clicks that add to a selection.</summary>
+    public static readonly KeyModifiers Command = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
 
     public static KeyGesture Open { get; } = new(Key.O, Command);
 

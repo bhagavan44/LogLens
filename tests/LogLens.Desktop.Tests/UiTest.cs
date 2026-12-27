@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -86,6 +87,17 @@ public abstract class UiTest : IDisposable
         }
 
         return frame;
+    }
+
+    /// <summary>The colour of one pixel of a frame.</summary>
+    internal static Color PixelAt(WriteableBitmap frame, int x, int y)
+    {
+        using var buffer = frame.Lock();
+        var bytes = new byte[4];
+        System.Runtime.InteropServices.Marshal.Copy(buffer.Address + (y * buffer.RowBytes) + (x * 4), bytes, 0, 4);
+        return buffer.Format == Avalonia.Platform.PixelFormats.Bgra8888
+            ? Color.FromRgb(bytes[2], bytes[1], bytes[0])
+            : Color.FromRgb(bytes[0], bytes[1], bytes[2]);
     }
 
     /// <summary>Lets the UI run until <paramref name="condition"/> holds; reading files happens on other threads.</summary>

@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Media;
+using LogLens.Core.Settings;
 
 namespace LogLens.Desktop.Services;
 
@@ -11,6 +12,28 @@ internal static class AppFonts
 {
     /// <summary>The Inter that comes with the app; the plain name would be the installed one.</summary>
     public const string Inter = "fonts:Inter#Inter";
+
+    /// <summary>
+    /// Log text is shown as written (DESIGN.md, the verbatim rule): with contextual alternates Inter draws <c>1920x1080</c> as 1920×1080 and
+    /// <c>-></c> as →.
+    /// </summary>
+    public static FontFeatureCollection Verbatim { get; } = FontFeatureCollection.Parse("-calt");
+
+    /// <summary>Digits of one width, so timestamps line up. They keep the alternates: those set the colons better, and there is nothing else to alter.</summary>
+    public static FontFeatureCollection Tabular { get; } = FontFeatureCollection.Parse("+tnum");
+
+    /// <summary>
+    /// The log font the user picked (FR-P2): Inter comes from the app itself, any other name from the fonts installed on this computer, with
+    /// Inter standing in when it is not installed.
+    /// </summary>
+    public static FontFamily TextFont(string? family)
+    {
+        var name = family?.Trim();
+        var isName = !string.IsNullOrEmpty(name) && name.IndexOfAny(['#', '/', ':', '\\']) < 0; // anything else would be read as the address of a font file
+        return isName && !string.Equals(name, AppSettings.DefaultFontFamily, StringComparison.OrdinalIgnoreCase)
+            ? new FontFamily($"{name}, {Inter}")
+            : FontFamily.Default;
+    }
 
     public static AppBuilder WithAppFonts(this AppBuilder builder)
         => builder.WithInterFont().With(new FontManagerOptions { DefaultFamilyName = Inter });
