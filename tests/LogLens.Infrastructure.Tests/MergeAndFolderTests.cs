@@ -66,6 +66,28 @@ public sealed class MergeAndFolderTests : IDisposable
         Assert.Equal(["App.log", "app.log"], FolderScanner.Enumerate(_folder, "*.log;app*").Select(f => f.Name));
     }
 
+    [LinuxFact]
+    public void A_link_shows_the_size_of_its_file_and_one_that_leads_nowhere_is_left_out()
+    {
+        Write("app.log", "x");
+        File.CreateSymbolicLink(Path.Combine(_folder, "current.log"), Path.Combine(_folder, "app.log"));
+        File.CreateSymbolicLink(Path.Combine(_folder, "circle.log"), Path.Combine(_folder, "circle.log"));
+        File.CreateSymbolicLink(Path.Combine(_folder, "gone.log"), Path.Combine(_folder, "nowhere.log"));
+
+        var length = new FileInfo(Path.Combine(_folder, "app.log")).Length;
+        Assert.Equal([("app.log", length), ("current.log", length)], FolderScanner.Enumerate(_folder).Select(f => (f.Name, f.Length)));
+    }
+
+    [Fact]
+    public void A_scan_can_be_cancelled_also_where_nothing_matches()
+    {
+        Write("app.log", "x");
+        using var cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
+
+        Assert.Throws<OperationCanceledException>(() => FolderScanner.Enumerate(_folder, "*.none", includeSubfolders: true, cancelled.Token));
+    }
+
     [Fact]
     public void A_missing_folder_is_reported()
         => Assert.Throws<DirectoryNotFoundException>(() => FolderScanner.Enumerate(Path.Combine(_folder, "nope")));
