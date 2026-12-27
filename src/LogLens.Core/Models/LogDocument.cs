@@ -1,4 +1,5 @@
 using LogLens.Core.Formats;
+using LogLens.Core.Remote;
 using LogLens.Core.Merging;
 
 namespace LogLens.Core.Models;
@@ -34,6 +35,9 @@ public sealed class LogDocument
 
     /// <summary>The file being read now: after a rolling log moved on (FR-T3), its latest file; otherwise <see cref="FilePath"/>.</summary>
     public string? CurrentFilePath => _files[^1].Path;
+
+    /// <summary>Every file the events came from: one, those of a merged view, or those a rolling log went through.</summary>
+    public IReadOnlyList<string> Files => [.. _files.Select(f => f.Path).Append(FilePath).Concat(MergedFiles ?? []).OfType<string>().Distinct(RemoteLocation.FilePathComparer)];
 
     /// <summary>Name of <see cref="CurrentFilePath"/>, or what a merged view combines.</summary>
     public string FileName => MergedFiles switch
