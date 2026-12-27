@@ -118,6 +118,9 @@ public sealed partial class MainViewModel : ObservableObject
         return log.Document.MergedFiles is { } merged ? string.Join('\n', merged) : log.Document.CurrentFilePath ?? log.Document.FileName;
     }
 
+    /// <summary>What a screen reader calls <paramref name="log"/>'s tab.</summary>
+    public static string TabName(LogViewModel log) => log is { IsMerged: true } ? $"Merged view: {TabTitle(log)}" : TabTitle(log);
+
     // ------------------------------------------------------------------ opening
 
     /// <summary>
