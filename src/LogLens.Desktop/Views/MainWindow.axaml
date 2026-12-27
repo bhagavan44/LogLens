@@ -25,6 +25,9 @@
           <MenuItem x:Name="OpenFolderItem" Header="Open folder…" Click="OnOpenFolder">
             <MenuItem.Icon><PathIcon Data="{StaticResource FolderIcon}" /></MenuItem.Icon>
           </MenuItem>
+          <MenuItem x:Name="OpenRemoteItem" Header="Open from remote host…" Click="OnOpenRemote">
+            <MenuItem.Icon><PathIcon Data="{StaticResource HostIcon}" /></MenuItem.Icon>
+          </MenuItem>
           <MenuItem x:Name="MergeItem" Header="Merge files into one view…" Click="OnMergeFiles" />
           <!-- FR-O1: filled from MainViewModel.RecentFiles. -->
           <MenuItem x:Name="RecentMenu" Header="Recent files">
@@ -118,16 +121,27 @@
 
       <Panel Grid.Row="3">
         <views:EmptyStateView x:Name="EmptyState" IsVisible="{Binding ShowEmptyState}" OpenRequested="OnEmptyStateOpen" OpenFolderRequested="OnEmptyStateOpenFolder"
-                              RecentFileRequested="OnRecentFileRequested" />
+                              OpenRemoteRequested="OnEmptyStateOpenRemote" RecentFileRequested="OnRecentFileRequested" />
 
         <!-- The log in front: its LogView, set in code. -->
         <ContentControl x:Name="LogHost" IsVisible="{Binding HasLog}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
 
+        <!-- FR-O7: the host of a remote file is being connected, which may take a while when it doesn't answer. -->
+        <Panel x:Name="ConnectingOverlay" IsVisible="{Binding IsConnecting}">
+          <Border Classes="smoke" />
+          <Border Classes="progress">
+            <StackPanel Spacing="12">
+              <TextBlock Text="{Binding ConnectingText}" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" />
+              <ProgressBar IsIndeterminate="True" AutomationProperties.Name="Connecting" />
+              <Button x:Name="CancelConnectButton" Content="Cancel" HorizontalAlignment="Right" Click="OnCancelLoad" />
+            </StackPanel>
+          </Border>
+        </Panel>
+
         <!-- Shown until a file being opened has its first rows; the open tabs stay meanwhile and the open can be cancelled. -->
         <Panel x:Name="LoadingOverlay" IsVisible="{Binding IsLoading}">
           <Border Classes="smoke" />
-          <Border HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="320" MaxWidth="480" Margin="16" Padding="24"
-                  CornerRadius="8" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+          <Border Classes="progress">
             <StackPanel Spacing="12">
               <TextBlock Text="{Binding LoadingText}" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" />
               <ProgressBar IsIndeterminate="True" AutomationProperties.Name="Opening" />

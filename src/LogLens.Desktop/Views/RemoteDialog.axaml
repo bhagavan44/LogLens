@@ -1,0 +1,259 @@
+<views:AppDialog
+    x:Class="LogLens.Desktop.Views.RemoteDialog"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:remote="using:LogLens.Core.Remote"
+    xmlns:views="using:LogLens.Desktop.Views"
+    xmlns:vm="using:LogLens.ViewModels"
+    x:DataType="vm:RemoteDialogViewModel"
+    Title="Open from remote host"
+    PrimaryText="{Binding PrimaryText}"
+    SecondaryText="{Binding SecondaryText}"
+    IsPrimaryEnabled="{Binding CanPrimary}"
+    IsSecondaryEnabled="{Binding CanMerge}"
+    PreferredWidth="770">
+
+  <views:AppDialog.Styles>
+    <Style Selector="Border.list">
+      <Setter Property="BorderBrush" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Button.icon">
+      <Setter Property="Padding" Value="8" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.icon > PathIcon">
+      <Setter Property="Width" Value="14" />
+      <Setter Property="Height" Value="14" />
+    </Style>
+  </views:AppDialog.Styles>
+
+  <!-- FR-O7. The height is fixed (set to fit the window in code), so the dialog doesn't jump from one stage to the next; the lists shrink. -->
+  <Panel x:Name="Body" Height="430">
+
+    <!-- 1. The hosts -->
+    <Grid x:Name="HostsPanel" RowDefinitions="Auto,Auto,*,Auto,Auto,Auto" RowSpacing="8" IsVisible="{Binding IsHosts}">
+      <TextBlock Classes="caption secondary" TextWrapping="Wrap"
+                 Text="Choose a host, then pick log files from its folders. SSH hosts are read over SFTP (read-only); hosts from your ~/.ssh/config are listed too." />
+      <TextBox x:Name="HostFilterBox" Grid.Row="1" Text="{Binding HostFilter}" PlaceholderText="Filter hosts by name, address or user" KeyDown="OnHostFilterKeyDown"
+               AutomationProperties.Name="Filter hosts" ToolTip.Tip="Show only the hosts whose name, address, user or port contains every word typed" />
+      <Border Grid.Row="2" Classes="list">
+        <ListBox x:Name="HostList" SelectionChanged="OnHostSelectionChanged" Background="Transparent" DoubleTapped="OnHostDoubleTapped"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Remote hosts">
+          <ListBox.Styles>
+            <Style Selector="ListBoxItem" x:DataType="vm:RemoteHostItem">
+              <Setter Property="Padding" Value="12,6" />
+              <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+            </Style>
+          </ListBox.Styles>
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:RemoteHostItem">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                <Panel Width="18" Height="18" VerticalAlignment="Center">
+                  <PathIcon Data="{StaticResource HostIcon}" Width="18" Height="18" IsVisible="{Binding !IsShare}" />
+                  <PathIcon Data="{StaticResource FolderIcon}" Width="18" Height="18" IsVisible="{Binding IsShare}" />
+                </Panel>
+                <StackPanel Grid.Column="1">
+                  <TextBlock Text="{Binding Host.DisplayName}" TextTrimming="CharacterEllipsis" Classes.secondary="{Binding !IsAvailable}" />
+                  <TextBlock Classes="caption secondary" Text="{Binding Host.Summary}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <TextBlock Grid.Column="2" Classes="caption secondary" Text="{Binding SourceLabel}" VerticalAlignment="Center" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Border>
+      <TextBlock x:Name="NoHostsText" Grid.Row="2" Classes="secondary" Margin="16" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                 TextWrapping="Wrap" Text="{Binding NoHostsText}" IsVisible="{Binding HasNoHosts}" />
+      <WrapPanel Grid.Row="3" ItemSpacing="8" LineSpacing="8">
+        <Button x:Name="AddHostButton" Content="Add host…" Click="OnAddHostClick" />
+        <Button x:Name="EditHostButton" Content="Edit…" Click="OnEditHostClick" IsEnabled="{Binding CanEditHost}" />
+        <Button x:Name="DuplicateHostButton" Content="Duplicate…" Click="OnDuplicateHostClick" IsEnabled="{Binding CanDuplicateHost}"
+                ToolTip.Tip="Add a new host with the selected host's details" />
+        <Button x:Name="RemoveHostButton" Content="Remove" Click="OnRemoveHostClick" IsEnabled="{Binding CanRemoveHost}" />
+      </WrapPanel>
+      <TextBlock x:Name="UnavailableText" Grid.Row="4" Classes="caption secondary" TextWrapping="Wrap" Text="{Binding UnavailableText}"
+                 IsVisible="{Binding UnavailableText, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.LiveSetting="Polite" />
+      <SelectableTextBlock x:Name="HostsErrorText" Grid.Row="5" Classes="error" Text="{Binding HostsError}" IsVisible="{Binding HasHostsError}"
+                           AutomationProperties.LiveSetting="Assertive" />
+    </Grid>
+
+    <!-- 2. Adding or editing a host -->
+    <DockPanel x:Name="EditPanel" IsVisible="{Binding IsEdit}">
+      <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,10">
+        <Button x:Name="EditBackButton" Classes="icon" Click="OnBackClick" ToolTip.Tip="Back to the hosts" AutomationProperties.Name="Back to the hosts">
+          <PathIcon Data="{StaticResource ArrowLeftIcon}" />
+        </Button>
+        <TextBlock Classes="bodyStrong" Text="{Binding Form.Title}" VerticalAlignment="Center" AutomationProperties.HeadingLevel="2" />
+      </StackPanel>
+      <SelectableTextBlock x:Name="FormErrorText" DockPanel.Dock="Bottom" Classes="error" Margin="0,8,0,0" Text="{Binding Form.Error}" IsVisible="{Binding Form.HasError, FallbackValue=False}"
+                           AutomationProperties.LiveSetting="Assertive" />
+      <!-- The padding keeps the focus outlines whole and the fields clear of the scroll bar. -->
+      <ScrollViewer x:Name="FormScroller" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="2,0,16,2" Spacing="10" DataContext="{Binding Form}" x:DataType="vm:RemoteHostFormViewModel">
+          <StackPanel Spacing="4" IsVisible="{Binding CanChooseKind, FallbackValue=False}">
+            <TextBlock Text="Connect with" />
+            <WrapPanel ItemSpacing="16">
+              <RadioButton x:Name="SshRadio" Content="SSH (SFTP)" GroupName="HostKind" IsChecked="{Binding IsSsh}" />
+              <RadioButton x:Name="ShareRadio" Content="Windows share" GroupName="HostKind" IsChecked="{Binding IsShare}" />
+            </WrapPanel>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Name" />
+            <TextBox x:Name="NameBox" Text="{Binding Name}" PlaceholderText="Shown in the list; the host name if left empty" AutomationProperties.Name="Name" />
+          </StackPanel>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <StackPanel Spacing="4">
+              <TextBlock Text="{Binding AddressLabel}" />
+              <TextBox x:Name="AddressBox" Text="{Binding Address}" PlaceholderText="{Binding AddressHint}" AutomationProperties.Name="{Binding AddressLabel}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="4" Width="110" IsVisible="{Binding IsSsh}">
+              <TextBlock Text="Port" />
+              <NumericUpDown x:Name="PortBox" Value="{Binding Port}" Minimum="1" Maximum="65535" ClipValueToMinMax="True" FormatString="0" ShowButtonSpinner="False"
+                             AutomationProperties.Name="Port" />
+            </StackPanel>
+          </Grid>
+          <StackPanel Spacing="10" IsVisible="{Binding IsSsh}">
+            <StackPanel Spacing="4">
+              <TextBlock Text="User name" />
+              <TextBox x:Name="UserBox" Text="{Binding UserName}" PlaceholderText="ubuntu" AutomationProperties.Name="User name" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock Text="Private key file (optional)" />
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBox x:Name="KeyFileBox" Text="{Binding KeyFile}" PlaceholderText="Empty: id_ed25519, id_ecdsa or id_rsa in your .ssh folder; then a password"
+                         AutomationProperties.Name="Private key file" />
+                <Button x:Name="BrowseKeyButton" Grid.Column="1" Content="Browse…" Click="OnBrowseKeyClick" />
+              </Grid>
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock Text="Start folder (optional)" />
+              <TextBox x:Name="StartFolderBox" Text="{Binding StartFolder}" PlaceholderText="/var/log — empty for your home folder" AutomationProperties.Name="Start folder" />
+            </StackPanel>
+          </StackPanel>
+          <WrapPanel ItemSpacing="8" IsVisible="{Binding CanForgetKey}">
+            <HyperlinkButton x:Name="ForgetKeyButton" Content="Forget host key" Padding="0,2" Click="OnForgetKeyClick"
+                             ToolTip.Tip="Forget the host key accepted in LogLens, so it is checked again on the next connect (keys in ~/.ssh/known_hosts are not touched)" />
+            <TextBlock x:Name="ForgetKeyText" Classes="caption secondary" Text="{Binding ForgetKeyResult}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+          </WrapPanel>
+          <TextBlock Classes="caption secondary" TextWrapping="Wrap" Text="{Binding ShareHint}" IsVisible="{Binding IsShare}" />
+          <TextBlock Classes="caption secondary" TextWrapping="Wrap" IsVisible="{Binding IsSsh}"
+                     Text="Passwords and key passphrases are never saved: they are asked for when connecting and kept in memory until LogLens closes." />
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+
+    <!-- 3. Connecting. The questions (password, passphrase, unknown host key) are dialogs on top: SshPromptDialog. -->
+    <StackPanel x:Name="ConnectingPanel" IsVisible="{Binding IsConnecting}" Spacing="16" HorizontalAlignment="Center" VerticalAlignment="Center">
+      <TextBlock Text="{Binding ConnectingText}" TextWrapping="Wrap" TextAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+      <ProgressBar IsIndeterminate="True" Width="280" AutomationProperties.Name="Connecting" />
+      <Button x:Name="StopConnectingButton" Content="Back to the hosts" HorizontalAlignment="Center" Click="OnBackClick" ToolTip.Tip="Stop connecting and go back to the hosts" />
+    </StackPanel>
+
+    <!-- 4. Browsing the host's folders -->
+    <Grid x:Name="BrowsePanel" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="8" IsVisible="{Binding IsBrowse}">
+      <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="6">
+        <Button x:Name="BrowseBackButton" Classes="icon" Click="OnBackClick" ToolTip.Tip="Back to the hosts" AutomationProperties.Name="Back to the hosts">
+          <PathIcon Data="{StaticResource ArrowLeftIcon}" />
+        </Button>
+        <TextBlock x:Name="HostNameText" Grid.Column="1" Classes="bodyStrong" Text="{Binding HostName}" VerticalAlignment="Center" MaxWidth="180" TextTrimming="CharacterEllipsis"
+                   ToolTip.Tip="{Binding HostName}" />
+        <views:FolderPathBar x:Name="PathBar" Grid.Column="2" />
+        <Button x:Name="UpButton" Grid.Column="3" Classes="icon" Click="OnUpClick" IsEnabled="{Binding CanGoUp}" ToolTip.Tip="Up one folder" AutomationProperties.Name="Up one folder">
+          <PathIcon Data="{StaticResource ArrowUpIcon}" />
+        </Button>
+        <Button x:Name="RefreshButton" Grid.Column="4" Classes="icon" Click="OnRefreshClick" ToolTip.Tip="Read the folder again" AutomationProperties.Name="Refresh">
+          <PathIcon Data="{StaticResource RefreshIcon}" />
+        </Button>
+      </Grid>
+
+      <!-- The folders take a third, up to 230. -->
+      <Grid Grid.Row="1" ColumnSpacing="8">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="32*" MinWidth="140" MaxWidth="230" />
+          <ColumnDefinition Width="68*" />
+        </Grid.ColumnDefinitions>
+        <Border Classes="list">
+          <ListBox x:Name="FolderList" Background="Transparent" DoubleTapped="OnFolderDoubleTapped" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                   ToolTip.Tip="Double-click a folder to open it" AutomationProperties.Name="Folders">
+            <ListBox.Styles>
+              <Style Selector="ListBoxItem" x:DataType="remote:RemoteEntry">
+                <Setter Property="Padding" Value="10,5" />
+                <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+              </Style>
+            </ListBox.Styles>
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="remote:RemoteEntry">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                  <PathIcon Data="{StaticResource FolderIcon}" Width="14" Height="14" />
+                  <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Border>
+        <TextBlock x:Name="NoFoldersText" Classes="caption secondary" Text="No sub-folders" Margin="12" HorizontalAlignment="Center" VerticalAlignment="Center"
+                   IsVisible="{Binding HasNoFolders}" />
+
+        <Grid Grid.Column="1" RowDefinitions="Auto,*" RowSpacing="6">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+            <TextBox x:Name="FileFilterBox" Text="{Binding FileFilter}" PlaceholderText="Filter files by name" KeyDown="OnFileFilterKeyDown" AutomationProperties.Name="Filter files by name"
+                     ToolTip.Tip="Show only the files whose name contains this text" />
+            <ComboBox x:Name="SortBox" Grid.Column="1" ItemsSource="{x:Static vm:RemoteDialogViewModel.Sorts}" SelectedIndex="{Binding SortIndex}" AutomationProperties.Name="Sort files"
+                      ToolTip.Tip="Order of the files" />
+          </Grid>
+          <Border Grid.Row="1" Classes="list">
+            <views:CheckList x:Name="FileList" SelectionChanged="OnFileSelectionChanged" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             AutomationProperties.Name="Log files in the folder">
+              <views:CheckList.Styles>
+                <Style Selector="ListBoxItem" x:DataType="vm:FolderFile">
+                  <Setter Property="Padding" Value="10,2" />
+                  <Setter Property="AutomationProperties.Name" Value="{Binding Description}" />
+                  <Setter Property="ToolTip.Tip" Value="{Binding Name}" />
+                </Style>
+              </views:CheckList.Styles>
+              <views:CheckList.ItemTemplate>
+                <DataTemplate x:DataType="vm:FolderFile">
+                  <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+                    <!-- Shows that the row is chosen; the row itself takes the click and the space bar. -->
+                    <CheckBox IsChecked="{Binding $parent[ListBoxItem].IsSelected, Mode=OneWay}" IsHitTestVisible="False" Focusable="False" MinWidth="0" MinHeight="28"
+                              AutomationProperties.AccessibilityView="Raw" />
+                    <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Classes="secondary" Text="{Binding SizeText}" MinWidth="64" TextAlignment="Right" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="3" Classes="secondary" Text="{Binding WhenText}" VerticalAlignment="Center" />
+                  </Grid>
+                </DataTemplate>
+              </views:CheckList.ItemTemplate>
+            </views:CheckList>
+          </Border>
+          <TextBlock x:Name="NoFilesText" Grid.Row="1" Classes="caption secondary" Text="{Binding NoFilesText}" Margin="16" HorizontalAlignment="Center" VerticalAlignment="Center"
+                     TextAlignment="Center" TextWrapping="Wrap" IsVisible="{Binding HasNoFiles}" />
+          <SelectableTextBlock x:Name="BrowseErrorText" Grid.Row="1" Classes="error" Text="{Binding BrowseError}" Margin="16" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               TextAlignment="Center" IsVisible="{Binding BrowseError, Converter={x:Static ObjectConverters.IsNotNull}}" AutomationProperties.LiveSetting="Assertive" />
+        </Grid>
+        <ProgressBar Grid.ColumnSpan="2" IsIndeterminate="True" IsVisible="{Binding IsReading}" MinWidth="0" Height="3" MinHeight="3" VerticalAlignment="Bottom" Margin="2,0"
+                     AutomationProperties.Name="Reading the folder" />
+      </Grid>
+
+      <Grid Grid.Row="2" ColumnSpacing="8">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="32*" MinWidth="140" MaxWidth="230" />
+          <ColumnDefinition Width="68*" />
+        </Grid.ColumnDefinitions>
+        <TextBox x:Name="PatternBox" Text="{Binding Patterns}" PlaceholderText="*.txt;*.log;*.json;*.clef" AutomationProperties.Name="Files matching"
+                 ToolTip.Tip="Files matching (separate patterns with ;)" />
+        <Grid Grid.Column="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+          <TextBlock x:Name="SummaryText" Classes="caption" Text="{Binding Summary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Summary}"
+                     AutomationProperties.LiveSetting="Polite" />
+          <HyperlinkButton x:Name="SelectAllButton" Grid.Column="1" Content="Select all" Padding="6,2" FontSize="12" Click="OnSelectAllClick" />
+          <HyperlinkButton x:Name="SelectNoneButton" Grid.Column="2" Content="Select none" Padding="6,2" FontSize="12" Click="OnSelectNoneClick" />
+        </Grid>
+      </Grid>
+
+      <TextBlock Grid.Row="3" Classes="caption secondary" TextWrapping="Wrap"
+                 Text="Remote files are read over the connection and can be tailed like local ones. Merging makes a snapshot that does not follow new events." />
+    </Grid>
+  </Panel>
+</views:AppDialog>

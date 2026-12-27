@@ -23,6 +23,7 @@ public sealed partial class MainWindow
     {
         Assign(OpenItem, Shortcuts.Open);
         Assign(OpenFolderItem, Shortcuts.OpenFolder);
+        Assign(OpenRemoteItem, Shortcuts.OpenRemote);
         Assign(ExportItem, Shortcuts.Export);
         Assign(CloseItem, Shortcuts.CloseTab);
         Assign(FindItem, Shortcuts.Find);
@@ -271,6 +272,8 @@ public sealed partial class MainWindow
     private async void OnOpen(object? sender, RoutedEventArgs e) => await PickAndOpenAsync();
 
     private async void OnOpenFolder(object? sender, RoutedEventArgs e) => await PickFolderAndOpenAsync();
+
+    private async void OnOpenRemote(object? sender, RoutedEventArgs e) => await OpenRemoteAsync();
 
     private async void OnMergeFiles(object? sender, RoutedEventArgs e) => await PickAndMergeAsync();
 

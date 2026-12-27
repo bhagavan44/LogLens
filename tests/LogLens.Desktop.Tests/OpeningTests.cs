@@ -11,6 +11,7 @@ using LogLens.Core.Formats;
 using LogLens.Core.Settings;
 using LogLens.Core.State;
 using LogLens.Core.Streaming;
+using LogLens.Desktop.Services;
 using LogLens.Desktop.Views;
 using LogLens.Infrastructure;
 using LogLens.Infrastructure.Instances;
@@ -211,7 +212,7 @@ public sealed class OpeningTests : LogViewTest
     public void The_progress_box_cancels_the_open()
     {
         var viewModel = new MainViewModel(new SlowStreams(), Service<RecentFilesService>(), Service<SessionService>(), Service<BookmarkService>());
-        var window = new MainWindow(viewModel, Settings, Service<AppPaths>(), Serilog.Core.Logger.None);
+        var window = new MainWindow(viewModel, Settings, Service<RemoteHosts>(), Service<AppPaths>(), Serilog.Core.Logger.None);
         window.Show();
         window.Open(["/logs/slow.log"]);
         Render(window, "loading");

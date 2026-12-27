@@ -179,7 +179,7 @@ public sealed class MainWindowTests : UiTest
         var items = menu.Items.OfType<MenuItem>().SelectMany(top => top.Items.OfType<MenuItem>()).Where(i => i.InputGesture is not null).ToList();
         Assert.Equal(window.KeyBindings.Select(b => b.Gesture.ToString()).Order(), items.Select(i => i.InputGesture!.ToString()).Order());
         Assert.Equal(items.Count, items.Select(i => i.InputGesture).Distinct().Count());
-        Assert.Equal(["OpenItem", "OpenFolderItem", "SettingsItem", "DetailPaneItem", "ShortcutsItem"], items.Where(i => i.IsEnabled).Select(i => i.Name));
+        Assert.Equal(["OpenItem", "OpenFolderItem", "OpenRemoteItem", "SettingsItem", "DetailPaneItem", "ShortcutsItem"], items.Where(i => i.IsEnabled).Select(i => i.Name));
 
         await ViewModel.OpenAsync([WriteLog("a.log", events: 50)]);
         await WaitFor(() => ViewModel.CurrentLog is { IsLoading: false });

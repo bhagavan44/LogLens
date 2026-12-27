@@ -31,7 +31,7 @@ public sealed partial class MainWindow
     private async void OnAbout(object? sender, RoutedEventArgs e) => await Dialogs.ShowAsync(new AppDialog
     {
         Title = $"{AppInfo.Name} {AppInfo.Version}",
-        Content = "An offline, read-only log viewer.\n\nLogLens never changes the files it opens, sends no telemetry and makes no network calls.\n\nLicensed under the GNU GPL v3.0. The Inter font is licensed under the SIL Open Font License 1.1.",
+        Content = "An offline, read-only log viewer.\n\nLogLens never changes the files it opens and sends no telemetry. It makes no network calls except the read-only SSH/SFTP connections you start to hosts you chose; logs are never sent anywhere.\n\nLicensed under the GNU GPL v3.0. The Inter font is licensed under the SIL Open Font License 1.1.",
         CloseText = "Close",
     });
 }
