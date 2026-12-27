@@ -13,8 +13,7 @@ renew it before it expires. There is no manual dispatch or push fallback.
 
 ## Before enabling submissions
 
-- Leave the repository Actions variable `STORE_LIVE_VERSION` unset for package-only runs.
-  The first Store submission must already be live before using this update workflow.
+- The first Store submission must already be published before using this update workflow.
 - Pre-create the `microsoft-store` environment. Require **bhagavan44** as the only reviewer,
   disable administrator bypass, restrict deployments to trusted release tags, and protect
   those tags against unauthorized creation and changes. If self-review is disabled,
@@ -25,17 +24,15 @@ renew it before it expires. There is no manual dispatch or push fallback.
 
 ## For each release
 
-1. Before publication, read the current live four-part version in Partner Center and set
-   `STORE_LIVE_VERSION` at repository level. This is a manual value. The verifier requires
-   the candidate version to be strictly newer.
-2. Review the release commit, bundle, SHA-256 and run attempt in the Actions summary.
-   Recheck the live version and any pending submissions in Partner Center. Reject the
-   deployment if the value is stale or the update is already pending.
-3. In **Review deployments**, select **microsoft-store**, copy the exact confirmation
+1. Review the release commit, bundle, SHA-256 and run attempt in the Actions summary.
+   Check for pending submissions in Partner Center. Reject the deployment if the update is
+   already pending, or if you only wanted the bundle (the run then shows as failed).
+2. In **Review deployments**, select **microsoft-store**, copy the exact confirmation
    from the summary into the review comment and approve. For example,
-   `Submit v1.3.0 from 1.2.4.0 attempt 1`. This authorizes the Store upload.
+   `Submit v1.3.0 attempt 1`. This authorizes the Store upload.
    Missing rules, a bypass without a matching owner review, an API error or a different
    comment blocks submission before Store authentication.
-4. Clear the variable for package-only runs or refresh it when the new version is live.
-   For a retry, check Partner Center first, rerun all jobs and approve the new attempt.
+3. Before uploading, the workflow reads the published package version from the Store and
+   stops unless the release is strictly newer. There is no version to set by hand.
+4. For a retry, check Partner Center first, rerun all jobs and approve the new attempt.
    A submission-only rerun cannot reuse an earlier preparation or approval.

@@ -7,7 +7,6 @@ on:
 
 env:
   TAG: ${{ github.event.release.tag_name }}
-  LIVE_VERSION: ${{ vars.STORE_LIVE_VERSION }}
 
 permissions:
   contents: read
@@ -58,8 +57,7 @@ jobs:
         shell: pwsh
         run: |
           $bundle = "artifacts/LogLens-$($env:TAG.Substring(1)).msixbundle"
-          ./build/verify-store.ps1 -Bundle $bundle -ReleaseTag $env:TAG `
-            -Submit:($env:LIVE_VERSION.Length -gt 0) -LiveVersion $env:LIVE_VERSION
+          ./build/verify-store.ps1 -Bundle $bundle -ReleaseTag $env:TAG
           $hash = (Get-FileHash -LiteralPath $bundle -Algorithm SHA256).Hash
           "sha256=$hash" >> $env:GITHUB_OUTPUT
           "bundle=$bundle" >> $env:GITHUB_OUTPUT
@@ -75,7 +73,6 @@ jobs:
 
       - name: Check Store protection before requesting approval
         id: protection
-        if: env.LIVE_VERSION != ''
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -89,7 +86,7 @@ jobs:
             throw 'Require bhagavan44 as the sole microsoft-store reviewer'
           }
           "attempt=$env:GITHUB_RUN_ATTEMPT" >> $env:GITHUB_OUTPUT
-          "After checking Partner Center, approve with comment: Submit $env:TAG from $env:LIVE_VERSION attempt $env:GITHUB_RUN_ATTEMPT" >> $env:GITHUB_STEP_SUMMARY
+          "After checking Partner Center, approve with comment: Submit $env:TAG attempt $env:GITHUB_RUN_ATTEMPT" >> $env:GITHUB_STEP_SUMMARY
 
   submit:
     needs: package
@@ -108,7 +105,7 @@ jobs:
         run: |
           $reviews = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID/approvals" | ConvertFrom-Json
           if ($LASTEXITCODE) { throw 'Cannot verify deployment approval' }
-          $confirmation = "Submit $env:TAG from $env:LIVE_VERSION attempt $env:GITHUB_RUN_ATTEMPT"
+          $confirmation = "Submit $env:TAG attempt $env:GITHUB_RUN_ATTEMPT"
           $approved = @($reviews | Where-Object {
             $_.state -ceq 'approved' -and $_.user.login -ceq 'bhagavan44' -and
             $_.environments.name -ccontains 'microsoft-store' -and $_.comment -ceq $confirmation
@@ -130,6 +127,31 @@ jobs:
           if ((Get-FileHash -LiteralPath $bundle -Algorithm SHA256).Hash -ne $env:EXPECTED) {
             throw 'Bundle checksum mismatch'
           }
+
+      - name: Require a newer version than the Store has published
+        shell: pwsh
+        env:
+          TENANT: ${{ secrets.AZURE_AD_TENANT_ID }}
+          CLIENT: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+        run: |
+          $token = (Invoke-RestMethod -Method Post "https://login.microsoftonline.com/$env:TENANT/oauth2/token" -Body @{
+            grant_type = 'client_credentials'; client_id = $env:CLIENT; client_secret = $env:CLIENT_SECRET
+            resource = 'https://manage.devcenter.microsoft.com'
+          }).access_token
+          if (!$token) { throw 'No Store access token' }
+          Write-Host "::add-mask::$token"
+          $headers = @{ Authorization = "Bearer $token" }
+          $app = 'https://manage.devcenter.microsoft.com/v1.0/my/applications/9NDMWKFRPLH9'
+          $published = (Invoke-RestMethod $app -Headers $headers).lastPublishedApplicationSubmission.id
+          if (!$published) { throw 'The app has no published Store submission' }
+          $submission = Invoke-RestMethod "$app/submissions/$published" -Headers $headers
+          $live = $submission.applicationPackages | Where-Object fileStatus -CNE 'PendingDelete' |
+            ForEach-Object { [version]$_.version } | Sort-Object | Select-Object -Last 1
+          if (!$live) { throw 'The published submission lists no package version' }
+          $candidate = [version]"$($env:TAG.Substring(1)).0"
+          if ($candidate -le $live) { throw "Update $candidate must be newer than the published $live." }
+          "The Store has $live published; submitting $candidate." >> $env:GITHUB_STEP_SUMMARY
 
       - uses: microsoft/microsoft-store-apppublisher@v1.4
 

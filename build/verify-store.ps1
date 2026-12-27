@@ -3,9 +3,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Bundle,
-    [Parameter(Mandatory)][string]$ReleaseTag,
-    [switch]$Submit,
-    [string]$LiveVersion
+    [Parameter(Mandatory)][string]$ReleaseTag
 )
 
 $ErrorActionPreference = 'Stop'
@@ -15,14 +13,6 @@ if ($release -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$' -or $ReleaseTag -cne "v$releas
     throw "Release tag must match Directory.Build.props (v$release)."
 }
 $version = "$release.0"
-if ($Submit) {
-    if ($LiveVersion -notmatch '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$') {
-        throw 'Confirm the app is live by entering its current four-part Store version.'
-    }
-    if ([version]$version -le [version]$LiveVersion) {
-        throw "Update $version must be newer than $LiveVersion."
-    }
-}
 
 function Read-Manifest([IO.Compression.ZipArchive]$Archive, [string]$Path) {
     $stream = $Archive.GetEntry($Path).Open()
