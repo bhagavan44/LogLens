@@ -1,9 +1,11 @@
 using System.ComponentModel;
+using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using LogLens.Core.Collections;
 using LogLens.Core.Models;
 using LogLens.Core.Settings;
@@ -18,6 +20,9 @@ namespace LogLens.Desktop.Views;
 /// </summary>
 public sealed partial class LogView : UserControl
 {
+    // A day and a month with long names, should the format have them.
+    private static readonly DateTimeOffset WideTimestamp = new(2028, 9, 27, 20, 48, 58, 888, TimeSpan.Zero);
+
     private readonly SettingsService _settings;
     private AppSettings _applied = new();
     private GridMetrics _metrics = GridMetrics.Default;
@@ -261,6 +266,15 @@ public sealed partial class LogView : UserControl
         ToolTip.SetTip(TimeHeaderText, header.ToolTip);
     }
 
+    /// <summary>The room a timestamp takes in the log font: many fonts, most with a fixed pitch, are wider than <see cref="GridMetrics"/> reckons with.</summary>
+    private double TimestampWidth()
+    {
+        var sample = ViewModel.TimeDisplay.ForColumn(HeaderDay).Time(WideTimestamp);
+        var text = new FormattedText(sample, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(EventGrid.TextFont), _metrics.FontSize, null);
+        text.SetFontFeatures(AppFonts.Tabular);
+        return Math.Ceiling(text.WidthIncludingTrailingWhitespace) + 2;
+    }
+
     /// <summary>Sizes the header and the rows to the column layout and the wrap option; a hidden column is 0 wide.</summary>
     private void ApplyLayout()
     {
@@ -273,6 +287,11 @@ public sealed partial class LogView : UserControl
             HeaderDay is null ? _applied.TimestampFormat : TimeDisplay.TimeOfDayFormat,
             hasContext: ViewModel.HasSourceContext,
             dateInHeader: HeaderDay is not null);
+        if (_columns is { ShowTime: true, TimeWidth: null })
+        {
+            _metrics = _metrics with { TimeColumnWidth = Math.Max(_metrics.TimeColumnWidth, TimestampWidth()) };
+        }
+
         foreach (var header in HeaderTexts)
         {
             header.FontSize = _metrics.FontSize;
