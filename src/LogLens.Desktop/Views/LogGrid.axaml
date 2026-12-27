@@ -1,0 +1,22 @@
+<UserControl
+    x:Class="LogLens.Desktop.Views.LogGrid"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:views="using:LogLens.Desktop.Views"
+    Focusable="True"
+    FocusAdorner="{x:Null}"
+    AutomationProperties.Name="Log events">
+
+  <!-- Only the rows that fit on screen exist (see LogGrid.axaml.cs); the scroll bar stands in for the whole list. -->
+  <Grid ColumnDefinitions="*,Auto">
+    <views:LogRowsPanel x:Name="RowsHost" Background="Transparent" ClipToBounds="True">
+      <!-- A finger or pen drags the list and a tap selects; the mouse selects on press. -->
+      <views:LogRowsPanel.GestureRecognizers>
+        <ScrollGestureRecognizer CanVerticallyScroll="True" IsScrollInertiaEnabled="True" />
+      </views:LogRowsPanel.GestureRecognizers>
+    </views:LogRowsPanel>
+
+    <ScrollBar x:Name="VerticalBar" Grid.Column="1" Orientation="Vertical" AllowAutoHide="False" SmallChange="1"
+               AutomationProperties.Name="Scroll through log events" />
+  </Grid>
+</UserControl>
