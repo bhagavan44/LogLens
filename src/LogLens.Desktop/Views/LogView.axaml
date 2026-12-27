@@ -33,7 +33,7 @@
     </Style>
   </UserControl.Styles>
 
-  <Grid x:Name="Root" RowDefinitions="Auto,Auto,*,Auto" ColumnDefinitions="*,0">
+  <Grid x:Name="Root" RowDefinitions="Auto,Auto,Auto,*,Auto" ColumnDefinitions="*,0">
     <views:FilterBar x:Name="Filters" Grid.ColumnSpan="2" Finished="OnFiltersFinished" ClearRequested="OnClearFiltersRequested"
                      DetailPaneRequested="OnDetailPaneRequested" />
 
@@ -41,8 +41,11 @@
     <views:FindBar x:Name="Find" Grid.Row="1" Grid.ColumnSpan="2" IsVisible="{Binding FindBarVisible}" StepRequested="OnFindStepRequested"
                    CloseRequested="OnFindCloseRequested" />
 
+    <!-- ===== Timeline histogram (FR-N2): drag across it to show only that time range ===== -->
+    <views:TimelineStrip x:Name="Timeline" Grid.Row="2" Grid.ColumnSpan="2" Height="92" />
+
     <!-- ===== Event list ===== -->
-    <Grid Grid.Row="2" RowDefinitions="Auto,*" Background="{DynamicResource LayerFillColorDefaultBrush}">
+    <Grid Grid.Row="3" RowDefinitions="Auto,*" Background="{DynamicResource LayerFillColorDefaultBrush}">
       <!-- Column widths are set from GridMetrics in code so they always match LogRow; clipped where the list is too narrow for them. Right-click for the column menu (FR-G1). -->
       <Border x:Name="Header" Height="30" Background="Transparent" BorderThickness="0,1" ClipToBounds="True"
               BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
@@ -91,6 +94,9 @@
             <MenuItem x:Name="RowHideLevelItem" Header="Hide this level" Click="OnRowHideLevelClick" />
             <MenuItem x:Name="RowAroundItem" Header="Show events within ± 30 s of this one" Click="OnRowAroundClick" />
             <Separator />
+            <MenuItem x:Name="RowBookmarkItem" Header="Bookmark" Click="OnRowBookmarkClick">
+              <MenuItem.Icon><PathIcon Data="{StaticResource BookmarkIcon}" /></MenuItem.Icon>
+            </MenuItem>
             <MenuItem x:Name="RowFindAllItem" Header="Find all events containing…" Click="OnRowFindAllClick" />
           </MenuFlyout>
         </views:LogGrid.ContextFlyout>
@@ -109,14 +115,23 @@
       </Button>
     </Grid>
 
-    <!-- ===== Detail pane (FR-D1 … FR-D6): the active event ===== -->
-    <Border x:Name="DetailPane" Grid.Row="2" Grid.Column="1" Padding="12,8,0,0" BorderThickness="1,1,0,0"
+    <!-- ===== Detail pane (FR-D1 … FR-D6, FR-X1, FR-N1): the active event, the statistics or the bookmarks ===== -->
+    <Border x:Name="DetailPane" Grid.Row="3" Grid.Column="1" Padding="12,4,0,0" BorderThickness="1,1,0,0"
             BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
-      <views:EventDetails x:Name="Details" CopyRequested="OnDetailCopyRequested" />
+      <Grid RowDefinitions="Auto,*" RowSpacing="8">
+        <TabStrip x:Name="DetailTabs" Classes="views" SelectedIndex="0" SelectionChanged="OnDetailTabChanged" AutomationProperties.Name="Detail view">
+          <TabStripItem x:Name="EventTab" Content="Event" />
+          <TabStripItem x:Name="StatisticsTab" Content="Statistics" />
+          <TabStripItem x:Name="BookmarksTab" Content="Bookmarks" />
+        </TabStrip>
+        <views:EventDetails x:Name="Details" Grid.Row="1" CopyRequested="OnDetailCopyRequested" />
+        <views:StatisticsView x:Name="Statistics" Grid.Row="1" IsVisible="False" />
+        <views:BookmarksView x:Name="Bookmarks" Grid.Row="1" IsVisible="False" GoToRequested="OnBookmarkRequested" />
+      </Grid>
     </Border>
 
     <!-- The pane's left edge: drag it, or focus it and use the arrow keys (FR-D6). Inside the pane, clear of the list's scrollbar. -->
-    <views:ColumnGrip x:Name="PaneGrip" Grid.Row="2" Grid.Column="1" Width="9" HorizontalAlignment="Left" Direction="-1"
+    <views:ColumnGrip x:Name="PaneGrip" Grid.Row="3" Grid.Column="1" Width="9" HorizontalAlignment="Left" Direction="-1"
                       DragStarted="OnPaneDragStarted" DragDelta="OnPaneDragDelta" DragCompleted="OnPaneDragCompleted" Nudged="OnPaneNudged" ResetRequested="OnPaneReset"
                       ToolTip.Tip="Drag to resize; double-click to reset" AutomationProperties.Name="Width of the details pane"
                       AutomationProperties.HelpText="Left and right arrows resize the pane; Home resets it.">
@@ -125,7 +140,7 @@
     </views:ColumnGrip>
 
     <!-- ===== Status bar ===== -->
-    <Border Grid.Row="3" Grid.ColumnSpan="2" Padding="12,4" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
+    <Border x:Name="StatusBar" Grid.Row="4" Grid.ColumnSpan="2" Padding="12,4" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
       <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="12">
         <TextBlock x:Name="StatusText" Classes="caption secondary" Text="{Binding StatusText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                    AutomationProperties.HelpText="Status" />

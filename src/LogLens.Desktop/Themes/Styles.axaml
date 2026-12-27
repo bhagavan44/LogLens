@@ -43,6 +43,20 @@
       <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
     </Style>
   </Style>
+  <!-- A row that does something when clicked is not chosen by that. -->
+  <Style Selector="ListBox.actions ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="ListBox.actions ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+  </Style>
+  <!-- The views of a pane, in the size of its text rather than of a page. -->
+  <Style Selector="TabStrip.views > TabStripItem">
+    <Setter Property="FontSize" Value="{StaticResource BodyFontSize}" />
+    <Setter Property="FontWeight" Value="Normal" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="Padding" Value="8,0" />
+  </Style>
   <!-- The theme draws the hint of a text box at half strength, too faint to read (UX-5). Only a style with a
        state, here :empty, goes before what a template sets. -->
   <Style Selector="TextBox">

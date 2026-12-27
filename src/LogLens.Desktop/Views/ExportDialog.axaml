@@ -1,0 +1,29 @@
+<views:AppDialog
+    x:Class="LogLens.Desktop.Views.ExportDialog"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:views="using:LogLens.Desktop.Views"
+    Title="Export events"
+    PrimaryText="Save…"
+    PreferredWidth="460">
+
+  <!-- FR-E1: the listed events (all filters applied) or just the selected rows, in one of five formats. -->
+  <StackPanel Spacing="14">
+    <StackPanel x:Name="Options" Spacing="14">
+      <StackPanel Spacing="4">
+        <TextBlock Text="Format" />
+        <ComboBox x:Name="FormatBox" HorizontalAlignment="Stretch" SelectionChanged="OnFormatChanged" AutomationProperties.Name="Export format" />
+      </StackPanel>
+      <StackPanel Spacing="4" AutomationProperties.Name="What to export">
+        <TextBlock Text="What to export" />
+        <RadioButton x:Name="ListedRadio" GroupName="Scope" IsChecked="True" />
+        <RadioButton x:Name="SelectedRadio" GroupName="Scope" />
+      </StackPanel>
+    </StackPanel>
+    <TextBlock x:Name="FormatHint" Classes="caption secondary" TextWrapping="Wrap" MinHeight="32" />
+    <StackPanel x:Name="ProgressPanel" Spacing="8" IsVisible="False">
+      <TextBlock x:Name="ProgressText" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" />
+      <ProgressBar x:Name="Progress" Maximum="1" AutomationProperties.Name="Export progress" />
+    </StackPanel>
+  </StackPanel>
+</views:AppDialog>

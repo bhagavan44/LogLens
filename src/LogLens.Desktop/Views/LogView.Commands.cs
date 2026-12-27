@@ -190,6 +190,7 @@ public sealed partial class LogView
         var active = EventGrid.ActiveEvent;
         RowShowLikeItem.IsEnabled = RowHideLikeItem.IsEnabled = RowAroundItem.IsEnabled = active is { IsUnparsed: false };
         RowOnlyLevelItem.IsEnabled = RowHideLevelItem.IsEnabled = active is not null && ViewModel.CanFilterByLevel(active.Level);
+        RowBookmarkItem.Header = active is not null && ViewModel.IsBookmarked(active) ? "Remove bookmark" : "Bookmark";
     }
 
     private void OnRowShowLikeClick(object? sender, RoutedEventArgs e)

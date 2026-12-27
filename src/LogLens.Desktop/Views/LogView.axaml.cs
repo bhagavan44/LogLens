@@ -13,7 +13,7 @@ using LogLens.ViewModels;
 namespace LogLens.Desktop.Views;
 
 /// <summary>
-/// One open log: filters, find bar, event grid and detail pane. All state lives in <see cref="LogViewModel"/> and <see cref="SettingsService"/>; this
+/// One open log: filters, find bar, timeline, event grid and detail pane. All state lives in <see cref="LogViewModel"/> and <see cref="SettingsService"/>; this
 /// class only moves focus, reveals rows and lays out the columns and the detail pane.
 /// </summary>
 public sealed partial class LogView : UserControl
@@ -35,7 +35,8 @@ public sealed partial class LogView : UserControl
         Filters.Settings = settings;
         RowCopyItem.InputGesture = Shortcuts.Copy; // the grid handles them
         RowCopyRawItem.InputGesture = Shortcuts.CopyRaw;
-        RowFindAllItem.InputGesture = Shortcuts.FindAll; // in the menu bar
+        RowBookmarkItem.InputGesture = Shortcuts.ToggleBookmark; // in the menu bar, as is
+        RowFindAllItem.InputGesture = Shortcuts.FindAll;
 
         foreach (var grip in new[] { TimeGrip, ContextGrip, SourceGrip })
         {
@@ -52,6 +53,11 @@ public sealed partial class LogView : UserControl
         EventGrid.PropertyChanged += OnGridPropertyChanged;
         EventGrid.AddHandler(ContextRequestedEvent, OnRowMenuRequested, RoutingStrategies.Tunnel);
         AddHandler(GotFocusEvent, OnDescendantGotFocus, handledEventsToo: true);
+        foreach (var part in new Control[] { Root, Filters, Find, StatusBar })
+        {
+            part.SizeChanged += (_, _) => FitTimeline();
+        }
+
         ApplySettings(settings.Current);
     }
 
@@ -99,6 +105,8 @@ public sealed partial class LogView : UserControl
         SyncOrder();
         SyncTimeColumn();
         SyncTailTone();
+        SyncDetailView();
+        FitTimeline();
 
         // Rows that arrived before the view was shown, or while its tab was in the background (where a tail kept following the end).
         var followLatest = ViewModel.FollowLatest;
@@ -140,6 +148,12 @@ public sealed partial class LogView : UserControl
             case nameof(LogViewModel.SelectedEvent):
                 Details.Reset();
                 break;
+            case nameof(LogViewModel.TimelineVisible) or nameof(LogViewModel.FindBarVisible):
+                FitTimeline();
+                break;
+            case nameof(LogViewModel.DetailView):
+                SyncDetailView();
+                break;
             case nameof(LogViewModel.DetailPaneHidden):
                 ApplyDetailPane();
                 break;
@@ -172,14 +186,15 @@ public sealed partial class LogView : UserControl
     // ------------------------------------------------------------------ view options (settings, FR-G1, FR-G3, FR-G6)
 
     /// <summary>
-    /// Takes the settings a tab shows: the row order, wrapped messages, the column layout, the log font and row density (FR-P2), how timestamps
-    /// are shown (FR-G5, FR-P3), the hide rules (FR-S6) and the detail pane (FR-D6).
+    /// Takes the settings a tab shows: the row order, wrapped messages, the timeline, the column layout, the log font and row density (FR-P2), how
+    /// timestamps are shown (FR-G5, FR-P3), the hide rules (FR-S6) and the detail pane (FR-D6).
     /// </summary>
     public void ApplySettings(AppSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
         _applied = settings;
         _columns = settings.Columns;
+        ViewModel.TimelineVisible = settings.ShowTimeline;
         ViewModel.NewestFirst = settings.NewestFirst;
         ViewModel.SetTimeDisplay(settings.ToTimeDisplay());
         ViewModel.SetHideRules(settings.HideRules);
@@ -325,8 +340,6 @@ public sealed partial class LogView : UserControl
         EventGrid.Highlighter = ViewModel.Highlighter;
         EventGrid.Refresh();
     }
-
-    private void OnBookmarksChanged(object? sender, EventArgs e) => EventGrid.Refresh();
 
     private void OnGridSelectionChanged(object? sender, EventArgs e)
     {

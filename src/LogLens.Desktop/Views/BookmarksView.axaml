@@ -1,0 +1,48 @@
+<UserControl
+    x:Class="LogLens.Desktop.Views.BookmarksView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:views="using:LogLens.Desktop.Views"
+    xmlns:vm="using:LogLens.ViewModels"
+    x:DataType="vm:LogViewModel">
+
+  <!-- The bookmarks of the log with their notes (FR-N1). -->
+  <Grid RowDefinitions="Auto,*,Auto" RowSpacing="4" Margin="0,0,8,8">
+    <HyperlinkButton x:Name="ClearButton" Content="Clear bookmarks" FontSize="12" Padding="6,2" HorizontalAlignment="Right" IsEnabled="{Binding HasBookmarks}"
+                     ToolTip.Tip="Remove every bookmark of this log" Click="OnClearClick" />
+
+    <TextBlock x:Name="EmptyText" Grid.Row="1" Classes="secondary" TextWrapping="Wrap" IsVisible="{Binding !HasBookmarks}" />
+    <!-- Tab goes through the notes and buttons of the rows. -->
+    <views:ActionList x:Name="List" Grid.Row="1" ItemsSource="{Binding Bookmarks}" IsVisible="{Binding HasBookmarks}" Background="Transparent"
+                      RowInvoked="OnRowInvoked" KeyboardNavigation.TabNavigation="Continue" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                      AutomationProperties.Name="Bookmarks">
+      <views:ActionList.Styles>
+        <Style Selector="ListBoxItem" x:DataType="vm:BookmarkItem">
+          <Setter Property="Padding" Value="4,0" />
+          <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+        </Style>
+      </views:ActionList.Styles>
+      <views:ActionList.ItemTemplate>
+        <DataTemplate x:DataType="vm:BookmarkItem">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,4">
+            <StackPanel Spacing="2">
+              <TextBlock Classes="caption secondary" TextTrimming="CharacterEllipsis">
+                <Run Text="{Binding NumberText, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding TimeText, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding LevelText, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding Source, Mode=OneWay}" />
+              </TextBlock>
+              <TextBlock Text="{Binding Preview}" TextTrimming="CharacterEllipsis" FontSize="12" />
+              <!-- Saved as it is typed. -->
+              <TextBox Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Add a note" FontSize="12" MinHeight="28" Padding="8,4"
+                       AutomationProperties.Name="Bookmark note" />
+            </StackPanel>
+            <Button Grid.Column="1" Classes="subtle" VerticalAlignment="Top" Padding="6" ToolTip.Tip="Remove this bookmark" AutomationProperties.Name="Remove bookmark"
+                    Click="OnRemoveClick">
+              <PathIcon Data="{StaticResource DeleteIcon}" Width="12" Height="12" />
+            </Button>
+          </Grid>
+        </DataTemplate>
+      </views:ActionList.ItemTemplate>
+    </views:ActionList>
+
+    <TextBlock x:Name="HintText" Grid.Row="2" Classes="caption secondary" TextWrapping="Wrap" IsVisible="False" AutomationProperties.LiveSetting="Polite" />
+  </Grid>
+</UserControl>

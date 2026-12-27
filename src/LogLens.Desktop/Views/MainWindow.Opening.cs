@@ -6,7 +6,7 @@ using LogLens.ViewModels;
 
 namespace LogLens.Desktop.Views;
 
-/// <summary>Opening logs (FR-O1 … FR-O4): the pickers of the desktop, the files of a folder, and what is dropped on the window.</summary>
+/// <summary>Opening logs (FR-O1 … FR-O4) and choosing where to save: the pickers of the desktop, the files of a folder, and what is dropped on the window.</summary>
 public sealed partial class MainWindow
 {
     private static readonly FilePickerFileType LogFiles = new("Log files") { Patterns = ["*.log", "*.txt", "*.clef", "*.json"] };
@@ -19,6 +19,9 @@ public sealed partial class MainWindow
 
     /// <summary>The folder dialog of the desktop.</summary>
     internal Func<FolderPickerOpenOptions, Task<IReadOnlyList<IStorageFolder>>> FolderPicker { get => field ?? StorageProvider.OpenFolderPickerAsync; set; }
+
+    /// <summary>The save dialog of the desktop.</summary>
+    internal Func<FilePickerSaveOptions, Task<IStorageFile?>> SavePicker { get => field ?? StorageProvider.SaveFilePickerAsync; set; }
 
     private async void OnAddTab(object? sender, EventArgs e) => await PickAndOpenAsync();
 
@@ -95,6 +98,37 @@ public sealed partial class MainWindow
         {
             _picking = false;
         }
+    }
+
+    /// <summary>
+    /// Asks for a file to write; null when the user changed their mind. The dialog of the desktop asks before a file is replaced. No extension or
+    /// file type is given: Avalonia would add the extension to a name typed without one after that question, and so replace another file.
+    /// </summary>
+    /// <exception cref="IOException">No file can be chosen; the message says why.</exception>
+    internal async Task<string?> PickSavePathAsync(string title, string suggestedName)
+    {
+        if (_picking)
+        {
+            return null;
+        }
+
+        _picking = true;
+        IStorageFile? file;
+        try
+        {
+            file = await SavePicker(new FilePickerSaveOptions { Title = title, SuggestedFileName = suggestedName, ShowOverwritePrompt = true });
+        }
+        catch (Exception ex) when (!CrashPolicy.IsCorrupting(ex))
+        {
+            _log.Error(ex, "The save dialog of the desktop failed");
+            throw new IOException("This desktop has no file dialog that LogLens can use.", ex);
+        }
+        finally
+        {
+            _picking = false;
+        }
+
+        return file is null ? null : file.TryGetLocalPath() ?? throw new IOException($"{file.Name} has no path on this computer. Choose another folder.");
     }
 
     /// <summary>Lists the log files of a picked or dropped folder to open in tabs or merge into one view.</summary>
