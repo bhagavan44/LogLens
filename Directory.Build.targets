@@ -1,0 +1,8 @@
+<Project>
+  <!--
+    Avalonia's build tasks (Avalonia.BuildServices) send usage data to Avalonia on every build. LogLens has no telemetry, and building it
+    has none either: this empty target replaces the one in the package, so its task never runs, whoever builds and without setting
+    AVALONIA_TELEMETRY_OPTOUT. After an Avalonia update, check that the package's target still has this name.
+  -->
+  <Target Name="AvaloniaStats" />
+</Project>
