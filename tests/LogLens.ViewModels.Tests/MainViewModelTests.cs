@@ -4,8 +4,8 @@ namespace LogLens.ViewModels.Tests;
 
 public class MainViewModelTests
 {
-    private const string Path1 = @"C:\logs\app.txt";
-    private const string Path2 = @"C:\logs\other.txt";
+    private static readonly string Path1 = OsPath(@"C:\logs\app.txt");
+    private static readonly string Path2 = OsPath(@"C:\logs\other.txt");
 
     [Fact]
     public void Starts_empty()
@@ -69,7 +69,7 @@ public class MainViewModelTests
     [Fact]
     public Task Several_files_open_in_tabs_in_order_with_the_last_in_front() => UiThread.Run(async () =>
     {
-        const string path3 = @"C:\logs\third.txt";
+        var path3 = OsPath(@"C:\logs\third.txt");
         var streams = new FakeStreams();
         streams.Returns(Path1);
         streams.Returns(Path2);
@@ -92,7 +92,7 @@ public class MainViewModelTests
         var vm = TestSupport.CreateMain(streams);
         await vm.OpenAsync([Path1, Path2]);
 
-        await vm.OpenAsync([Path1.ToUpperInvariant()]);
+        await vm.OpenAsync([SameFile(Path1)]);
 
         Assert.Equal(2, vm.Tabs.Count);
         Assert.Same(vm.Tabs[0], vm.CurrentLog);
@@ -103,7 +103,7 @@ public class MainViewModelTests
     public Task Only_the_first_files_of_a_very_large_set_open_and_a_notice_says_so() => UiThread.Run(async () =>
     {
         var streams = new FakeStreams();
-        var paths = Enumerable.Range(1, MainViewModel.MaxTabsPerOpen + 3).Select(i => $@"C:\logs\f{i}.txt").ToList();
+        var paths = Enumerable.Range(1, MainViewModel.MaxTabsPerOpen + 3).Select(i => OsPath($@"C:\logs\f{i}.txt")).ToList();
         paths.ForEach(p => streams.Returns(p));
         var vm = TestSupport.CreateMain(streams);
 
@@ -130,7 +130,7 @@ public class MainViewModelTests
     [Fact]
     public Task Closing_a_tab_brings_its_neighbour_to_the_front_and_stops_reading_its_file() => UiThread.Run(async () =>
     {
-        const string path3 = @"C:\logs\third.txt";
+        var path3 = OsPath(@"C:\logs\third.txt");
         var streams = new FakeStreams();
         streams.Returns(Path1);
         streams.Returns(Path2);
@@ -154,7 +154,7 @@ public class MainViewModelTests
     [Fact]
     public Task Tabs_can_be_moved_and_stepped_through() => UiThread.Run(async () =>
     {
-        const string path3 = @"C:\logs\third.txt";
+        var path3 = OsPath(@"C:\logs\third.txt");
         var streams = new FakeStreams();
         streams.Returns(Path1);
         streams.Returns(Path2);
@@ -468,7 +468,7 @@ public class MainViewModelTests
     [Fact]
     public Task Every_tab_and_the_one_in_front_are_remembered_merged_views_included() => UiThread.Run(async () =>
     {
-        const string path3 = @"C:\logs\third.txt";
+        var path3 = OsPath(@"C:\logs\third.txt");
         var streams = new FakeStreams();
         streams.Returns(Path1);
         streams.Returns(Path2);
@@ -490,7 +490,7 @@ public class MainViewModelTests
     [Fact]
     public Task A_session_of_several_tabs_reopens_in_order_with_the_same_tab_in_front() => UiThread.Run(async () =>
     {
-        const string path3 = @"C:\logs\third.txt";
+        var path3 = OsPath(@"C:\logs\third.txt");
         var streams = new FakeStreams();
         streams.Returns(Path1);
         streams.Returns(Path2);
@@ -501,7 +501,7 @@ public class MainViewModelTests
             {
                 Session = new SessionState
                 {
-                    Tabs = [new SessionTab { MergedFiles = [Path2, path3] }, new SessionTab { Path = @"C:\gone.txt" }, new SessionTab { Path = Path1 }],
+                    Tabs = [new SessionTab { MergedFiles = [Path2, path3] }, new SessionTab { Path = OsPath(@"C:\gone.txt") }, new SessionTab { Path = Path1 }],
                     Selected = 0,
                 },
             },

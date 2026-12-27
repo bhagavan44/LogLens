@@ -16,25 +16,25 @@ public class LogMergerTests
     [Fact]
     public void Events_of_several_files_come_out_in_time_order_with_their_file()
     {
-        var a = Doc(Line("08:00:00", "a1") + Line("08:00:10", "a2"), @"C:\a.txt");
-        var b = Doc(Line("08:00:05", "b1") + Line("08:00:15", "b2"), @"C:\b.txt");
+        var a = Doc(Line("08:00:00", "a1") + Line("08:00:10", "a2"), OsPath(@"C:\a.txt"));
+        var b = Doc(Line("08:00:05", "b1") + Line("08:00:15", "b2"), OsPath(@"C:\b.txt"));
 
         var merged = LogMerger.Merge([a, b]);
 
         Assert.Equal(["a1", "b1", "a2", "b2"], merged.Events.Select(e => e.Message));
-        Assert.Equal([@"C:\a.txt", @"C:\b.txt", @"C:\a.txt", @"C:\b.txt"], merged.Events.Select(e => e.SourceFile));
+        Assert.Equal([OsPath(@"C:\a.txt"), OsPath(@"C:\b.txt"), OsPath(@"C:\a.txt"), OsPath(@"C:\b.txt")], merged.Events.Select(e => e.SourceFile));
         Assert.Equal([0, 1, 2, 3], merged.Events.Select(e => e.Id));
     }
 
     [Fact]
     public void Offsets_point_into_the_merged_text_so_raw_lines_are_exact()
     {
-        var a = Doc(Line("08:00:00", "a1"), @"C:\a.txt");
-        var b = Doc(Line("07:00:00", "b1") + "a continuation line\n", @"C:\b.txt");
+        var a = Doc(Line("08:00:00", "a1"), OsPath(@"C:\a.txt"));
+        var b = Doc(Line("07:00:00", "b1") + "a continuation line\n", OsPath(@"C:\b.txt"));
 
         var merged = LogMerger.Merge([a, b]);
 
-        Assert.Equal([new FileSegment(0, @"C:\a.txt"), new FileSegment(a.Text.Length, @"C:\b.txt")], merged.Files);
+        Assert.Equal([new FileSegment(0, OsPath(@"C:\a.txt")), new FileSegment(a.Text.Length, OsPath(@"C:\b.txt"))], merged.Files);
         var first = merged.Events[0];
         Assert.Equal("b1\na continuation line", first.Message);
         Assert.Equal(b.GetRaw(b.Events[0]), merged.Text.Substring((int)first.Offset, first.Length));
@@ -100,8 +100,8 @@ public class MergedDocumentTests
     [Fact]
     public void A_merged_document_counts_lines_per_file_and_knows_each_events_offset_in_its_file()
     {
-        var a = TestDocuments.FromText("2026-11-13 08:00:00.000 +00:00 [INF] a1\n2026-11-13 08:00:10.000 +00:00 [INF] a2\n", @"C:\a.txt");
-        var b = TestDocuments.FromText("2026-11-13 08:00:05.000 +00:00 [INF] b1\n", @"C:\b.txt");
+        var a = TestDocuments.FromText("2026-11-13 08:00:00.000 +00:00 [INF] a1\n2026-11-13 08:00:10.000 +00:00 [INF] a2\n", OsPath(@"C:\a.txt"));
+        var b = TestDocuments.FromText("2026-11-13 08:00:05.000 +00:00 [INF] b1\n", OsPath(@"C:\b.txt"));
         var merged = LogMerger.Merge([a, b]);
 
         var document = new LogDocument(null, LogFormats.SerilogText);
@@ -110,7 +110,7 @@ public class MergedDocumentTests
         document.Apply(new ParseDelta(0, merged.Events));
 
         Assert.True(document.IsMerged);
-        Assert.Equal([@"C:\a.txt", @"C:\b.txt"], document.MergedFiles);
+        Assert.Equal([OsPath(@"C:\a.txt"), OsPath(@"C:\b.txt")], document.MergedFiles);
         Assert.Equal("a.txt + 1 more", document.FileName);
         var b1 = document.Events[1];
         Assert.Equal(1, document.LineNumberOf(b1));
@@ -122,7 +122,7 @@ public class MergedDocumentTests
     [Fact]
     public void A_single_file_is_not_merged_and_offsets_are_its_own()
     {
-        var document = TestDocuments.FromText("2026-11-13 08:00:00.000 +00:00 [INF] a\n2026-11-13 08:00:01.000 +00:00 [INF] b\n", @"C:\a.txt");
+        var document = TestDocuments.FromText("2026-11-13 08:00:00.000 +00:00 [INF] a\n2026-11-13 08:00:01.000 +00:00 [INF] b\n", OsPath(@"C:\a.txt"));
 
         Assert.False(document.IsMerged);
         Assert.Null(document.MergedFiles);
@@ -133,16 +133,16 @@ public class MergedDocumentTests
     [Fact]
     public void After_a_rolling_log_moved_on_offsets_count_from_the_new_files_start()
     {
-        var document = new LogDocument(@"C:\log1.txt", LogFormats.SerilogText);
+        var document = new LogDocument(OsPath(@"C:\log1.txt"), LogFormats.SerilogText);
         var first = "2026-11-13 08:00:00.000 +00:00 [INF] one\n";
-        var parser = LogFormats.SerilogText.CreateParser(@"C:\log1.txt");
+        var parser = LogFormats.SerilogText.CreateParser(OsPath(@"C:\log1.txt"));
         document.Text.Append(first);
         document.Apply(parser.Append(first));
         document.Apply(parser.Complete());
 
-        document.BeginFile(@"C:\log2.txt");
+        document.BeginFile(OsPath(@"C:\log2.txt"));
         var second = "2026-11-14 08:00:00.000 +00:00 [INF] two\n";
-        var next = LogFormats.SerilogText.CreateParser(@"C:\log2.txt", document.Text.Length, document.Events.Count);
+        var next = LogFormats.SerilogText.CreateParser(OsPath(@"C:\log2.txt"), document.Text.Length, document.Events.Count);
         document.Text.Append(second);
         document.Apply(next.Append(second));
         document.Apply(next.Complete());
@@ -163,9 +163,9 @@ public class BookmarkServiceTests
         var changes = 0;
         service.Changed += (_, _) => changes++;
 
-        Assert.True(service.Toggle(Mark(@"C:\a.txt", 10)));
+        Assert.True(service.Toggle(Mark(OsPath(@"C:\a.txt"), 10)));
         Assert.Single(store.Load().Bookmarks);
-        Assert.False(service.Toggle(Mark(@"c:\A.TXT", 10))); // the same event, whatever the case of the path
+        Assert.False(service.Toggle(Mark(SameFile(OsPath(@"C:\a.txt")), 10))); // the same event, whatever the case of the path where that is ignored
         Assert.Empty(store.Load().Bookmarks);
         Assert.Equal(2, changes);
     }
@@ -195,7 +195,7 @@ public class BookmarkServiceTests
         service.Toggle(Mark("b", 1));
         service.Toggle(Mark("c", 1));
 
-        service.Clear(["A"]);
+        service.Clear([SameFile("a")]);
         service.Remove(Mark("b", 1));
 
         Assert.Equal(["c"], service.All.Select(b => b.File));
@@ -262,7 +262,7 @@ public class SessionTabsTests
         var service = new SessionService(store);
 
         service.Save(new SessionState { Tabs = [new SessionTab { MergedFiles = ["a", "b"] }] });
-        service.Save(new SessionState { Tabs = [new SessionTab { MergedFiles = ["A", "B"] }] });
+        service.Save(new SessionState { Tabs = [new SessionTab { MergedFiles = [SameFile("a"), SameFile("b")] }] });
         service.Save(new SessionState { Tabs = [new SessionTab { MergedFiles = ["a", "c"] }] });
 
         Assert.Equal(2, store.Saves);

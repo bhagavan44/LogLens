@@ -12,7 +12,7 @@ public sealed class RemoteOpeningTests
     private const string Remote2 = "sftp://deploy@web01/var/log/b.txt";
     private const string Remote1Upper = "sftp://deploy@web01/var/log/A.txt";
     private const string Remote1Alias = "SFTP://deploy@WEB01:22/var/log/a.txt";
-    private const string Local = @"C:\logs\app.txt";
+    private static readonly string Local = OsPath(@"C:\logs\app.txt");
 
     /// <summary>Answers every connect with <see cref="Result"/> and records which paths it was asked about.</summary>
     private sealed class FakeConnector : IRemoteConnector

@@ -7,7 +7,7 @@ namespace LogLens.ViewModels.Tests;
 /// <summary>The colour cues next to the text: the tail state (<see cref="TailTone"/>) and the level of the selected event.</summary>
 public class TailToneTests
 {
-    private const string Path = @"C:\logs\log20261113.txt";
+    private static readonly string Path = OsPath(@"C:\logs\log20261113.txt");
 
     private static LogViewModel Loaded()
     {

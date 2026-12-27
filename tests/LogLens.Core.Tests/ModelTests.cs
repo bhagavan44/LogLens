@@ -131,7 +131,7 @@ public class LogDocumentTests
     [Fact]
     public void Counts_levels_and_reports_raw_text_and_line_numbers()
     {
-        var document = TestDocuments.FromText(Text, @"C:\logs\app.txt");
+        var document = TestDocuments.FromText(Text, OsPath(@"C:\logs\app.txt"));
 
         Assert.Equal("app.txt", document.FileName);
         Assert.Same(LogFormats.SerilogText, document.Format);

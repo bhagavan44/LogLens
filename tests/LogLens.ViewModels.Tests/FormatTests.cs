@@ -7,7 +7,7 @@ namespace LogLens.ViewModels.Tests;
 /// <summary>The detected format (FR-F1), the format override, and the properties pane with its filters (FR-D5).</summary>
 public class FormatTests
 {
-    private const string ClefPath = @"C:\logs\app.clef";
+    private static readonly string ClefPath = OsPath(@"C:\logs\app.clef");
 
     private const string Clef = """
         {"@t":"2026-11-13T04:45:32Z","@mt":"Order {Id} shipped","Id":1,"Customer":"Ann","SourceContext":"Shop.Orders"}
@@ -130,11 +130,11 @@ public class FormatTests
     {
         var store = new MemoryStateStore();
         var streams = new FakeStreams();
-        streams.Returns(@"C:\logs\a.txt");
+        streams.Returns(OsPath(@"C:\logs\a.txt"));
         streams.Returns(ClefPath, ClefText, detected: LogFormats.Clef);
-        streams.Returns(@"C:\logs\c.txt");
+        streams.Returns(OsPath(@"C:\logs\c.txt"));
         var vm = TestSupport.CreateMain(streams, store);
-        await vm.OpenAsync([@"C:\logs\a.txt", ClefPath, @"C:\logs\c.txt"]);
+        await vm.OpenAsync([OsPath(@"C:\logs\a.txt"), ClefPath, OsPath(@"C:\logs\c.txt")]);
         var old = vm.Tabs[1];
 
         await vm.ReopenWithFormatAsync(old, LogFormats.SerilogText);
@@ -183,14 +183,14 @@ public class FormatTests
                     Tabs =
                     [
                         new SessionTab { Path = ClefPath, Format = "clef" },
-                        new SessionTab { Path = @"C:\logs\a.txt", Format = "template:Deleted" },
+                        new SessionTab { Path = OsPath(@"C:\logs\a.txt"), Format = "template:Deleted" },
                     ],
                 },
             },
         };
         var streams = new FakeStreams();
         streams.Returns(ClefPath, ClefText);
-        streams.Returns(@"C:\logs\a.txt");
+        streams.Returns(OsPath(@"C:\logs\a.txt"));
         var vm = TestSupport.CreateMain(streams, store);
 
         await vm.RestoreSessionAsync();
@@ -215,10 +215,10 @@ public class FormatTests
     public Task The_zero_events_notice_points_at_the_format_choice() => UiThread.Run(async () =>
     {
         var streams = new FakeStreams();
-        streams.Returns(@"C:\logs\odd.txt", "just some text\nand more\n");
+        streams.Returns(OsPath(@"C:\logs\odd.txt"), "just some text\nand more\n");
         var vm = TestSupport.CreateMain(streams);
 
-        await vm.OpenAsync([@"C:\logs\odd.txt"]);
+        await vm.OpenAsync([OsPath(@"C:\logs\odd.txt")]);
 
         Assert.Equal("0 events parsed — check the format", vm.Notice?.Title);
         Assert.Contains("View ▸ Format", vm.Notice?.Message);

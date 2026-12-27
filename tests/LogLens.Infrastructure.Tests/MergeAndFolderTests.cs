@@ -53,8 +53,17 @@ public sealed class MergeAndFolderTests : IDisposable
     public void Unusable_patterns_fall_back_to_the_defaults()
     {
         Assert.Equal(FolderScanner.DefaultPatterns.Split(';'), FolderScanner.ParsePatterns("  ;, "));
-        Assert.Equal(FolderScanner.DefaultPatterns.Split(';'), FolderScanner.ParsePatterns("a|b"));
+        Assert.Equal(FolderScanner.DefaultPatterns.Split(';'), FolderScanner.ParsePatterns("a/b"));
         Assert.Equal(["*.log", "app-*.txt"], FolderScanner.ParsePatterns("*.log, app-*.txt;*.LOG"));
+    }
+
+    [LinuxFact]
+    public void Files_that_differ_only_in_case_are_all_listed()
+    {
+        Write("app.log", "x");
+        Write("App.log", "xx");
+
+        Assert.Equal(["App.log", "app.log"], FolderScanner.Enumerate(_folder, "*.log;app*").Select(f => f.Name));
     }
 
     [Fact]
@@ -128,15 +137,15 @@ public sealed class MergeAndFolderTests : IDisposable
     {
         var paths = new AppPaths(_folder, _folder);
         var store = new JsonStateStore(paths);
-        new BookmarkService(store).Toggle(new Bookmark { File = @"C:\a.txt", Offset = 42, Timestamp = DateTimeOffset.UnixEpoch, Note = "n" });
-        new SessionService(store).Save(new SessionState { Tabs = [new SessionTab { MergedFiles = [@"C:\a.txt", @"C:\b.txt"] }] });
+        new BookmarkService(store).Toggle(new Bookmark { File = OsPath(@"C:\a.txt"), Offset = 42, Timestamp = DateTimeOffset.UnixEpoch, Note = "n" });
+        new SessionService(store).Save(new SessionState { Tabs = [new SessionTab { MergedFiles = [OsPath(@"C:\a.txt"), OsPath(@"C:\b.txt")] }] });
 
         var reloaded = new JsonStateStore(paths).Load();
 
         var bookmark = Assert.Single(reloaded.Bookmarks);
-        Assert.Equal((@"C:\a.txt", 42L, "n"), (bookmark.File, bookmark.Offset, bookmark.Note));
+        Assert.Equal((OsPath(@"C:\a.txt"), 42L, "n"), (bookmark.File, bookmark.Offset, bookmark.Note));
         Assert.Equal(DateTimeOffset.UnixEpoch, bookmark.Timestamp);
-        Assert.Equal([@"C:\a.txt", @"C:\b.txt"], Assert.Single(reloaded.Session.Tabs).MergedFiles);
+        Assert.Equal([OsPath(@"C:\a.txt"), OsPath(@"C:\b.txt")], Assert.Single(reloaded.Session.Tabs).MergedFiles);
     }
 
     [Fact]

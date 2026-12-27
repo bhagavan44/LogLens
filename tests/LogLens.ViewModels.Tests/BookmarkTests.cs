@@ -9,11 +9,11 @@ namespace LogLens.ViewModels.Tests;
 /// <summary>Bookmarks (FR-N1) and "find all events containing" (FR-N4) in <see cref="LogViewModel"/>.</summary>
 public class BookmarkTests
 {
-    private const string PathA = @"C:\logs\a.txt";
-    private const string PathB = @"C:\logs\b.txt";
+    private static readonly string PathA = OsPath(@"C:\logs\a.txt");
+    private static readonly string PathB = OsPath(@"C:\logs\b.txt");
 
-    private static LogViewModel Vm(BookmarkService bookmarks, string text = Docs.Sample, string path = PathA)
-        => new(TestSupport.Document(text, path), bookmarks);
+    private static LogViewModel Vm(BookmarkService bookmarks, string text = Docs.Sample, string? path = null)
+        => new(TestSupport.Document(text, path ?? PathA), bookmarks);
 
     private static LogEvent Find(LogViewModel vm, string message) => vm.Document.Events.First(e => e.Message == message);
 

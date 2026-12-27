@@ -145,7 +145,7 @@ public sealed class HostKeyTrustTests : IDisposable
 
 public sealed class SshConfigTests
 {
-    private const string Home = @"C:\Users\me";
+    private static readonly string Home = OsPath(@"C:\Users\me");
 
     [Fact]
     public void Lists_concrete_hosts_with_their_options_and_defaults()
@@ -178,14 +178,30 @@ public sealed class SshConfigTests
         Assert.Equal("web01.example.com", web.Address);
         Assert.Equal("fallback", web.UserName); // options before the first Host apply first, as in OpenSSH
         Assert.Equal(2222, web.Port);
-        Assert.Equal(@"C:\Users\me\.ssh\web_key", web.KeyFile);
+        Assert.Equal(OsPath(@"C:\Users\me\.ssh\web_key"), web.KeyFile);
 
         var db = hosts[1];
         Assert.Equal("10.0.0.9", db.Address);
         Assert.Equal(22, db.Port);
-        Assert.Equal(@"C:\Users\me\.ssh\id_default", db.KeyFile);
+        Assert.Equal(OsPath(@"C:\Users\me\.ssh\id_default"), db.KeyFile);
 
         Assert.Equal("quoted.internal", hosts[3].Address);
+    }
+
+    [Theory]
+    [InlineData("~/.ssh/key")]
+    [InlineData("%d/.ssh/key")]
+    [InlineData("\"~/.ssh/key\"")]
+    public void A_key_in_the_home_folder_gets_its_full_path(string identityFile)
+        => Assert.Equal(OsPath(@"C:\Users\me\.ssh\key"), Assert.Single(SshConfig.Parse($"Host box\n  IdentityFile {identityFile}\n", Home, "me")).KeyFile);
+
+    [UnixFact]
+    public async Task A_windows_share_says_how_to_reach_it_on_other_platforms()
+    {
+        var share = new ShareFolders(new RemoteHost { Kind = RemoteHostKind.WindowsShare, Address = @"\\srv\logs" });
+
+        var error = await Assert.ThrowsAsync<IOException>(() => share.ListAsync(share.StartFolder, CancellationToken.None));
+        Assert.Contains("Mount the share", error.Message);
     }
 
     [Fact]
@@ -264,8 +280,8 @@ public sealed class RemoteSettingsTests : IDisposable
     [Fact]
     public void A_forwarded_launch_keeps_remote_locations()
     {
-        var request = new LaunchRequest(@"C:\work", ["sftp://deploy@web01/var/log/a.txt", "local.txt"]);
-        Assert.Equal(["sftp://deploy@web01/var/log/a.txt", @"C:\work\local.txt"], request.ResolvePaths());
+        var request = new LaunchRequest(OsPath(@"C:\work"), ["sftp://deploy@web01/var/log/a.txt", "local.txt"]);
+        Assert.Equal(["sftp://deploy@web01/var/log/a.txt", OsPath(@"C:\work\local.txt")], request.ResolvePaths());
     }
 }
 
@@ -546,7 +562,7 @@ public sealed class RemoteOpeningTests
 
     [Fact]
     public void The_command_line_keeps_sftp_locations_as_they_are()
-        => Assert.Equal([File1, @"C:\work\a.log"], CommandLine.Parse([File1, "a.log"], @"C:\work").Files);
+        => Assert.Equal([File1, OsPath(@"C:\work\a.log")], CommandLine.Parse([File1, "a.log"], OsPath(@"C:\work")).Files);
 
     [Fact]
     public async Task The_connector_needs_nothing_for_local_files_and_rejects_bad_locations()
@@ -554,7 +570,7 @@ public sealed class RemoteOpeningTests
         using var connections = new SftpConnections(new HostKeyTrust(new InMemoryStateStore(), null), Path.GetTempPath());
         var connector = new RemoteConnector(connections, () => [], new NoPrompt());
 
-        Assert.True((await connector.ConnectAsync(@"C:\logs\a.log", CancellationToken.None)).Connected);
+        Assert.True((await connector.ConnectAsync(OsPath(@"C:\logs\a.log"), CancellationToken.None)).Connected);
         var bad = await connector.ConnectAsync("sftp://no-user-or-path", CancellationToken.None);
         Assert.False(bad.Connected);
         Assert.False(bad.Cancelled);

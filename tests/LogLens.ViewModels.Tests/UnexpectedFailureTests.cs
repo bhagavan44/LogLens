@@ -3,8 +3,8 @@ namespace LogLens.ViewModels.Tests;
 /// <summary>A failure that is not a read error (a bug in a parser, say) never leaves an open hanging: it is reported and logged (UX-3, NFR-12).</summary>
 public class UnexpectedFailureTests
 {
-    private const string Path1 = @"C:\logs\app.txt";
-    private const string Path2 = @"C:\logs\other.txt";
+    private static readonly string Path1 = OsPath(@"C:\logs\app.txt");
+    private static readonly string Path2 = OsPath(@"C:\logs\other.txt");
 
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 

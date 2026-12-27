@@ -300,40 +300,40 @@ internal sealed class MemoryStateStore : IStateStore
 public class RecentFilesServiceTests
 {
     [Fact]
-    public void Newest_first_without_duplicates_ignoring_case_and_capped()
+    public void Newest_first_without_duplicates_and_capped()
     {
         var store = new MemoryStateStore();
         var recent = new RecentFilesService(store, max: 3);
 
-        recent.Add(@"C:\a.txt");
-        recent.Add(@"C:\b.txt");
-        recent.Add(@"C:\A.TXT");
-        recent.Add(@"C:\c.txt");
-        recent.Add(@"C:\d.txt");
+        recent.Add(OsPath(@"C:\a.txt"));
+        recent.Add(OsPath(@"C:\b.txt"));
+        recent.Add(SameFile(OsPath(@"C:\a.txt")));
+        recent.Add(OsPath(@"C:\c.txt"));
+        recent.Add(OsPath(@"C:\d.txt"));
 
-        Assert.Equal([@"C:\d.txt", @"C:\c.txt", @"C:\A.TXT"], recent.Files);
+        Assert.Equal([OsPath(@"C:\d.txt"), OsPath(@"C:\c.txt"), SameFile(OsPath(@"C:\a.txt"))], recent.Files);
         Assert.Equal(recent.Files, store.State.RecentFiles);
     }
 
     [Fact]
     public void Loads_what_was_saved_and_drops_blank_entries()
     {
-        var store = new MemoryStateStore { State = new AppState { RecentFiles = [@"C:\a.txt", " ", @"C:\A.txt", @"C:\b.txt"] } };
+        var store = new MemoryStateStore { State = new AppState { RecentFiles = [OsPath(@"C:\a.txt"), " ", SameFile(OsPath(@"C:\a.txt")), OsPath(@"C:\b.txt")] } };
 
-        Assert.Equal([@"C:\a.txt", @"C:\b.txt"], new RecentFilesService(store).Files);
+        Assert.Equal([OsPath(@"C:\a.txt"), OsPath(@"C:\b.txt")], new RecentFilesService(store).Files);
     }
 
     [Fact]
     public void Remove_and_clear()
     {
         var recent = new RecentFilesService(new MemoryStateStore());
-        recent.Add(@"C:\a.txt");
-        recent.Add(@"C:\b.txt");
+        recent.Add(OsPath(@"C:\a.txt"));
+        recent.Add(OsPath(@"C:\b.txt"));
         var changes = 0;
         recent.Changed += (_, _) => changes++;
 
-        recent.Remove(@"C:\A.TXT");
-        Assert.Equal([@"C:\b.txt"], recent.Files);
+        recent.Remove(SameFile(OsPath(@"C:\a.txt")));
+        Assert.Equal([OsPath(@"C:\b.txt")], recent.Files);
 
         recent.Clear();
         Assert.Empty(recent.Files);
@@ -345,9 +345,9 @@ public class RecentFilesServiceTests
     {
         var store = new MemoryStateStore();
         var recent = new RecentFilesService(store);
-        recent.Add(@"C:\a.txt");
+        recent.Add(OsPath(@"C:\a.txt"));
 
-        recent.Add(@"C:\a.txt");
+        recent.Add(OsPath(@"C:\a.txt"));
 
         Assert.Equal(1, store.Saves);
     }
@@ -358,10 +358,10 @@ public class RecentFilesServiceTests
         Exception? reported = null;
         var recent = new RecentFilesService(new MemoryStateStore { FailSaves = true }, onSaveError: ex => reported = ex);
 
-        recent.Add(@"C:\a.txt");
+        recent.Add(OsPath(@"C:\a.txt"));
 
         Assert.IsType<IOException>(reported);
-        Assert.Equal([@"C:\a.txt"], recent.Files);
+        Assert.Equal([OsPath(@"C:\a.txt")], recent.Files);
     }
 }
 
@@ -370,14 +370,14 @@ public class SessionServiceTests
     [Fact]
     public void Saves_the_open_logs_and_keeps_the_recent_files()
     {
-        var store = new MemoryStateStore { State = new AppState { RecentFiles = [@"C:\r.txt"] } };
+        var store = new MemoryStateStore { State = new AppState { RecentFiles = [OsPath(@"C:\r.txt")] } };
         var session = new SessionService(store);
 
-        session.Save(new SessionState { Tabs = [new SessionTab { Path = @"C:\a.txt", Follow = true }] });
+        session.Save(new SessionState { Tabs = [new SessionTab { Path = OsPath(@"C:\a.txt"), Follow = true }] });
 
-        Assert.Equal(@"C:\a.txt", store.State.Session.Tabs.Single().Path);
+        Assert.Equal(OsPath(@"C:\a.txt"), store.State.Session.Tabs.Single().Path);
         Assert.True(store.State.Session.Tabs.Single().Follow);
-        Assert.Equal([@"C:\r.txt"], store.State.RecentFiles);
+        Assert.Equal([OsPath(@"C:\r.txt")], store.State.RecentFiles);
     }
 
     [Fact]
@@ -385,12 +385,12 @@ public class SessionServiceTests
     {
         var store = new MemoryStateStore
         {
-            State = new AppState { Session = new SessionState { Tabs = [new SessionTab { Path = " " }, new SessionTab { Path = @"C:\a.txt" }], Selected = 7 } },
+            State = new AppState { Session = new SessionState { Tabs = [new SessionTab { Path = " " }, new SessionTab { Path = OsPath(@"C:\a.txt") }], Selected = 7 } },
         };
 
         var current = new SessionService(store).Current;
 
-        Assert.Equal(@"C:\a.txt", current.Tabs.Single().Path);
+        Assert.Equal(OsPath(@"C:\a.txt"), current.Tabs.Single().Path);
         Assert.Equal(0, current.Selected);
     }
 
@@ -399,10 +399,10 @@ public class SessionServiceTests
     {
         var store = new MemoryStateStore();
         var session = new SessionService(store);
-        var state = new SessionState { Tabs = [new SessionTab { Path = @"C:\a.txt" }] };
+        var state = new SessionState { Tabs = [new SessionTab { Path = OsPath(@"C:\a.txt") }] };
 
         session.Save(state);
-        session.Save(state with { Tabs = [new SessionTab { Path = @"C:\A.TXT" }] });
+        session.Save(state with { Tabs = [new SessionTab { Path = SameFile(OsPath(@"C:\a.txt")) }] });
 
         Assert.Equal(1, store.Saves);
     }
@@ -411,7 +411,7 @@ public class SessionServiceTests
     public void Too_many_logs_are_cut_to_the_limit()
     {
         var store = new MemoryStateStore();
-        var tabs = Enumerable.Range(0, SessionService.MaxTabs + 5).Select(i => new SessionTab { Path = $@"C:\{i}.txt" }).ToList();
+        var tabs = Enumerable.Range(0, SessionService.MaxTabs + 5).Select(i => new SessionTab { Path = OsPath($@"C:\{i}.txt") }).ToList();
 
         new SessionService(store).Save(new SessionState { Tabs = tabs });
 

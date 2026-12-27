@@ -21,7 +21,7 @@ public sealed class FileAssociationsTests : IDisposable
 
     private RegistryKey? Open(string relative) => Registry.CurrentUser.OpenSubKey($@"{_testRoot}\Classes\{relative}");
 
-    [Fact]
+    [WindowsFact]
     public void Nothing_is_registered_at_first()
     {
         var associations = NewAssociations();
@@ -31,7 +31,7 @@ public sealed class FileAssociationsTests : IDisposable
         Assert.Null(associations.RegisteredExePath());
     }
 
-    [Fact]
+    [WindowsFact]
     public void Register_adds_an_open_with_entry_and_a_command_that_runs_this_exe()
     {
         var associations = NewAssociations();
@@ -47,7 +47,7 @@ public sealed class FileAssociationsTests : IDisposable
         Assert.Equal([".clef", ".log"], types!.GetValueNames().Order());
     }
 
-    [Fact]
+    [WindowsFact]
     public void The_extensions_default_program_is_never_changed()
     {
         using (var ext = Registry.CurrentUser.CreateSubKey($@"{_testRoot}\Classes\.log"))
@@ -63,7 +63,7 @@ public sealed class FileAssociationsTests : IDisposable
         Assert.Equal("SomeEditor.log", after!.GetValue(string.Empty));
     }
 
-    [Fact]
+    [WindowsFact]
     public void Registering_fewer_extensions_removes_the_others()
     {
         var associations = NewAssociations();
@@ -75,7 +75,7 @@ public sealed class FileAssociationsTests : IDisposable
         Assert.Null(Open(".txt")); // a key LogLens created and left empty is removed
     }
 
-    [Fact]
+    [WindowsFact]
     public void Unregister_removes_everything_but_other_apps_entries()
     {
         using (var other = Registry.CurrentUser.CreateSubKey($@"{_testRoot}\Classes\.log\OpenWithProgids"))
@@ -95,7 +95,7 @@ public sealed class FileAssociationsTests : IDisposable
         Assert.Equal(["Notepad++.log"], log!.GetValueNames());
     }
 
-    [Fact]
+    [WindowsFact]
     public void A_moved_copy_is_reported_as_registered_elsewhere()
     {
         var associations = NewAssociations();
@@ -105,7 +105,7 @@ public sealed class FileAssociationsTests : IDisposable
         Assert.Equal(@"D:\Old\LogLens.exe", associations.RegisteredExePath());
     }
 
-    [Fact]
+    [WindowsFact]
     public void Registering_a_new_version_removes_the_old_exes_entry()
     {
         var associations = NewAssociations();
@@ -118,7 +118,7 @@ public sealed class FileAssociationsTests : IDisposable
         Assert.Equal(AssociationStatus.Registered, associations.StatusFor(Exe));
     }
 
-    [Fact]
+    [WindowsFact]
     public void Unregister_also_removes_a_copy_registered_from_elsewhere()
     {
         var associations = NewAssociations();
@@ -130,7 +130,7 @@ public sealed class FileAssociationsTests : IDisposable
         Assert.Equal(AssociationStatus.NotRegistered, associations.StatusFor(Exe));
     }
 
-    [Fact]
+    [WindowsFact]
     public void Unknown_extensions_are_ignored() // only the types LogLens reads may be claimed
     {
         var associations = NewAssociations();
@@ -141,10 +141,22 @@ public sealed class FileAssociationsTests : IDisposable
         Assert.Null(Open(".exe"));
     }
 
-    [Fact]
+    [WindowsFact]
     public void Unregister_is_safe_when_nothing_is_registered() => NewAssociations().Unregister(Exe);
 
+    [WindowsFact]
+    public void The_offered_types_are_the_ones_every_platform_offers()
+    {
+        Assert.Equal(LogFileTypes.Known, FileAssociations.KnownExtensions);
+        Assert.Equal(LogFileTypes.Default, FileAssociations.DefaultExtensions);
+    }
+}
+
+public sealed class LogFileTypesTests
+{
     [Fact]
-    public void Log_and_clef_are_ticked_until_the_user_chooses()
-        => Assert.Equal([".log", ".clef"], FileAssociations.DefaultExtensions);
+    public void Log_and_clef_are_ticked_until_the_user_chooses() => Assert.Equal([".log", ".clef"], LogFileTypes.Default);
+
+    [Fact]
+    public void Only_known_types_are_ticked() => Assert.Subset(LogFileTypes.Known.ToHashSet(), LogFileTypes.Default.ToHashSet());
 }

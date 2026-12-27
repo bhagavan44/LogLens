@@ -21,9 +21,10 @@ internal static class TestSupport
         second line
         """.ReplaceLineEndings("\n");
 
-    public static LogDocument Document(string? text = null, string path = @"C:\logs\app.txt")
+    public static LogDocument Document(string? text = null, string? path = null)
     {
         text ??= Text;
+        path ??= OsPath(@"C:\logs\app.txt");
         var document = new LogDocument(path, LogFormats.SerilogText) { EncodingName = "UTF-8", FileSizeBytes = 2048 };
         var parser = LogFormats.SerilogText.CreateParser(path);
         document.Text.Append(text);
@@ -90,7 +91,18 @@ internal sealed class UiThread : SynchronizationContext, IDisposable
         await done.Task;
     }
 
-    public override void Post(SendOrPostCallback d, object? state) => _queue.Add((d, state));
+    public override void Post(SendOrPostCallback d, object? state)
+    {
+        try
+        {
+            _queue.Add((d, state));
+        }
+        catch (InvalidOperationException)
+        {
+            // The test is over and the thread is ending: what a stream that is still open posts now would never run. Throwing here would
+            // end the whole test process.
+        }
+    }
 
     public override void Send(SendOrPostCallback d, object? state) => throw new NotSupportedException();
 
