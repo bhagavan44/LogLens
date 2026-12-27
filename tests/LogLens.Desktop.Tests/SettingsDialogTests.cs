@@ -274,8 +274,13 @@ public sealed class SettingsDialogTests : LogViewTest
         await WaitFor(() => Part<TextBlock>(window, "OpenWithText").Text == "Registered for .log, .clef, .txt.");
         Assert.Equal([".log", ".clef", ".txt"], associations.Registered);
 
-        Click(window, Part<Button>(window, "UnregisterButton"));
-        await WaitFor(() => associations.Registered.Count == 0);
+        // The keyboard goes on from the button that was pressed.
+        Assert.True(Part<Button>(window, "RegisterButton").IsFocused);
+        Press(window, Key.Tab);
+        Press(window, Key.Space);
+        await WaitFor(() => Part<TextBlock>(window, "OpenWithText").Text == "Not registered.");
+        Assert.Empty(associations.Registered);
+        Assert.True(Part<Button>(window, "RegisterButton").IsFocused);
     }
 
     [AvaloniaFact]

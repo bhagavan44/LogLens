@@ -189,7 +189,7 @@
         <StackPanel x:Name="OpenWithSection" Spacing="10"
                     IsVisible="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static settings:SettingsSection.OpenWith}}">
           <TextBlock Classes="bodyStrong" Text="Open with (this user only)" AutomationProperties.HeadingLevel="2" />
-          <TextBlock Classes="caption secondary" TextWrapping="Wrap"
+          <TextBlock x:Name="OpenWithHelp" Classes="caption secondary" TextWrapping="Wrap"
                      Text="Adds LogLens to the Open with menu of your file manager for these file types. Your default program for each type stays as it is, and no administrator rights are needed. After moving or updating LogLens, register again." />
           <WrapPanel x:Name="FileTypes" ItemSpacing="16" />
           <StackPanel x:Name="OpenWithButtons" Orientation="Horizontal" Spacing="8">

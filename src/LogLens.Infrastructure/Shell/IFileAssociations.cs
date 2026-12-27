@@ -40,4 +40,21 @@ public static class LogFileTypes
     /// Ticked until the user chooses (FR-P5): <c>.log</c> and <c>.clef</c>. <c>.txt</c> and <c>.json</c> are too general to claim.
     /// </summary>
     public static IReadOnlyList<string> Default { get; } = [".log", ".clef"];
+
+    /// <summary>The known extension that <paramref name="extension"/> means (<c>LOG</c> is <c>.log</c>), or null.</summary>
+    internal static string? Normalise(string extension)
+    {
+        if (string.IsNullOrWhiteSpace(extension))
+        {
+            return null;
+        }
+
+        var e = extension.Trim().ToLowerInvariant();
+        if (!e.StartsWith('.'))
+        {
+            e = "." + e;
+        }
+
+        return Known.Contains(e) ? e : null;
+    }
 }

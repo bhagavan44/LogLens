@@ -1,4 +1,5 @@
 using Avalonia.Interactivity;
+using Avalonia.Platform;
 using LogLens.Core.Settings;
 using LogLens.Infrastructure.Shell;
 
@@ -8,7 +9,8 @@ namespace LogLens.Desktop.Views;
 public sealed partial class MainWindow
 {
     /// <summary>How the system registers apps for file types (FR-P5); null where LogLens can't do it.</summary>
-    internal IFileAssociations? FileAssociations { get; set; } = OpenWithRegistration.ForThisSystem();
+    internal IFileAssociations? FileAssociations { get; set; } = OpenWithRegistration.ForThisSystem(
+        () => AssetLoader.Open(new Uri("avares://LogLens/Assets/AppIcon.png")));
 
     /// <summary>Shows a folder in the file manager of the system.</summary>
     internal Func<string, Task> FolderOpener { get; set; } = Infrastructure.Shell.FolderOpener.OpenAsync;
@@ -19,7 +21,7 @@ public sealed partial class MainWindow
 
     private async Task ShowSettingsAsync(SettingsSection section)
     {
-        var openWith = FileAssociations is { } associations && Environment.ProcessPath is { } app ? new OpenWithRegistration(associations, app) : null;
+        var openWith = FileAssociations is { } associations && OpenWithRegistration.ThisApp() is { } app ? new OpenWithRegistration(associations, app) : null;
         if (await Dialogs.ShowAsync(new SettingsDialog(_settings, _paths, openWith, section)) == DialogResult.Primary)
         {
             _log.Information("Settings saved");
