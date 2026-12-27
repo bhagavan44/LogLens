@@ -1,6 +1,6 @@
 # LogLens — Product & Technical Spec
 
-**Status:** Living spec; current release v1.2.0 (see the [changelog](CHANGELOG.md)) · **Platform:** Windows 10 (1809+) / Windows 11 desktop, WinUI 3 · **Date:** 2026-11-27
+**Status:** Living spec; current release v1.2.0 (see the [changelog](CHANGELOG.md)) · **Platform:** Windows 10 (1809+) / Windows 11 desktop, WinUI 3; Linux and macOS desktop, Avalonia, in development (§8) · **Date:** 2026-11-27
 
 ## 1. Overview
 
@@ -11,6 +11,9 @@ engineers can diagnose problems without grepping through text in Notepad.
 LogLens is built to support many log formats through pluggable parsers. The first stable round (v1.0)
 read one format, Serilog's default plain-text template; the v1.x rounds added Serilog's structured
 formats and custom templates, NLog, log4net and custom regular expressions, and remote hosts (§2, §8).
+
+A second front end brings LogLens to Linux and macOS (§6.2). It is not released yet: its features arrive
+one by one (§8), and until the round is finished the requirements in §3 and §4 describe the Windows app.
 
 ### 1.1 Goals
 
@@ -26,7 +29,6 @@ formats and custom templates, NLog, log4net and custom regular expressions, and 
 
 - Not a log aggregation server (no Seq / Elasticsearch / Splunk replacement, no network ingestion).
 - No editing, rewriting or deleting of log files — the viewer is strictly read-only.
-- No cross-platform support (macOS / Linux) in v1.
 - No alerting or dashboards.
 - No masking / redaction of log content.
 - No on-disk index or multi-GB file support in v1 (§6.3).
@@ -111,7 +113,8 @@ statistics and export work on the common `LogEvent` model and never special-case
 - **FR-O4** **Merge view**: combine several files into one chronologically ordered stream with a
   *Source* column.
 - **FR-O5** Files being written by another process open without error (`FileShare.ReadWrite |
-  Delete`). The viewer never takes an exclusive lock.
+  Delete`). The viewer never takes an exclusive lock, and on Linux and macOS no lock at all: .NET would
+  lock every file it opens there, so logs are opened without it.
 - **FR-O6** `--merge` on the command line opens the files given as one merged view (FR-O4).
 - **FR-O7** **Remote hosts**: *File ▸ Open from remote host* (Ctrl+Shift+R) lists saved hosts — SSH hosts,
   read over SFTP, and Windows shares — plus the hosts in `~/.ssh/config`, with a filter on name, address,
@@ -297,21 +300,23 @@ scrolls; the line of quick-filter chips and *Clear filters* is there only while 
 | Concern | Choice |
 |---|---|
 | Language / runtime | C# on .NET 10 (LTS); SDK pinned in `global.json` |
-| UI | WinUI 3 on the Windows App SDK 1.8 |
+| UI on Windows | WinUI 3 on the Windows App SDK 1.8 |
+| UI on Linux and macOS | Avalonia 12 with its Fluent theme; X11, or Wayland through XWayland. It also runs on Windows, for development |
 | Event list | Custom `LogGrid`: a pool of row visuals plus a `ScrollBar`; scroll and selection maths in Core (`GridViewport`, `SelectionModel`). Not `ListView`, whose scroll extent overflows above ~127 k rows at 150 % scaling |
 | Pattern | MVVM with `CommunityToolkit.Mvvm`, DI with `Microsoft.Extensions.DependencyInjection` |
 | Query language | Hand-written lexer / parser compiled to a predicate |
 | Self-diagnostics | Serilog with the file sink |
 | Remote hosts | SSH.NET for SSH/SFTP (FR-O7); Windows shares through the file system |
-| Tests | xUnit with plain `Assert` |
-| Packaging | Unpackaged, self-contained, single-file exe (x64 and Arm64); signed MSIX + winget later |
+| Tests | xUnit with plain `Assert`; the Avalonia UI also with `Avalonia.Headless` |
+| Packaging (Windows) | Unpackaged, self-contained, single-file exe (x64 and Arm64); signed MSIX + winget later |
 
 ### 6.2 Architecture
 
 ```
-┌──────────────────────── LogLens.App (WinUI 3) ────────────────────────┐
-│ MainWindow · tabs · LogGrid · detail pane · query bar · timeline       │
-└───────────────▲───────────────────────────────────────────────────────┘
+┌──── LogLens.App (WinUI 3, Windows) ────┐ ┌ LogLens.Desktop (Avalonia) ┐
+│ MainWindow · tabs · LogGrid ·          │ │ The same on Linux, macOS   │
+│ detail pane · query bar · timeline     │ │ (in development)           │
+└───────────────▲────────────────────────┘ └──────▲─────────────────────┘
 ┌───────────────┴──────────── LogLens.ViewModels ───────────────────────┐
 │ LogViewModel (filtering, search, tail, bookmarks, analysis, export)    │
 └───────────────▲───────────────────────────────────────▲───────────────┘
@@ -326,8 +331,13 @@ scrolls; the line of quick-filter chips and *Clear filters* is there only while 
 ```
 
 Solution layout: `src/LogLens.Core`, `src/LogLens.Infrastructure`, `src/LogLens.ViewModels`,
-`src/LogLens.App`, with test projects under `tests/` for the first three and sample logs under
-`samples/`. WinUI code has no unit tests, so logic stays out of code-behind.
+`src/LogLens.App` and `src/LogLens.Desktop`, with test projects under `tests/` for all but `LogLens.App`
+and sample logs under `samples/`. `LogLens.CrossPlatform.slnf` is the solution without `LogLens.App`,
+which only builds on Windows.
+
+**Two front ends.** Both show the same view-models, so a feature is written once below the UI and only
+its view twice. WinUI code has no unit tests and headless tests cover the Avalonia views, not logic:
+logic stays out of code-behind in both.
 
 **Formats.** A format is a parser in Core that turns chunks of text into `LogEvent`s, can be
 re-fed incrementally while tailing, and declares which fields it fills (properties, template,
@@ -362,13 +372,15 @@ record LogEvent(
 
 ### 6.5 Storage locations
 
-| Data | Location |
-|---|---|
-| Settings, saved filters, hide rules, column layout | `%APPDATA%\LogLens\settings.json` |
-| Recent files, bookmarks, open tabs | `%APPDATA%\LogLens\state.json` |
-| Diagnostics log and crash reports | `%LOCALAPPDATA%\LogLens\logs\` |
+| Data | Windows | Linux | macOS |
+|---|---|---|---|
+| Settings, saved filters, hide rules, column layout: `settings.json` | `%APPDATA%\LogLens` | `~/.config/LogLens` | `~/Library/Application Support/LogLens` |
+| Recent files, bookmarks, open tabs: `state.json` | `%APPDATA%\LogLens` | `~/.config/LogLens` | `~/Library/Application Support/LogLens` |
+| Diagnostics log and crash reports: `logs` | `%LOCALAPPDATA%\LogLens` | `~/.local/state/LogLens` | `~/Library/Application Support/LogLens` |
 
-With `--data-dir <folder>` all of these live in `<folder>\LogLens`.
+On Linux `XDG_CONFIG_HOME` and `XDG_STATE_HOME` replace `~/.config` and `~/.local/state`. On Linux and
+macOS the folders and the settings are readable by the user only, and the settings folder also has the
+lock file of the running instance. With `--data-dir <folder>` all of these live in `<folder>/LogLens`.
 
 ## 7. Testing & quality
 
@@ -376,6 +388,7 @@ With `--data-dir <folder>` all of these live in `<folder>\LogLens`.
   and without offset, Unicode, empty lines, an incomplete last line, very long messages.
 - **Query tests**: grammar, precedence, type coercion, invalid queries.
 - **Tail tests**: a concurrent writer, truncation, replacement, partial lines.
+- **UI tests**: the Avalonia views on a headless platform, with rendered frames to look at.
 - **Performance tests**: synthetic 30 MB and 100 MB logs checked against NFR-2 … NFR-5.
 - **Manual checks** per release: keyboard-only walkthrough, Narrator, light / dark, the published
   exe started from an empty folder.
@@ -397,6 +410,7 @@ which release carried each round.
 | **v1.x** – Structured formats | CLEF and classic JSON with auto-detect and a per-tab override, properties pane and property filters, Context column, custom templates | Structured logs | 1.1.0 |
 | **v1.x** – Other loggers | NLog, log4net, custom regex | Logs not written by Serilog | 1.2.0 |
 | **v1.x** – Remote hosts | Open logs over SSH / SFTP and Windows shares; remote tail | Logs on servers without RDP | 1.2.0 |
+| **v1.x** – Linux and macOS | A second front end on Avalonia beside the WinUI app, with the same features; packages for `linux-x64`, `linux-arm64`, `osx-x64` and `osx-arm64`. So far: the window with its menu, opening files, recent files, notices, themes and single instance | LogLens on every desktop | In development |
 
 ## 9. Future ideas
 
@@ -404,7 +418,6 @@ which release carried each round.
 - Diff two time ranges or two files ("good run vs bad run").
 - Pattern clustering of unstructured messages.
 - *Open in Seq* link; copy an event as a GitHub issue.
-- A cross-platform front end reusing the UI-free Core and Infrastructure.
 
 ## 10. v1 acceptance checklist
 
