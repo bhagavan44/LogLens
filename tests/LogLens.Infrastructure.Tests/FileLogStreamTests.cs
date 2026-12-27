@@ -758,7 +758,7 @@ public sealed class FileLogStreamTests : IDisposable
         await h.WaitFor(() => h.Doc.Events is [{ } only] && only.Message.Contains("60"), "what was written after that");
     }
 
-    [Fact]
+    [UnixFact]
     public async Task A_file_deleted_while_its_writer_has_it_open_is_waited_for()
     {
         var path = P("app.log");
