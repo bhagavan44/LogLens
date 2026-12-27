@@ -1,0 +1,60 @@
+<Window
+    x:Class="LogLens.Desktop.Views.MainWindow"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:views="using:LogLens.Desktop.Views"
+    xmlns:vm="using:LogLens.ViewModels"
+    x:DataType="vm:MainViewModel"
+    Title="{Binding WindowTitle}"
+    Icon="/Assets/AppIcon.png"
+    Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    DragDrop.AllowDrop="True">
+
+  <Grid RowDefinitions="Auto,Auto,*">
+    <!-- Only what works so far is listed; the other items of the WinUI app come with their features. Shortcuts are assigned in code. -->
+    <Menu x:Name="MainMenu" AutomationProperties.Name="Menu bar">
+      <MenuItem Header="_File">
+        <MenuItem x:Name="OpenItem" Header="Open…" Click="OnOpen" />
+        <!-- FR-O1: filled from MainViewModel.RecentFiles. -->
+        <MenuItem x:Name="RecentMenu" Header="Recent files" />
+        <Separator />
+        <MenuItem x:Name="CloseItem" Header="Close tab" Click="OnClose" />
+        <MenuItem x:Name="CloseOthersItem" Header="Close other tabs" Click="OnCloseOthers" />
+        <Separator />
+        <MenuItem Header="Exit" Click="OnExit" />
+      </MenuItem>
+      <MenuItem Header="_Navigate">
+        <MenuItem x:Name="NextTabItem" Header="Next tab" Click="OnNextTab" />
+        <MenuItem x:Name="PreviousTabItem" Header="Previous tab" Click="OnPreviousTab" />
+      </MenuItem>
+    </Menu>
+
+    <!-- UX-3 / UX-7: non-blocking errors and hints. -->
+    <views:NoticeBar x:Name="NoticeBar" Grid.Row="1" Margin="8,4,8,8" Notice="{Binding Notice, Mode=TwoWay}" Closed="OnNoticeClosed" />
+
+    <Panel Grid.Row="2">
+      <views:EmptyStateView x:Name="EmptyState" IsVisible="{Binding ShowEmptyState}" OpenRequested="OnEmptyStateOpen"
+                            RecentFileRequested="OnRecentFileRequested" />
+
+      <!-- The log in front. -->
+      <ContentControl x:Name="LogHost" Content="{Binding CurrentLog}" IsVisible="{Binding HasLog}" Focusable="True"
+                      HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+        <ContentControl.ContentTemplate>
+          <DataTemplate x:DataType="vm:LogViewModel">
+            <views:LogSummaryView />
+          </DataTemplate>
+        </ContentControl.ContentTemplate>
+      </ContentControl>
+
+      <!-- Shown until a file being opened has its first rows. -->
+      <Border IsVisible="{Binding IsLoading}" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="320" Padding="24"
+              CornerRadius="8" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+        <StackPanel Spacing="12">
+          <TextBlock Text="{Binding LoadingText}" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" />
+          <ProgressBar IsIndeterminate="True" AutomationProperties.Name="Opening" />
+        </StackPanel>
+      </Border>
+    </Panel>
+  </Grid>
+</Window>

@@ -1,0 +1,18 @@
+<Window
+    x:Class="LogLens.Desktop.Views.StartupProblemWindow"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="LogLens"
+    Icon="/Assets/AppIcon.png"
+    SizeToContent="Height"
+    Width="460"
+    CanResize="False"
+    WindowStartupLocation="CenterScreen"
+    Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+  <StackPanel Margin="24" Spacing="16">
+    <TextBlock Classes="subtitle" Text="LogLens can't start" />
+    <SelectableTextBlock x:Name="ProblemText" TextWrapping="Wrap" />
+    <Button x:Name="CloseButton" Content="Close" IsDefault="True" IsCancel="True" HorizontalAlignment="Right" Click="OnCloseClick" />
+  </StackPanel>
+</Window>

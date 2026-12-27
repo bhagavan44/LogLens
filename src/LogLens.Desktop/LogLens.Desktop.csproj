@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The cross-platform front end (Avalonia) for Linux and macOS. It also runs on Windows, for development: releases there are LogLens.App. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>LogLens.Desktop</RootNamespace>
+    <AssemblyName>LogLens</AssemblyName>
+    <AssemblyTitle>LogLens</AssemblyTitle>
+    <ApplicationManifest>..\LogLens.App\app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\LogLens.App\Assets\AppIcon.ico</ApplicationIcon>
+    <!-- Windows get their services through the constructor, so the run-time XAML loader (not used here) could not create them. -->
+    <NoWarn>$(NoWarn);AVLN3001</NoWarn>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+
+  <!-- NFR-5: as in LogLens.App, the large-object heap is compacted when it is fragmented, so memory drops again after a log is read. -->
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="LogLens.Desktop.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+  </ItemGroup>
+
+  <!--
+    The icon is shared with LogLens.App. Its Inter.ttf is not: that is a variable font, whose heavier weights Avalonia only imitates.
+    Avalonia.Fonts.Inter has a file per weight. The licence (SIL OFL 1.1) is the same.
+  -->
+  <ItemGroup>
+    <AvaloniaResource Include="..\LogLens.App\Assets\AppIcon.png" Link="Assets\AppIcon.png" />
+    <AvaloniaResource Include="..\LogLens.App\Assets\Fonts\Inter-OFL.txt" Link="Assets\Fonts\Inter-OFL.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\LogLens.Core\LogLens.Core.csproj" />
+    <ProjectReference Include="..\LogLens.Infrastructure\LogLens.Infrastructure.csproj" />
+    <ProjectReference Include="..\LogLens.ViewModels\LogLens.ViewModels.csproj" />
+  </ItemGroup>
+
+</Project>

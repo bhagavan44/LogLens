@@ -1,0 +1,45 @@
+<UserControl
+    x:Class="LogLens.Desktop.Views.NoticeBar"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsVisible="False">
+
+  <UserControl.Styles>
+    <Style Selector="Border#Bar">
+      <Setter Property="Background" Value="{DynamicResource SystemFillColorAttentionBackgroundBrush}" />
+    </Style>
+    <Style Selector="PathIcon#SeverityIcon">
+      <Setter Property="Data" Value="{StaticResource InformationIcon}" />
+      <Setter Property="Foreground" Value="{DynamicResource SystemFillColorAttentionBrush}" />
+    </Style>
+    <Style Selector="Border#Bar.warning">
+      <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBackgroundBrush}" />
+    </Style>
+    <Style Selector="Border#Bar.warning PathIcon#SeverityIcon">
+      <Setter Property="Data" Value="{StaticResource WarningIcon}" />
+      <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+    </Style>
+    <Style Selector="Border#Bar.error">
+      <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBackgroundBrush}" />
+    </Style>
+    <Style Selector="Border#Bar.error PathIcon#SeverityIcon">
+      <Setter Property="Data" Value="{StaticResource ErrorIcon}" />
+      <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+    </Style>
+  </UserControl.Styles>
+
+  <Border x:Name="Bar" BorderThickness="1" CornerRadius="4" Padding="12,6,6,6" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+      <PathIcon x:Name="SeverityIcon" Width="16" Height="16" VerticalAlignment="Top" Margin="0,8,0,0" />
+      <!-- Read out when it changes. The severity is said in words, since a screen reader has no colour. -->
+      <StackPanel x:Name="Message" Grid.Column="1" VerticalAlignment="Center" Margin="0,5" Spacing="2" AutomationProperties.LiveSetting="Polite">
+        <TextBlock x:Name="TitleText" Classes="bodyStrong" TextWrapping="Wrap" />
+        <SelectableTextBlock x:Name="MessageText" TextWrapping="Wrap" />
+      </StackPanel>
+      <Button x:Name="CloseButton" Grid.Column="2" VerticalAlignment="Top" Padding="8" Background="Transparent" Click="OnCloseClick"
+              AutomationProperties.Name="Close" ToolTip.Tip="Close">
+        <PathIcon Data="{StaticResource CloseIcon}" Width="12" Height="12" />
+      </Button>
+    </Grid>
+  </Border>
+</UserControl>
