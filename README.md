@@ -22,6 +22,22 @@ The exe is not code-signed yet, so Windows SmartScreen may warn the first time y
 
 Requires Windows 10 version 1809 or later, or Windows 11.
 
+### Linux and macOS
+
+The next releases also have packages for Linux and macOS. They need no .NET and no administrator rights.
+
+- **Linux**: unpack `LogLens-<version>-linux-x64.tar.gz` (or `-linux-arm64`) and run `LogLens` in it. Keep the
+  files of the folder together. *Settings ▸ Open with* adds LogLens to the menu of your desktop and to *Open
+  with*. To install it for everyone instead, put a link to `LogLens` on the `PATH` and copy the `share` folder to
+  `/usr/local/share`. LogLens needs glibc 2.27 or later (Ubuntu 18.04, Debian 10, RHEL 8), an X11 or Wayland
+  desktop with XWayland, and the libraries `libX11`, `libICE`, `libSM`, `libfontconfig` and `libstdc++`, which
+  most desktops have. On a minimal system: `apt install libx11-6 libice6 libsm6 libfontconfig1 libxi6 libxrandr2
+  libxcursor1` (Debian, Ubuntu) or `dnf install libX11 libICE libSM fontconfig libXi libXrandr libXcursor` (Fedora,
+  RHEL). Without ICU (`libicu`) numbers and sort orders don't follow your language, and SSH hosts need OpenSSL.
+- **macOS 14 or later**: unpack `LogLens-<version>-osx-arm64.zip` (Apple silicon) or `-osx-x64.zip` (Intel) and
+  move `LogLens.app` to *Applications*. While the app is not notarised by Apple, macOS blocks its first start:
+  allow it with *System Settings ▸ Privacy & Security ▸ Open Anyway*.
+
 ## Using LogLens
 
 **Open logs** with *File ▸ Open* (Ctrl+O, several files at once if you like), by dropping files on the
@@ -351,7 +367,8 @@ to get started, and [SPEC.md](SPEC.md) for the scope and roadmap.
 
 ## License
 
-[GNU General Public License v3.0](LICENSE)
+[GNU General Public License v3.0](LICENSE). The packages for Linux and macOS contain software of others, see
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## Code signing policy
 

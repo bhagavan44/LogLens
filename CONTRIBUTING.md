@@ -36,6 +36,8 @@ dotnet build LogLens.sln -c Release
 | `dotnet build LogLens.sln -c Release` | Builds every project |
 | `dotnet test LogLens.sln -c Release` | Runs the unit tests, as CI does |
 | `pwsh build/publish.ps1` | Produces the portable single-file exe in `artifacts/` |
+| `pwsh build/publish-desktop.ps1 -Runtime linux-x64` | On Linux or macOS: produces the package for `linux-x64`, `linux-arm64`, `osx-x64` or `osx-arm64` |
+| `pwsh build/test-package.ps1 -Package <file>` | Checks such a package and starts it (with `xvfb-run -a` in front on a Linux without a display) |
 | `pwsh build/measure-perf.ps1` | Times load, scrolling and tailing of the published exe against the budgets in SPEC.md section 4 (`-SizeMb 100` for the stress case) |
 
 When you run a build you made, start it with `--data-dir <scratch folder>` so it keeps its
@@ -109,8 +111,8 @@ breaking changes with `!` (`feat!: ...`) or a `BREAKING CHANGE:` footer.
 
 ## Pull request review
 
-- CI builds the solution, runs the unit tests and publishes the exe on every pull request. All of
-  them must pass.
+- CI builds the solution, runs the unit tests and publishes the exe on every pull request, and does the
+  same for the packages on Linux and macOS. All of them must pass.
 - Keep pull requests small and focused; they get reviewed faster.
 - Be ready to make changes after review. Once approved, the pull request is squash-merged into
   `main`.
@@ -120,7 +122,14 @@ breaking changes with `!` (`feat!: ...`) or a `BREAKING CHANGE:` footer.
 Releases are automated with [release-please](https://github.com/googleapis/release-please). It
 reads the conventional commits on `main` and keeps a release pull request open that bumps the
 version and updates [CHANGELOG.md](CHANGELOG.md). Merging it tags the release, and the portable
-exe is built and attached to the GitHub release.
+exe is built and attached to the GitHub release. A job of its own adds the packages for Linux and macOS.
+
+The macOS app is signed ad hoc, and macOS warns about it. With an Apple Developer certificate, set the
+secrets listed in [release.yml](.github/workflows/release.yml), and the app is signed and notarised.
+
+The publish script refuses a NuGet package that is not in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Check that its licence allows use in a GPL-3.0 program, then
+add it there.
 
 ## License
 
