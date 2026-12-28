@@ -197,7 +197,7 @@ public sealed partial class MainWindow
     private void OnDragOver(object? sender, DragEventArgs e)
         => e.DragEffects = Dialogs.Current is null && e.DataTransfer.TryGetFiles() is { Length: > 0 } ? DragDropEffects.Copy : DragDropEffects.None;
 
-    /// <summary>Dropped files open in tabs; a dropped folder offers its log files.</summary>
+    /// <summary>Dropped files open in tabs; a dropped folder offers its log files, after the files when both were dropped.</summary>
     private async void OnDrop(object? sender, DragEventArgs e)
     {
         if (Dialogs.Current is not null || e.DataTransfer.TryGetFiles() is not { Length: > 0 } items)
@@ -205,16 +205,15 @@ public sealed partial class MainWindow
             return;
         }
 
-        IReadOnlyList<IStorageItem> files = [.. items.OfType<IStorageFile>()];
-        if (files.Count == 0)
-        {
-            await OpenFolderAsync([.. items.OfType<IStorageFolder>()]);
-            return;
-        }
-
-        var paths = LocalPaths(files);
+        // Read before the first await: the data of a drop is gone afterwards.
+        IReadOnlyList<IStorageItem> folders = [.. items.OfType<IStorageFolder>()];
+        var paths = LocalPaths([.. items.OfType<IStorageFile>()]);
         await ViewModel.OpenAsync(paths.Usable);
         NameUnreachable(paths.Unreachable);
+        if (folders.Count > 0 && Dialogs.Current is null)
+        {
+            await OpenFolderAsync(folders);
+        }
     }
 
     /// <summary>The paths of what was picked or dropped. A desktop can offer items that have none (a phone, a cloud drive): the first is named.</summary>
