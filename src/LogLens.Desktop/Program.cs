@@ -30,6 +30,11 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        if (SystemLibraries.StartWithoutIcu()) // first: nothing may use a culture before
+        {
+            Console.Error.WriteLine($"{AppInfo.Name}: the ICU library (libicu) is not installed, so numbers and sort orders don't follow your language.");
+        }
+
         var folder = WorkingDirectory();
         CommandLine = CommandLine.Parse(args, folder);
         try
@@ -58,9 +63,9 @@ public static class Program
         }
         catch (Exception ex)
         {
-            // No display to open the window on, or an exception the crash policy refused to survive.
+            // No display to open the window on, a library that is not installed, or an exception the crash policy refused to survive.
             App.ReportCrash(ex, "main loop", survived: false);
-            Console.Error.WriteLine($"{AppInfo.Name} had to close: {ex.Message}");
+            Console.Error.WriteLine($"{AppInfo.Name} had to close: {SystemLibraries.Explain(ex)}");
             return 1;
         }
         finally
