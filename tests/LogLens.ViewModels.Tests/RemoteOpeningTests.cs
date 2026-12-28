@@ -198,6 +198,47 @@ public sealed class RemoteOpeningTests
     });
 
     [Fact]
+    public Task Restored_tabs_of_a_host_that_cant_be_reached_stay_in_the_session() => UiThread.Run(async () =>
+    {
+        var store = new MemoryStateStore();
+        var merged = new SessionTab { MergedFiles = [Remote2, Local] };
+        store.Save(new AppState { Session = new SessionState { Tabs = [new SessionTab { Path = Remote1, Follow = true }, new SessionTab { Path = Local }, merged] } });
+        var streams = new FakeStreams();
+        streams.Returns(Local);
+        streams.Returns(Remote1);
+        var connector = new FakeConnector { Result = new RemoteConnectResult(false, Problem: "No route to host.") };
+        var vm = NewMain(streams, connector, store);
+
+        await vm.RestoreSessionAsync();
+
+        Assert.Single(vm.Tabs);
+        Assert.Equal([Remote1, Local, null], store.Load().Session!.Tabs.Select(t => t.Path));
+        Assert.True(store.Load().Session!.Tabs[0].Follow);
+        Assert.Equal(1, store.Load().Session!.Selected); // the log in front
+
+        connector.Result = RemoteConnectResult.Success;
+        await vm.OpenAsync([Remote1]);
+        Assert.Equal(2, store.Load().Session!.Tabs.Count(t => t.Path is not null)); // once, not twice
+
+        vm.CloseOthers(vm.CurrentLog!);
+        Assert.Equal([Remote1], store.Load().Session!.Tabs.Select(t => t.Path));
+    });
+
+    [Fact]
+    public Task Giving_up_on_a_slow_host_keeps_its_tabs_in_the_session() => UiThread.Run(async () =>
+    {
+        var store = new MemoryStateStore();
+        store.Save(new AppState { Session = new SessionState { Tabs = [new SessionTab { Path = Remote1 }, new SessionTab { Path = Remote2 }] } });
+        var vm = new MainViewModel(new FakeStreams(), new RecentFilesService(store), new SessionService(store), new BookmarkService(store), remote: new SlowConnector());
+
+        var restoring = vm.RestoreSessionAsync();
+        vm.CancelLoad();
+        await restoring;
+
+        Assert.Equal([Remote1, Remote2], store.Load().Session!.Tabs.Select(t => t.Path));
+    });
+
+    [Fact]
     public void A_remote_file_that_stops_answering_shows_reconnecting_until_it_answers()
     {
         var log = new LogViewModel(new LogDocument(Remote1, LogLens.Core.Formats.LogFormats.SerilogText)) { IsFollowing = true };
