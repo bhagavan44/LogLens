@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Regenerates the application icon (src/LogLens.App/Assets/AppIcon.ico and AppIcon.png).
+  Regenerates the application icon (src/LogLens.Desktop/Assets/AppIcon.ico and AppIcon.png).
 
 .DESCRIPTION
   Resamples the master logo (build/logo.png, square with a transparent background) into a
@@ -12,7 +12,7 @@
 [CmdletBinding()]
 param(
     [string]$Source = (Join-Path $PSScriptRoot 'logo.png'),
-    [string]$OutDir = (Join-Path (Split-Path -Parent $PSScriptRoot) 'src/LogLens.App/Assets')
+    [string]$OutDir = (Join-Path (Split-Path -Parent $PSScriptRoot) 'src/LogLens.Desktop/Assets')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -64,7 +64,7 @@ foreach ($i in $images) {
 foreach ($i in $images) { $bw.Write($i.Bytes) }
 $bw.Dispose(); $fs.Dispose()
 
-# 256 px PNG for in-app use (title bar).
+# 256 px PNG for in-app use and the Linux package.
 $png = Join-Path $OutDir 'AppIcon.png'
 [System.IO.File]::WriteAllBytes($png, ($images | Where-Object Size -eq 256).Bytes)
 

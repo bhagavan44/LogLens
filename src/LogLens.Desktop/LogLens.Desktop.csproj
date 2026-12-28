@@ -1,23 +1,23 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- The cross-platform front end (Avalonia) for Linux and macOS. It also runs on Windows, for development: releases there are LogLens.App. -->
+  <!-- The app (Avalonia), for Windows, Linux and macOS. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>LogLens.Desktop</RootNamespace>
     <AssemblyName>LogLens</AssemblyName>
     <AssemblyTitle>LogLens</AssemblyTitle>
-    <ApplicationManifest>..\LogLens.App\app.manifest</ApplicationManifest>
-    <ApplicationIcon>..\LogLens.App\Assets\AppIcon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
     <!-- Windows get their services through the constructor, so the run-time XAML loader (not used here) could not create them. -->
     <NoWarn>$(NoWarn);AVLN3001</NoWarn>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
 
   <!--
-    `dotnet publish -r <runtime>` puts all managed code and the .NET runtime into one executable. The native libraries (Skia, HarfBuzz, and on
-    macOS Avalonia's own) stay beside it: the alternative unpacks them into the home folder on the first start, which fails where that is
-    read-only or programs may not run from it, and which macOS does not accept in a signed app. The libraries are compiled ahead of time, which
+    `dotnet publish -r <runtime>` puts all managed code and the .NET runtime into one executable. On Linux and macOS the native libraries (Skia,
+    HarfBuzz, and on macOS Avalonia's own) stay beside it: the alternative unpacks them into the home folder on the first start, which fails
+    where that is read-only or programs may not run from it, and which macOS does not accept in a signed app. The libraries are compiled ahead of time, which
     halves the time to the first window (NFR-1); the framework already is, and compiling both together would only make the download larger.
   -->
   <PropertyGroup Condition="'$(_IsPublishing)' == 'true'">
@@ -29,7 +29,15 @@
     <DebugSymbols>false</DebugSymbols>
   </PropertyGroup>
 
-  <!-- NFR-5: as in LogLens.App, the large-object heap is compacted when it is fragmented, so memory drops again after a log is read. -->
+  <!--
+    NFR-11: on Windows the download is one exe, so the native libraries are inside it too and are unpacked on the first start. It is not
+    compressed (EnableCompressionInSingleFile): that halves the download but makes the first start of a new copy take over 4 s (NFR-1: 2 s).
+  -->
+  <PropertyGroup Condition="'$(_IsPublishing)' == 'true' And $(RuntimeIdentifier.StartsWith('win-'))">
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+  </PropertyGroup>
+
+  <!-- NFR-5: the large-object heap is compacted when it is fragmented, so memory drops again after a log is read. -->
   <ItemGroup>
     <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
   </ItemGroup>
@@ -48,12 +56,12 @@
   </ItemGroup>
 
   <!--
-    The icon is shared with LogLens.App. Its Inter.ttf is not: that is a variable font, whose heavier weights Avalonia only imitates.
-    Avalonia.Fonts.Inter has a file per weight. The licence (SIL OFL 1.1) is the same.
+    The icon is generated from build/logo.png by build/make-icon.ps1. The log font, Inter (SIL OFL 1.1), comes with Avalonia.Fonts.Inter,
+    which has a file per weight; its licence is here.
   -->
   <ItemGroup>
-    <AvaloniaResource Include="..\LogLens.App\Assets\AppIcon.png" Link="Assets\AppIcon.png" />
-    <AvaloniaResource Include="..\LogLens.App\Assets\Fonts\Inter-OFL.txt" Link="Assets\Fonts\Inter-OFL.txt" />
+    <AvaloniaResource Include="Assets\AppIcon.png" />
+    <AvaloniaResource Include="Assets\Fonts\Inter-OFL.txt" />
   </ItemGroup>
 
   <ItemGroup>

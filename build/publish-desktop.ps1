@@ -92,7 +92,7 @@ function Copy-Licences([string]$To) {
     New-Item -ItemType Directory -Force $folder | Out-Null
     Copy-Item (Join-Path $root 'LICENSE'), (Join-Path $root 'THIRD-PARTY-NOTICES.md') $To
     Copy-Item (Join-Path $PSScriptRoot 'licenses/*') $folder
-    Copy-Item (Join-Path $root 'src/LogLens.App/Assets/Fonts/Inter-OFL.txt') $folder
+    Copy-Item (Join-Path $root 'src/LogLens.Desktop/Assets/Fonts/Inter-OFL.txt') $folder
 
     $skia = $target.Keys | Where-Object { $_ -like 'SkiaSharp.NativeAssets.Linux/*' }
     Copy-Item (Find-Package $skia.ToLowerInvariant() 'THIRD-PARTY-NOTICES.txt') (Join-Path $folder 'SkiaSharp-THIRD-PARTY-NOTICES.txt')
@@ -165,7 +165,7 @@ else {
     $files = @{
         'applications/loglens.desktop'         = Join-Path $shell 'loglens.desktop'
         'mime/packages/loglens.xml'            = Join-Path $shell 'loglens.xml'
-        'icons/hicolor/256x256/apps/loglens.png' = Join-Path $root 'src/LogLens.App/Assets/AppIcon.png'
+        'icons/hicolor/256x256/apps/loglens.png' = Join-Path $root 'src/LogLens.Desktop/Assets/AppIcon.png'
     }
     foreach ($file in $files.GetEnumerator()) {
         $to = Join-Path $folder 'share' $file.Key

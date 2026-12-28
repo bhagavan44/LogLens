@@ -11,10 +11,6 @@ updates:
       - bhagavan44
     open-pull-requests-limit: 10
     groups:
-      windows-app-sdk:
-        patterns:
-          - 'Microsoft.WindowsAppSDK'
-          - 'Microsoft.Windows.SDK.BuildTools'
       avalonia:
         patterns:
           - 'Avalonia*'

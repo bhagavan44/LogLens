@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Builds LogLens as ONE self-contained exe: no .NET runtime, Windows App SDK, installer or zip to unpack.
+  Builds LogLens for Windows as ONE self-contained exe: no .NET runtime, installer or zip to unpack.
 
 .EXAMPLE
   pwsh build/publish.ps1                      # win-x64, Release, artifacts/LogLens-<version>-win-x64.exe
@@ -15,7 +15,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$project = Join-Path $root 'src/LogLens.App/LogLens.App.csproj'
+$project = Join-Path $root 'src/LogLens.Desktop/LogLens.Desktop.csproj'
 $artifacts = Join-Path $root 'artifacts'
 $publishDir = Join-Path $artifacts "publish-$Runtime"
 
@@ -27,12 +27,12 @@ if (-not $version) { throw 'Version not found in Directory.Build.props' }
 if (Test-Path $publishDir) { Remove-Item $publishDir -Recurse -Force }
 New-Item -ItemType Directory -Force $artifacts | Out-Null
 
-# Single-file, self-contained and compression are switched on by the project file while publishing (LogLens.App.csproj).
+# Single-file, self-contained and compression are switched on by the project file while publishing (LogLens.Desktop.csproj).
 dotnet publish $project -c $Configuration -r $Runtime -o $publishDir
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed ($LASTEXITCODE)" }
 
 # Anything besides the exe (apart from symbol files of the class libraries) means the single-file setup broke:
-# a loose .pri / .xbf / .dll next to it would hide a missing resource that crashes on another machine.
+# a loose .dll next to it would hide a missing library that crashes on another machine.
 $exe = Join-Path $publishDir 'LogLens.exe'
 if (-not (Test-Path $exe)) { throw 'Publish output is missing LogLens.exe' }
 $extra = Get-ChildItem $publishDir -Recurse -File | Where-Object { $_.FullName -ne $exe -and $_.Extension -ne '.pdb' }

@@ -26,7 +26,7 @@ jobs:
         run: |
           # HEAD is the PR merge commit and HEAD^1 is the base branch.
           if git diff --quiet HEAD^1 HEAD -- \
-            src tests build samples '*.sln' '*.slnx' '*.slnf' Directory.Build.props Directory.Build.targets \
+            src tests build samples '*.sln' '*.slnx' Directory.Build.props Directory.Build.targets \
             global.json LICENSE THIRD-PARTY-NOTICES.md .github/workflows/ci.yml; then
             echo "code=false" >> "$GITHUB_OUTPUT"
           else
@@ -65,7 +65,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # The same on Linux and macOS: everything but the WinUI app, and the packages of the Avalonia app.
+  # The same on Linux and macOS, with their packages.
   desktop:
     needs: changes
     if: needs.changes.outputs.code == 'true'
@@ -96,13 +96,13 @@ jobs:
           sudo apt-get install -y --no-install-recommends libfontconfig1 libice6 libsm6 libx11-6 xauth xvfb
 
       - name: Restore
-        run: dotnet restore LogLens.CrossPlatform.slnf
+        run: dotnet restore LogLens.sln
 
       - name: Build
-        run: dotnet build LogLens.CrossPlatform.slnf -c Release --no-restore
+        run: dotnet build LogLens.sln -c Release --no-restore
 
       - name: Unit tests
-        run: dotnet test LogLens.CrossPlatform.slnf -c Release --no-build --verbosity normal
+        run: dotnet test LogLens.sln -c Release --no-build --verbosity normal
 
       - name: Publish packages
         shell: pwsh

@@ -6,7 +6,7 @@ public readonly record struct PixelSize(int Width, int Height);
 /// <summary>
 /// The size the main window opens at and the smallest it can be dragged to. Both are stated in device-independent pixels (DIPs, 96 per inch
 /// at 100 % scale) and turned into device pixels with the monitor's scale, so the window looks the same size at 100 % and 200 %, and neither
-/// is ever larger than the monitor's work area. Pure maths, unit-tested; the WinUI window only supplies the scale and the work area.
+/// is ever larger than the monitor's work area. Pure maths, unit-tested; the window only supplies the scale and the work area.
 /// </summary>
 public static class WindowSizing
 {
