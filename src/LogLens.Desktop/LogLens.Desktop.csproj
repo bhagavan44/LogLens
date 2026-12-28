@@ -14,6 +14,21 @@
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
 
+  <!--
+    `dotnet publish -r <runtime>` puts all managed code and the .NET runtime into one executable. The native libraries (Skia, HarfBuzz, and on
+    macOS Avalonia's own) stay beside it: the alternative unpacks them into the home folder on the first start, which fails where that is
+    read-only or programs may not run from it, and which macOS does not accept in a signed app. The libraries are compiled ahead of time, which
+    halves the time to the first window (NFR-1); the framework already is, and compiling both together would only make the download larger.
+  -->
+  <PropertyGroup Condition="'$(_IsPublishing)' == 'true'">
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <PublishReadyToRunComposite>false</PublishReadyToRunComposite>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+  </PropertyGroup>
+
   <!-- NFR-5: as in LogLens.App, the large-object heap is compacted when it is fragmented, so memory drops again after a log is read. -->
   <ItemGroup>
     <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
