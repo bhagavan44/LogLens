@@ -17,6 +17,8 @@ using LogLens.Infrastructure;
 using LogLens.Infrastructure.Instances;
 using LogLens.ViewModels;
 
+using Avalonia.VisualTree;
+
 namespace LogLens.Desktop.Tests;
 
 /// <summary>Opening logs from a folder, by dropping them and as one view (FR-O1 … FR-O4, FR-O6).</summary>
@@ -118,6 +120,46 @@ public sealed class OpeningTests : LogViewTest
         Press(window, Key.Enter); // the first button, not the row
         await WaitFor(() => ViewModel.Tabs.Count == 2);
         Assert.Equal(["app 1.log", "Übersicht.log"], ViewModel.Tabs.Select(t => t.Document.FileName));
+    }
+
+    [AvaloniaFact]
+    public async Task Files_and_a_folder_dropped_together_open_the_files_and_offer_the_folder()
+    {
+        var window = ShowMainWindow();
+        var folder = LogFolder();
+        var data = new DataTransfer();
+        data.Add(DataTransferItem.CreateFile((await window.StorageProvider.TryGetFileFromPathAsync(Path.Combine(folder, "app 1.log")))!));
+        data.Add(DataTransferItem.CreateFile((await window.StorageProvider.TryGetFolderFromPathAsync(folder))!));
+
+        window.DragDrop(Middle, RawDragEventType.DragEnter, data, DragDropEffects.Copy);
+        window.DragDrop(Middle, RawDragEventType.Drop, data, DragDropEffects.Copy);
+
+        await WaitFor(() => window.FindDescendantOfType<CheckList>() is { ItemCount: 4 });
+        Assert.Equal("app 1.log", Assert.Single(ViewModel.Tabs).Document.FileName);
+    }
+
+    [AvaloniaFact]
+    public async Task A_large_folder_with_everything_ticked_is_listed_again_quickly()
+    {
+        var window = ShowMainWindow();
+        var folder = Directory.CreateDirectory(Path.Combine(Folder, "many")).FullName;
+        for (var i = 0; i < 5000; i++)
+        {
+            File.WriteAllText(Path.Combine(folder, $"app{i:0000}.log"), string.Empty);
+        }
+
+        await Drop(window, folder);
+        await WaitFor(() => Files(window).ItemCount == 5000);
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        Click(window, Part<Button>(window, "SelectAllButton"));
+        Click(window, Part<Button>(window, "SelectNoneButton"));
+        Assert.Equal("0 of 5,000 chosen", Part<TextBlock>(window, "CountText").Text);
+        Click(window, Part<Button>(window, "SelectAllButton"));
+        Part<TextBox>(window, "PatternBox").Text = "app1*";
+        await WaitFor(() => Files(window).ItemCount == 1000);
+        Assert.Equal("0 of 1,000 chosen", Part<TextBlock>(window, "CountText").Text);
+        TestContext.Current.TestOutputHelper?.WriteLine($"{clock.ElapsedMilliseconds} ms");
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(10), $"{clock.ElapsedMilliseconds} ms");
     }
 
     [AvaloniaFact]

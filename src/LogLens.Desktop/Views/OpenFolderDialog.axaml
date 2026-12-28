@@ -33,7 +33,7 @@
     </Grid>
 
     <Border BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="4" ClipToBounds="True">
-      <views:CheckList x:Name="FileList" Height="280" ItemsSource="{Binding Files}" SelectionChanged="OnSelectionChanged"
+      <views:CheckList x:Name="FileList" Height="280" SelectionChanged="OnSelectionChanged"
                Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Log files in the folder">
         <views:CheckList.Styles>
           <Style Selector="ListBoxItem" x:DataType="vm:FolderFile">
