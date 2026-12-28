@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.1](https://github.com/bhagavan44/LogLens/compare/v1.5.0...v1.5.1) (2026-12-28)
+
+
+### Documentation
+
+* remove the code signing policy ([#67](https://github.com/bhagavan44/LogLens/issues/67)) ([faa859a](https://github.com/bhagavan44/LogLens/commit/faa859a86f44b1da2348cc47a5692f6fa6443445))
+
 ## [1.5.0](https://github.com/bhagavan44/LogLens/compare/v1.4.1...v1.5.0) (2026-12-28)
 
 
