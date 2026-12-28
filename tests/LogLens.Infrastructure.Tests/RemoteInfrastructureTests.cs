@@ -692,7 +692,7 @@ iqldgDhsLOgLaqlg==
         using var connections = Connections();
         using var cancellation = new CancellationTokenSource();
         var connecting = connections.ConnectAsync(Target(), new Prompt(), cancellation.Token);
-        (await _silent.AcceptSocketAsync(TestToken)).Dispose();
+        using var accepted = await _silent.AcceptSocketAsync(TestToken); // held open: closed, it would be an answer, and a race with giving up
         await cancellation.CancelAsync();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => connecting.WaitAsync(TimeSpan.FromSeconds(5)));
     }
