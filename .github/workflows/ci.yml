@@ -74,11 +74,13 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            runtimes: linux-x64
+            runtime: linux-x64
           - os: ubuntu-24.04-arm
-            runtimes: linux-arm64
+            runtime: linux-arm64
           - os: macos-latest
-            runtimes: osx-arm64 osx-x64
+            runtime: osx-x64
+          - os: macos-latest
+            runtime: osx-arm64
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -104,26 +106,19 @@ jobs:
       - name: Unit tests
         run: dotnet test LogLens.sln -c Release --no-build --verbosity normal
 
-      - name: Publish packages
+      - name: Publish package
         shell: pwsh
-        env:
-          RUNTIMES: ${{ matrix.runtimes }}
-        run: $env:RUNTIMES.Split(' ') | ForEach-Object { ./build/publish-desktop.ps1 -Runtime $_ }
+        run: ./build/publish-desktop.ps1 -Runtime ${{ matrix.runtime }}
 
       # Starts LogLens too, on a virtual display on Linux.
-      - name: Test packages
+      - name: Test package
         env:
           DISPLAY_WRAPPER: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }}
-        run: |
-          for package in artifacts/LogLens-*.tar.gz artifacts/LogLens-*.zip; do
-            if [ -e "$package" ]; then
-              $DISPLAY_WRAPPER pwsh build/test-package.ps1 -Package "$package"
-            fi
-          done
+        run: $DISPLAY_WRAPPER pwsh build/test-package.ps1 -Package artifacts/LogLens-*-${{ matrix.runtime }}.*
 
       - uses: actions/upload-artifact@v7
         with:
-          name: LogLens-${{ matrix.os }}
+          name: LogLens-${{ matrix.runtime }}
           path: |
             artifacts/LogLens-*.tar.gz
             artifacts/LogLens-*.zip
