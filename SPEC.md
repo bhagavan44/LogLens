@@ -1,6 +1,6 @@
 # LogLens — Product & Technical Spec
 
-**Status:** Living spec; current release v1.2.0 (see the [changelog](CHANGELOG.md)) · **Platform:** Windows 10 (1809+) / Windows 11 desktop, WinUI 3; Linux and macOS desktop, Avalonia, from the next release (§8) · **Date:** 2026-12-28
+**Status:** Living spec; current release v1.2.0 (see the [changelog](CHANGELOG.md)) · **Platform:** Windows 10 (1809+) / Windows 11, Linux and macOS desktop, Avalonia · **Date:** 2026-12-28
 
 ## 1. Overview
 
@@ -12,8 +12,8 @@ LogLens is built to support many log formats through pluggable parsers. The firs
 read one format, Serilog's default plain-text template; the v1.x rounds added Serilog's structured
 formats and custom templates, NLog, log4net and custom regular expressions, and remote hosts (§2, §8).
 
-Windows has the WinUI app; a second front end on Avalonia brings the same features to Linux and macOS (§6.2).
-The requirements in §3 and §4 are written for the Windows app; §4.3 says where the other one differs.
+One app, built on Avalonia, runs on all three (§6.2). The requirements in §3 and §4 are written with the keys
+and folders of Windows; §4.3 says where Linux and macOS differ.
 
 ### 1.1 Goals
 
@@ -275,14 +275,14 @@ scrolls; the line of quick-filter chips and *Clear filters* is there only while 
   grid, 4.5:1 text contrast, level never conveyed by colour alone.
 - **UX-6** Per-monitor DPI and high-contrast mode. The Avalonia app follows the contrast setting of macOS
   and Windows; Avalonia does not report the one of Linux desktops.
-- **UX-7** Windows 11 look: Fluent controls, Mica (solid on Windows 10), tab strip in the title bar,
-  `InfoBar` for non-blocking errors.
+- **UX-7** Fluent look: Fluent controls, a tab strip below the menu (on macOS the menu is the system's menu
+  bar), a notice bar for non-blocking errors.
 - **UX-8** Small windows and touch: the window opens at 1280 × 800 DIPs (not pixels), within the monitor's
   work area, and cannot be made smaller than 640 × 420 DIPs; Tail, Pause and Refresh keep one place at the
   right of the filter bar; dialogs shrink with the window instead of running out of sight; a finger or pen
   drags the event list, and a tap selects a row.
 
-### 4.3 Parity of the Linux and macOS app
+### 4.3 Differences on Linux and macOS
 
 *Met* means the requirement holds as written, with the keys and folders of the platform (§6.5, §6.6). It was
 checked on Linux with the automated tests and on a virtual X display; nothing was tried on a real Mac (§7).
@@ -290,7 +290,7 @@ checked on Linux with the automated tests and on a virtual X display; nothing wa
 | Requirements | State | Differences and reasons |
 |---|---|---|
 | FR-F1 … FR-F6 | Met | The parsers are shared. |
-| FR-O1 … FR-O6 | Met | Files and folders dropped together open the files, then offer the first folder's logs (the Windows app opens the files only). |
+| FR-O1 … FR-O6 | Met | Files and folders dropped together open the files, then offer the first folder's logs. |
 | FR-O7 | Met, except Windows shares | Shares are a Windows feature: saved ones are listed as not available. Mount the share and open the folder. |
 | FR-G1 … FR-G7 | Met | In a narrow list the Context and Source columns give way to the message. |
 | FR-D1 … FR-D6 | Met | |
@@ -303,7 +303,7 @@ checked on Linux with the automated tests and on a virtual X display; nothing wa
 | UX-2 … UX-4 | Met | |
 | UX-5 | Met, screen readers untried | Names and 4.5:1 contrast are tested. Screen readers get the names over AT-SPI (Linux) and VoiceOver (macOS), which nobody has listened to yet. |
 | UX-6 | Partly | Scaling is the desktop's. High contrast follows macOS and Windows; Avalonia does not report the setting of Linux desktops. |
-| UX-7 | Not applicable | Fluent controls, but no Mica; the tab strip is below the menu (on macOS the menu is the system's menu bar), as these desktops draw their own title bars. A notice bar takes the place of `InfoBar`. |
+| UX-7 | Met | |
 | UX-8 | Met, touch untried | |
 | NFR-1 … NFR-7 | See §5.1 | NFR-5 is missed. |
 | NFR-8 … NFR-10, NFR-12 | Met | |
@@ -345,7 +345,18 @@ assume (30 MB = 336 k events, 100 MB = 1.12 M). Times of the list are from the i
   30 MB log is 60 MB of text once decoded, plus its events. Meeting the target needs another way of holding a log.
   LogLens collects what reading left behind a second after a large log has loaded, which saves about 150 MB.
 - **NFR-7 at 100 MB** varies from run to run: a new line waits while the timeline is recounted over a million events.
-- The Windows app has not been measured with these changes to the shared layers.
+
+### 5.2 Measured on Windows
+
+`build/measure-perf.ps1` on the published `win-x64` exe, 2026-12-28, on a Windows 11 desktop.
+
+| ID | Target | 30 MB | 100 MB |
+|---|---|---|---|
+| NFR-1, start to a shown window | < 2 s | 0.9 s | 0.9 s |
+| NFR-2 / NFR-3, log read | < 1 s / < 5 s | 0.5 s | 1.4 s |
+| NFR-5, working set after loading | < 250 MB | **356 MB** | **605 MB** |
+| NFR-6, one page down (p95) | smooth | 4 ms | 3 ms |
+| NFR-7, appended line to listed event (p95) | ≤ 1 s | 0.5 s | 0.45 s |
 
 ## 6. Technical design
 
@@ -354,25 +365,23 @@ assume (30 MB = 336 k events, 100 MB = 1.12 M). Times of the list are from the i
 | Concern | Choice |
 |---|---|
 | Language / runtime | C# on .NET 10 (LTS); SDK pinned in `global.json` |
-| UI on Windows | WinUI 3 on the Windows App SDK 2 |
-| UI on Linux and macOS | Avalonia 12 with its Fluent theme; X11, or Wayland through XWayland. It also runs on Windows, for development |
+| UI | Avalonia 12 with its Fluent theme; on Linux X11, or Wayland through XWayland |
 | Event list | Custom `LogGrid`: a pool of row visuals plus a `ScrollBar`; scroll and selection maths in Core (`GridViewport`, `SelectionModel`). Not `ListView`, whose scroll extent overflows above ~127 k rows at 150 % scaling |
 | Pattern | MVVM with `CommunityToolkit.Mvvm`, DI with `Microsoft.Extensions.DependencyInjection` |
 | Query language | Hand-written lexer / parser compiled to a predicate |
 | Self-diagnostics | Serilog with the file sink |
 | Remote hosts | SSH.NET for SSH/SFTP (FR-O7); Windows shares through the file system |
 | Tests | xUnit with plain `Assert`; the Avalonia UI also with `Avalonia.Headless` |
-| Packaging (Windows) | Unpackaged, self-contained, single-file exe (x64 and Arm64); signed MSIX + winget later |
+| Packaging (Windows) | Unpackaged, self-contained, single-file exe (x64 and Arm64) with the native libraries inside it, not compressed (NFR-1); winget, and MSIX for the Microsoft Store |
 | Packaging (Linux) | `.tar.gz` for x64 and Arm64: one self-contained executable with the native libraries of Skia and HarfBuzz beside it, nothing unpacked at run time; the desktop entry, MIME type and icon in `share`. glibc 2.27 or later |
 | Packaging (macOS) | `.zip` for Apple silicon and Intel with `LogLens.app`, built the same way; signed ad hoc, or with a Developer ID and notarised when the release has the certificate. macOS 14 or later |
 
 ### 6.2 Architecture
 
 ```
-┌──── LogLens.App (WinUI 3, Windows) ────┐ ┌ LogLens.Desktop (Avalonia) ┐
-│ MainWindow · tabs · LogGrid ·          │ │ The same on Linux, macOS   │
-│ detail pane · query bar · timeline     │ │ (in development)           │
-└───────────────▲────────────────────────┘ └──────▲─────────────────────┘
+┌──────────────────────── LogLens.Desktop (Avalonia) ───────────────────┐
+│ MainWindow · tabs · LogGrid · detail pane · query bar · timeline      │
+└───────────────▲───────────────────────────────────────────────────────┘
 ┌───────────────┴──────────── LogLens.ViewModels ───────────────────────┐
 │ LogViewModel (filtering, search, tail, bookmarks, analysis, export)    │
 └───────────────▲───────────────────────────────────────▲───────────────┘
@@ -386,14 +395,11 @@ assume (30 MB = 336 k events, 100 MB = 1.12 M). Times of the list are from the i
 └──────────────────────────────┘   └─────────────────────────────────────┘
 ```
 
-Solution layout: `src/LogLens.Core`, `src/LogLens.Infrastructure`, `src/LogLens.ViewModels`,
-`src/LogLens.App` and `src/LogLens.Desktop`, with test projects under `tests/` for all but `LogLens.App`
-and sample logs under `samples/`. `LogLens.CrossPlatform.slnf` is the solution without `LogLens.App`,
-which only builds on Windows.
+Solution layout: `src/LogLens.Core`, `src/LogLens.Infrastructure`, `src/LogLens.ViewModels` and
+`src/LogLens.Desktop`, with test projects under `tests/` and sample logs under `samples/`.
 
-**Two front ends.** Both show the same view-models, so a feature is written once below the UI and only
-its view twice. WinUI code has no unit tests and headless tests cover the Avalonia views, not logic:
-logic stays out of code-behind in both.
+**Views.** Logic stays out of code-behind: what can be written below the UI is, with unit tests, and
+headless tests cover the views.
 
 **Formats.** A format is a parser in Core that turns chunks of text into `LogEvent`s, can be
 re-fed incrementally while tailing, and declares which fields it fills (properties, template,
@@ -440,7 +446,7 @@ lock file of the running instance. With `--data-dir <folder>` all of these live 
 
 ### 6.6 Linux and macOS desktops
 
-**Shortcuts** are those of the Windows app, with these differences:
+**Shortcuts** are those of Windows, with these differences:
 
 | Action | Linux | macOS | Why |
 |---|---|---|---|
@@ -493,15 +499,13 @@ did last. On Wayland this goes through XWayland. The window manager may still on
   file from the file manager while LogLens is closed, open and minimized; the window has the icon and name
   of the entry in the dock; *Remove* takes LogLens out of the menu.
 
-- **Manual checks on Windows** for the Linux and macOS round, which changed the shared layers and two files of the
-  WinUI app (its C# was compiled on Linux, its XAML was not):
-  - `dotnet build` and `dotnet test` of `LogLens.sln`, `build/publish.ps1`, the published exe started from an empty
-    folder, and `build/measure-perf.ps1`.
-  - Screen reader names of the rows and the Time column header; Copy and Copy original lines; export, also of a
-    selection while a log is tailed; bookmarks with notes; the Open folder dialog; *Open with* register and remove.
-  - A second launch hands its file to the running one; the session reopens, also with a host that can't be reached;
-    rolling logs are followed; Windows shares and SSH hosts open.
-- **Not yet checked on any machine**: screen readers (Orca, VoiceOver), touch, fractional scaling, a network
+- **Manual checks on Windows**, which the package tests don't cover:
+  - `build/publish.ps1`, the published exe started from an empty folder, and `build/measure-perf.ps1`.
+  - Narrator on the rows and the Time column header; Copy and Copy original lines; export, also of a selection
+    while a log is tailed; bookmarks with notes; the Open folder dialog; *Open with* register and remove.
+  - A second launch hands its file to the running one, which comes to the front; the session reopens, also with
+    a host that can't be reached; rolling logs are followed; Windows shares and SSH hosts open.
+- **Not yet checked on any machine**: screen readers (Narrator, Orca, VoiceOver), touch, fractional scaling, a network
   mount that disconnects while a log on it is tailed, and macOS performance.
 
 ## 8. Roadmap
@@ -522,15 +526,18 @@ which release carried each round.
 | **v1.x** – Other loggers | NLog, log4net, custom regex | Logs not written by Serilog | 1.2.0 |
 | **v1.x** – Remote hosts | Open logs over SSH / SFTP and Windows shares; remote tail | Logs on servers without RDP | 1.2.0 |
 | **v1.x** – Linux and macOS | A second front end on Avalonia beside the WinUI app, with the same features (§4.3); packages for `linux-x64`, `linux-arm64`, `osx-x64` and `osx-arm64` | LogLens on every desktop | Next release |
+| **v1.x** – One app | The Avalonia app replaces the WinUI app on Windows too | One code base for the UI | Next release |
 
 ## 9. Open items
 
-- **Licences of bundled parts (to be decided before the first Linux and macOS release).** The packages ship two
+- **Licences of bundled parts (to be decided before the next release).** The downloads for every platform contain
+  the parts of two
   notices whose terms are doubtful beside GPL-3.0: `Avalonia-NOTICE.md` lists code of the Silverlight Toolkit under
   the Microsoft Public License, and `SkiaSharp-THIRD-PARTY-NOTICES.txt` lists the Adobe DNG SDK under Adobe's own
   agreement, which includes an indemnity clause for commercial distribution. Both facts are in the shipped notices;
   whether the parts are in the binaries and what follows has not been assessed. No licence exception has been added.
-- NFR-5 on Linux and macOS (§5.1).
+- NFR-5 on every platform (§5.1, §5.2).
+- The Windows exe and the Store package come without the `licenses` folder that the Linux and macOS packages have.
 
 ## 10. Future ideas
 

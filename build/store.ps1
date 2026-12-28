@@ -33,14 +33,15 @@ Copy-Item "$work/Store300.png" "$output/LogLens-StoreLogo.png" -Force
 
 foreach ($arch in 'x64','arm64') {
     $stage = "$work/$arch"
-    # Keep WinUI resources and native libraries beside the packaged executable.
-    dotnet publish "$root/src/LogLens.App/LogLens.App.csproj" -c Release -r "win-$arch" -o $stage -m:1 `
-        -p:PublishSingleFile=false -p:IncludeAllContentForSelfExtract=false -p:EnableCompressionInSingleFile=false
+    # Keep the native libraries beside the packaged executable: a package is installed unpacked.
+    dotnet publish "$root/src/LogLens.Desktop/LogLens.Desktop.csproj" -c Release -r "win-$arch" -o $stage -m:1 `
+        -p:PublishSingleFile=false -p:IncludeNativeLibrariesForSelfExtract=false
     if ($LASTEXITCODE) { throw "Publish failed for $arch" }
-    foreach ($file in 'LogLens.exe','resources.pri','Assets/Fonts/Inter.ttf') {
+    foreach ($file in 'LogLens.exe','libSkiaSharp.dll','libHarfBuzzSharp.dll','av_libglesv2.dll') {
         if (!(Test-Path "$stage/$file")) { throw "Missing $file for $arch" }
     }
     Get-ChildItem $stage -File -Filter *.pdb | Remove-Item
+    New-Item -ItemType Directory "$stage/Assets" -Force | Out-Null
     foreach ($size in 44,50,150) { Copy-Item "$work/Store$size.png" "$stage/Assets/" }
     Copy-Item "$root/LICENSE" "$stage/LICENSE.txt"
     [xml]$manifest = Get-Content "$PSScriptRoot/AppxManifest.xml" -Raw
@@ -49,9 +50,14 @@ foreach ($arch in 'x64','arm64') {
     $manifest.Save("$stage/AppxManifest.xml")
 
     if (!$MakeAppx) {
+        # From an installed Windows SDK (the CI runners have one), or else from the SDK build tools in the NuGet cache.
         $cache = $env:NUGET_PACKAGES ?? "$HOME/.nuget/packages"
-        $MakeAppx = Get-ChildItem "$cache/microsoft.windows.sdk.buildtools/*/bin/*/x64/makeappx.exe" |
-            Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+        foreach ($tools in "${env:ProgramFiles(x86)}/Windows Kits/10/bin/*/x64/makeappx.exe",
+                           "$cache/microsoft.windows.sdk.buildtools/*/bin/*/x64/makeappx.exe") {
+            $MakeAppx = Get-ChildItem $tools -ErrorAction Ignore |
+                Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1 -ExpandProperty FullName
+            if ($MakeAppx) { break }
+        }
         if (!$MakeAppx) { throw 'Pass -MakeAppx with the path to the Windows SDK MakeAppx.exe.' }
     }
     & $MakeAppx pack /d $stage /p "$packages/LogLens-$arch.msix" /o

@@ -218,9 +218,9 @@
   ],
   "narrative": {
     "northStar": "The Read-Only Lens",
-    "overview": "**Creative North Star: \"The Read-Only Lens\"**\n\nLogLens is a clear, neutral window onto someone else's evidence. The chrome is stock Windows 11 Fluent (Mica, the system tab strip, standard buttons) and stays out of the way, so the log is the only thing with a point of view. Colour is rationed: it appears where an event's severity needs a second look, where a live state is held back, and where the selection is. Everything else is the system's own neutrals.\n\nThe density is a working tool's: 24 px rows at 12 px Inter, a 40 px level column, a time column in secondary text so the message leads. The look is deliberately not branded. Identity lives in the precision of the details: tabular numerals so timestamps align, one row height everywhere, a severity palette that holds its contrast in light and dark.\n\nThe reference scene is a developer or support engineer with a customer's log open next to an editor, in either theme, possibly on a high-contrast desktop, scanning hundreds of rows for the one that went wrong.",
+    "overview": "**Creative North Star: \"The Read-Only Lens\"**\n\nLogLens is a clear, neutral window onto someone else's evidence. The chrome is stock Fluent (standard menus, buttons and dialogs) and stays out of the way, so the log is the only thing with a point of view. Colour is rationed: it appears where an event's severity needs a second look, where a live state is held back, and where the selection is. Everything else is the system's own neutrals.\n\nThe density is a working tool's: 24 px rows at 12 px Inter, a 40 px level column, a time column in secondary text so the message leads. The look is deliberately not branded. Identity lives in the precision of the details: tabular numerals so timestamps align, one row height everywhere, a severity palette that holds its contrast in light and dark.\n\nThe reference scene is a developer or support engineer with a customer's log open next to an editor, in either theme, possibly on a high-contrast desktop, scanning hundreds of rows for the one that went wrong.",
     "keyCharacteristics": [
-      "Native Fluent chrome on Mica (solid themed background on Windows 10); no custom controls where Fluent has one.",
+      "Fluent chrome (Avalonia's theme) on a solid background; no custom controls where Fluent has one.",
       "One severity palette, reused by badges, filter stripes, statistics stripes, the timeline and the detail header.",
       "Colour supports words, never replaces them: the level is always written in the badge.",
       "Flat and tonal; state is shown by tint and outline, not by shadow.",
@@ -279,7 +279,7 @@
     "donts": [
       "**Don't** use colour for decoration, grouping or branding; colour is for severity, live state and selection.",
       "**Don't** tint more levels than Warning, Error and Fatal, or tint a selected row.",
-      "**Don't** restyle Fluent controls, tabs or dialogs beyond the existing Mica tab outline.",
+      "**Don't** restyle Fluent controls, tabs or dialogs beyond the existing tab outline.",
       "**Don't** use cards, per-row heights or `ListView` for the event list.",
       "**Don't** add custom drop shadows, glows or gradients.",
       "**Don't** rely on a coloured mark alone to say something; pair it with text."

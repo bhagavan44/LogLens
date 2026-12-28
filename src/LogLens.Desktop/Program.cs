@@ -50,7 +50,7 @@ public static class Program
 
         if (!args.Contains(NewWindowOption, StringComparer.OrdinalIgnoreCase))
         {
-            Instance = SingleInstance.Claim(Paths.InstanceKey, new LaunchRequest(folder, args));
+            Instance = SingleInstance.Claim(Paths.InstanceKey, new LaunchRequest(folder, args), WindowsForeground.Allow);
             if (Instance is null)
             {
                 return 0; // handed over to the running LogLens

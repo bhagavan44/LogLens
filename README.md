@@ -13,8 +13,8 @@ next.
 
 ## Install
 
-On Windows LogLens is a single portable exe: no installer, no administrator rights, and no .NET or Windows App
-SDK to install first. Download `LogLens-<version>-win-x64.exe` (or `-win-arm64.exe`) from the
+On Windows LogLens is a single portable exe: no installer, no administrator rights, and no .NET to
+install first. Download `LogLens-<version>-win-x64.exe` (or `-win-arm64.exe`) from the
 [releases page](https://github.com/bhagavan44/LogLens/releases) and run it from any folder.
 
 The exe is not code-signed yet, so Windows SmartScreen may warn the first time you start it: choose
@@ -60,14 +60,13 @@ The guide below is written for Windows. On Linux and macOS LogLens works the sam
 - **Windows shares** can't be browsed: mount the share and open the folder.
 - **Open with**: on Linux *Register* adds LogLens to the desktop's menu and *Open with*; on macOS the app declares
   its file types itself. Explorer in this guide is your file manager or the Finder.
-- **Look**: the tabs are below the menu (the macOS menu bar holds the menu), and high contrast follows macOS
-  only, not the Linux desktops.
+- **Look**: the menu is in the macOS menu bar, and high contrast does not follow the setting of the Linux desktops.
 
 ## Using LogLens
 
 **Open logs** with *File ▸ Open* (Ctrl+O, several files at once if you like), by dropping files on the
 window, from *File ▸ Recent files* or the list on the start screen, or from the command line
-(`LogLens.exe C:\logs\app.txt`). Each file opens in a **tab** of its own in the title bar; opening a file
+(`LogLens.exe C:\logs\app.txt`). Each file opens in a **tab** of its own; opening a file
 that is already open brings its tab to the front. Ctrl+Tab / Ctrl+Shift+Tab switch tabs, Ctrl+W closes
 one, drag a tab to reorder, and right-click a tab for *Close other tabs*. Files that another program is
 still writing open without blocking it. Large files load in the background: the first rows show at
@@ -392,7 +391,7 @@ to get started, and [SPEC.md](SPEC.md) for the scope and roadmap.
 
 ## License
 
-[GNU General Public License v3.0](LICENSE). The packages for Linux and macOS contain software of others, see
+[GNU General Public License v3.0](LICENSE). The downloads contain software of others, see
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## Code signing policy

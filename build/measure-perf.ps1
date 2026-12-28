@@ -9,7 +9,7 @@
   ScrollPattern, the Tail toggle): no cursor movement and no keystrokes, so other windows are never affected. A UI Automation call
   returns once the UI thread has handled it, so the time of a scroll call includes the grid re-binding its rows.
   Each scroll result is the call time minus the time of a read-only call (the UI Automation round trip itself). That time covers
-  the grid re-binding its rows, not WinUI's later layout and paint, so the CPU column (whole-process CPU time per call, which does
+  the grid re-binding its rows, not the later layout and drawing, so the CPU column (whole-process CPU time per call, which does
   include them) is shown next to it. Load time is the app's own "loaded in N ms" status text. Tail latency is polled through the
   grid's view size, so it has about a millisecond of resolution.
 
@@ -107,12 +107,11 @@ try {
     $no = [System.Windows.Automation.ScrollPattern]::NoScroll
 
     # --- load: the status bar says "loaded in N ms" once every event is listed; that is the app's own clock (file read + parse).
-    # The status bar's accessible name is "Status"; its text comes through the TextPattern.
-    $status = Find-One $window (New-Object System.Windows.Automation.PropertyCondition($A::NameProperty, 'Status'))
-    $statusText = $status.GetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern) -as [System.Windows.Automation.TextPattern]
+    # The status text is found by its id; its accessible name is the text itself.
+    $status = Find-One $window (New-Object System.Windows.Automation.PropertyCondition($A::AutomationIdProperty, 'StatusText'))
     $loadMs = $null
     while ($null -eq $loadMs) {
-        if ($statusText.DocumentRange.GetText(300) -match 'loaded in ([\d,\.]+) ms') { $loadMs = [double]($Matches[1] -replace '[,\.]', '') }
+        if ($status.Current.Name -match 'loaded in ([\d,\.]+) ms') { $loadMs = [double]($Matches[1] -replace '[,\.]', '') }
         else {
             if ((MsSince $startAt) -gt 120000) { throw 'The log did not finish loading in 120 s.' }
             Start-Sleep -Milliseconds 200

@@ -1,5 +1,5 @@
 <!--
-  The colours of DESIGN.md for light and dark, under the names the WinUI app uses. The severity colours are the app's own; the text, fill
+  The colours of DESIGN.md for light and dark, under the names of WinUI's theme resources. The severity colours are the app's own; the text, fill
   and stroke colours are the Fluent values that WinUI brings along and Avalonia's theme doesn't have. Use them with {DynamicResource …},
   so they follow a change of theme, and give a new colour a value in both themes.
 -->

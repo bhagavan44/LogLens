@@ -14,7 +14,7 @@
   <Panel>
     <Grid x:Name="Shell" RowDefinitions="Auto,Auto,Auto,*">
       <!--
-        Only what works so far is listed; the other items of the WinUI app come with their features. Shortcuts are assigned in code, and the
+        Only what works so far is listed; other items come with their features. Shortcuts are assigned in code, and the
         items are enabled and ticked there (MainWindow.Menus.cs).
       -->
       <Menu x:Name="MainMenu" AutomationProperties.Name="Menu bar">

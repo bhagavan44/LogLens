@@ -2,7 +2,7 @@ namespace LogLens.Core.Collections;
 
 /// <summary>
 /// Scroll arithmetic for a row-virtualised grid: which row is at the top and how many fit. Pure maths, so it is unit-tested
-/// and the WinUI control only has to translate input into these calls.
+/// and the grid control only has to translate input into these calls.
 /// </summary>
 public sealed class GridViewport
 {

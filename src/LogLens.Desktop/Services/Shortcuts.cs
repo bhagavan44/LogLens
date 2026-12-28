@@ -26,7 +26,7 @@ internal enum DesktopKind
 }
 
 /// <summary>
-/// The keyboard shortcuts of the menus (UX-1), in one place. They are the ones of the WinUI app, except where the desktop has its own use for
+/// The keyboard shortcuts of the menus (UX-1), in one place. They are the ones of Windows, except where the desktop has its own use for
 /// the keys. On macOS, Cmd takes the place of Ctrl, and commands that have a function key elsewhere get a letter: on Mac keyboards these keys
 /// change the volume and the like. On Linux, KDE and Xfce switch workspaces with Ctrl+F1 to Ctrl+F4 and more.
 /// </summary>

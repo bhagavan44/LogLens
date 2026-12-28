@@ -6,7 +6,7 @@
 
 web
 
-Native desktop app. Windows 10 (1809+) / Windows 11: WinUI 3 on the Windows App SDK, Fluent controls, unpackaged single-file exe. Linux and macOS: Avalonia with its Fluent theme. Not web, not mobile.
+Native desktop app for Windows 10 (1809+) / Windows 11, Linux and macOS: Avalonia with its Fluent theme. On Windows an unpackaged single-file exe. Not web, not mobile.
 
 ## Users
 
@@ -26,7 +26,7 @@ Offline and read-only. It opens, follows and filters logs from disk, Windows sha
 
 ## Operating Context
 
-- Desktop sessions on Windows, Linux and macOS, per-monitor DPI, light, dark and high-contrast themes (Mica on Windows 11, solid elsewhere).
+- Desktop sessions on Windows, Linux and macOS, per-monitor DPI, light, dark and high-contrast themes.
 - Files from 1 MB to about 100 MB (hundreds of thousands of events), some still being written by another program.
 - Formats: Serilog text (default and custom template), CLEF, classic JSON, NLog, log4net, custom regular expressions. All feed one common event model, and the UI never special-cases a format.
 - Sources: local disk, Windows shares, SSH/SFTP hosts the user connects to (read-only).
