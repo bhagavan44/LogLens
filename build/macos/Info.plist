@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- LogLens.app/Contents/Info.plist. build/publish-desktop.ps1 puts in the version from Directory.Build.props. -->
+<plist version="1.0">
+<dict>
+  <key>CFBundleIdentifier</key>
+  <string>io.github.bhagavan44.loglens</string>
+  <key>CFBundleName</key>
+  <string>LogLens</string>
+  <key>CFBundleDisplayName</key>
+  <string>LogLens</string>
+  <key>CFBundleExecutable</key>
+  <string>LogLens</string>
+  <key>CFBundleIconFile</key>
+  <string>LogLens</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>CFBundleInfoDictionaryVersion</key>
+  <string>6.0</string>
+  <key>CFBundleShortVersionString</key>
+  <string>@VERSION@</string>
+  <key>CFBundleVersion</key>
+  <string>@VERSION@</string>
+  <key>CFBundleDevelopmentRegion</key>
+  <string>en</string>
+  <key>LSApplicationCategoryType</key>
+  <string>public.app-category.developer-tools</string>
+  <!-- What .NET 10 needs. -->
+  <key>LSMinimumSystemVersion</key>
+  <string>14.0</string>
+  <key>NSPrincipalClass</key>
+  <string>NSApplication</string>
+  <key>NSHighResolutionCapable</key>
+  <true/>
+  <key>NSHumanReadableCopyright</key>
+  <string>Copyright © LogLens contributors. Licensed under the GPL-3.0.</string>
+  <!-- Shown when macOS asks whether LogLens may reach a host in the local network. -->
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>LogLens reads logs from the SSH hosts you choose.</string>
+
+  <!-- FR-P5. Alternate: LogLens is offered under Open With and never becomes the default program by itself. Only .clef files, which have none, open in it. -->
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>CLEF log</string>
+      <key>CFBundleTypeRole</key>
+      <string>Viewer</string>
+      <key>LSHandlerRank</key>
+      <string>Default</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>io.github.bhagavan44.loglens.clef</string>
+      </array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Log</string>
+      <key>CFBundleTypeRole</key>
+      <string>Viewer</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>com.apple.log</string>
+      </array>
+    </dict>
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Text or JSON</string>
+      <key>CFBundleTypeRole</key>
+      <string>Viewer</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>LSItemContentTypes</key>
+      <array>
+        <string>public.plain-text</string>
+        <string>public.json</string>
+      </array>
+    </dict>
+  </array>
+
+  <!-- No system knows .clef. Imported, as the format is Serilog's: a declaration by an app that owns it would win over this one. -->
+  <key>UTImportedTypeDeclarations</key>
+  <array>
+    <dict>
+      <key>UTTypeIdentifier</key>
+      <string>io.github.bhagavan44.loglens.clef</string>
+      <key>UTTypeDescription</key>
+      <string>CLEF log</string>
+      <key>UTTypeConformsTo</key>
+      <array>
+        <string>public.plain-text</string>
+      </array>
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key>
+        <array>
+          <string>clef</string>
+        </array>
+        <key>public.mime-type</key>
+        <array>
+          <string>application/vnd.serilog.clef</string>
+        </array>
+      </dict>
+    </dict>
+  </array>
+</dict>
+</plist>
