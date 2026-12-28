@@ -37,6 +37,24 @@
       <!-- The user's accent colour: selected rows and bookmarks. -->
       <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="{DynamicResource SystemAccentColorDark1}" />
 
+      <!-- Buttons as WinUI draws them: a light surface with a fine edge, not the grey slab of the theme. -->
+      <SolidColorBrush x:Key="ButtonBackground" Color="#B3FFFFFF" />
+      <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#80F9F9F9" />
+      <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#4DF9F9F9" />
+      <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#4DF9F9F9" />
+      <SolidColorBrush x:Key="ButtonBorderBrush" Color="#24000000" />
+      <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#24000000" />
+      <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#24000000" />
+      <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="#24000000" />
+      <SolidColorBrush x:Key="ToggleButtonBackground" Color="#B3FFFFFF" />
+      <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="#80F9F9F9" />
+      <SolidColorBrush x:Key="ToggleButtonBackgroundPressed" Color="#4DF9F9F9" />
+      <SolidColorBrush x:Key="ToggleButtonBackgroundDisabled" Color="#4DF9F9F9" />
+      <SolidColorBrush x:Key="ToggleButtonBorderBrush" Color="#24000000" />
+      <SolidColorBrush x:Key="ToggleButtonBorderBrushPointerOver" Color="#24000000" />
+      <SolidColorBrush x:Key="ToggleButtonBorderBrushPressed" Color="#24000000" />
+      <SolidColorBrush x:Key="ToggleButtonBorderBrushDisabled" Color="#24000000" />
+
       <SolidColorBrush x:Key="SystemFillColorSuccessBrush" Color="#0F7B0F" />
       <SolidColorBrush x:Key="SystemFillColorCautionBrush" Color="#9D5D00" />
       <SolidColorBrush x:Key="SystemFillColorCriticalBrush" Color="#C42B1C" />
@@ -78,6 +96,24 @@
       <SolidColorBrush x:Key="SurfaceStrokeColorDefaultBrush" Color="#66757575" />
       <SolidColorBrush x:Key="SmokeFillColorDefaultBrush" Color="#4D000000" />
       <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="{DynamicResource SystemAccentColorLight2}" />
+
+      <!-- Buttons as WinUI draws them: a light surface with a fine edge, not the grey slab of the theme. -->
+      <SolidColorBrush x:Key="ButtonBackground" Color="#0FFFFFFF" />
+      <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#15FFFFFF" />
+      <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#08FFFFFF" />
+      <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#0BFFFFFF" />
+      <SolidColorBrush x:Key="ButtonBorderBrush" Color="#18FFFFFF" />
+      <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#18FFFFFF" />
+      <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#18FFFFFF" />
+      <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="#18FFFFFF" />
+      <SolidColorBrush x:Key="ToggleButtonBackground" Color="#0FFFFFFF" />
+      <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="#15FFFFFF" />
+      <SolidColorBrush x:Key="ToggleButtonBackgroundPressed" Color="#08FFFFFF" />
+      <SolidColorBrush x:Key="ToggleButtonBackgroundDisabled" Color="#0BFFFFFF" />
+      <SolidColorBrush x:Key="ToggleButtonBorderBrush" Color="#18FFFFFF" />
+      <SolidColorBrush x:Key="ToggleButtonBorderBrushPointerOver" Color="#18FFFFFF" />
+      <SolidColorBrush x:Key="ToggleButtonBorderBrushPressed" Color="#18FFFFFF" />
+      <SolidColorBrush x:Key="ToggleButtonBorderBrushDisabled" Color="#18FFFFFF" />
 
       <SolidColorBrush x:Key="SystemFillColorSuccessBrush" Color="#6CCB5F" />
       <SolidColorBrush x:Key="SystemFillColorCautionBrush" Color="#FCE100" />
