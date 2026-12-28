@@ -20,6 +20,11 @@
     <PackageReference Include="SSH.NET" Version="2026.0.1" />
   </ItemGroup>
 
+  <!-- The desktop entry and the MIME type of CLEF, which build/publish-desktop.ps1 also puts into the Linux package. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Shell\Linux\*" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\LogLens.Core\LogLens.Core.csproj" />
   </ItemGroup>
