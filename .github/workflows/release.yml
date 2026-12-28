@@ -55,6 +55,102 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release upload ${{ needs.release-please.outputs.tag_name }} (Get-ChildItem artifacts/LogLens-*.exe).FullName
 
+  # Builds the packages for Linux and macOS and attaches them to the same release. No other job needs this one, so the exe, winget and the
+  # Store are published whatever happens here. What failed can be run again.
+  publish-desktop:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runtime: linux-x64
+            os: ubuntu-latest
+          - runtime: linux-arm64
+            os: ubuntu-24.04-arm
+          - runtime: osx-x64
+            os: macos-latest
+          - runtime: osx-arm64
+            os: macos-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # What LogLens needs of a desktop (README), and a virtual display to start it on.
+      - name: Install desktop libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libfontconfig1 libice6 libsm6 libx11-6 xauth xvfb
+
+      # Optional: signs the app with a Developer ID certificate and has Apple notarise it. Without these secrets the signature is ad hoc.
+      #   MACOS_CERTIFICATE            the certificate with its private key as .p12 file, in base64
+      #   MACOS_CERTIFICATE_PASSWORD   the password of that file
+      #   APPLE_API_KEY                an App Store Connect API key (the text of the .p8 file), for the notary service
+      #   APPLE_API_KEY_ID, APPLE_API_ISSUER   its two ids
+      - name: Set up signing
+        if: runner.os == 'macOS'
+        env:
+          CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          API_KEY: ${{ secrets.APPLE_API_KEY }}
+        run: |
+          if [ -z "$CERTIFICATE" ]; then
+            echo '::warning::MACOS_CERTIFICATE is not set; the app gets an ad-hoc signature and macOS warns about it.'
+            exit 0
+          fi
+          umask 077
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          keychain_password="$(uuidgen)"
+          printf '%s' "$CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/certificate.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          identity="$(security find-identity -v -p codesigning "$keychain" | awk '/Developer ID Application/ { print $2; exit }')"
+          if [ -z "$identity" ]; then
+            echo '::error::MACOS_CERTIFICATE has no valid "Developer ID Application" certificate.'
+            exit 1
+          fi
+          echo "MACOS_SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
+          if [ -n "$API_KEY" ]; then
+            printf '%s' "$API_KEY" > "$RUNNER_TEMP/notary-key.p8"
+            echo "APPLE_API_KEY_FILE=$RUNNER_TEMP/notary-key.p8" >> "$GITHUB_ENV"
+          fi
+
+      - name: Publish package
+        shell: pwsh
+        env:
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: ./build/publish-desktop.ps1 -Runtime ${{ matrix.runtime }}
+
+      - name: Test package
+        env:
+          DISPLAY_WRAPPER: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }}
+        run: $DISPLAY_WRAPPER pwsh build/test-package.ps1 -Package artifacts/LogLens-*-${{ matrix.runtime }}.*
+
+      # No --clobber, as for the exe: a published file is never replaced.
+      - name: Attach to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: gh release upload "$TAG" artifacts/LogLens-*-${{ matrix.runtime }}.*
+
+      - name: Remove signing keys
+        if: always() && runner.os == 'macOS'
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2> /dev/null || true
+          rm -f "$RUNNER_TEMP/certificate.p12" "$RUNNER_TEMP/notary-key.p8"
+
   # Opens a pull request on microsoft/winget-pkgs for the new version. Needs a WINGET_TOKEN secret: a
   # personal access token with public_repo scope (GITHUB_TOKEN can't open PRs on another repo).
   # The package must already exist in winget-pkgs; the first version was submitted by hand.

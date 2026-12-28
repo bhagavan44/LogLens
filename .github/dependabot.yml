@@ -15,6 +15,9 @@ updates:
         patterns:
           - 'Microsoft.WindowsAppSDK'
           - 'Microsoft.Windows.SDK.BuildTools'
+      avalonia:
+        patterns:
+          - 'Avalonia*'
       microsoft-extensions:
         patterns:
           - 'Microsoft.Extensions.*'
