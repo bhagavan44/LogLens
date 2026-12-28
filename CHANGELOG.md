@@ -1,5 +1,80 @@
 # Changelog
 
+## [1.5.0](https://github.com/bhagavan44/LogLens/compare/v1.4.1...v1.5.0) (2026-12-28)
+
+
+### Features
+
+* add high-contrast themes to the Avalonia app ([adac027](https://github.com/bhagavan44/LogLens/commit/adac027772d6e6e514ffa8fdb198d594a015d683)), refs [#63](https://github.com/bhagavan44/LogLens/issues/63)
+* add the event grid for Linux and macOS ([b6ba636](https://github.com/bhagavan44/LogLens/commit/b6ba63607c10f4f8261f460dc9508cf021880c16)), refs [#57](https://github.com/bhagavan44/LogLens/issues/57)
+* add the layout, keyboard cursor and texts of the timeline ([82c4481](https://github.com/bhagavan44/LogLens/commit/82c4481a605e81022cd44e029027bbec7c92e2ea)), refs [#60](https://github.com/bhagavan44/LogLens/issues/60)
+* add the logic of tab dragging and the open-folder dialog ([e8aa49f](https://github.com/bhagavan44/LogLens/commit/e8aa49f2880baed470243c95604887a1bc90f417)), refs [#59](https://github.com/bhagavan44/LogLens/issues/59)
+* add the view-model of the remote host dialog ([e54e94b](https://github.com/bhagavan44/LogLens/commit/e54e94b520be824a47fb3ee531561f9dd7ce10f2)), refs [#62](https://github.com/bhagavan44/LogLens/issues/62)
+* add the view-model of the settings dialog ([af6fe54](https://github.com/bhagavan44/LogLens/commit/af6fe5422013f1b87e5671d678aef7aaaf512028)), refs [#61](https://github.com/bhagavan44/LogLens/issues/61)
+* compare local paths by case on Linux ([e0d535e](https://github.com/bhagavan44/LogLens/commit/e0d535e73b27dc4d2176de42628f82bee075b1d4)), refs [#55](https://github.com/bhagavan44/LogLens/issues/55)
+* describe the Open with registration and open folders on every platform ([a2f6156](https://github.com/bhagavan44/LogLens/commit/a2f615650b4a8796e3ba290892c07c12115ef5a1)), refs [#61](https://github.com/bhagavan44/LogLens/issues/61)
+* elect one instance per user and display on Unix ([ddb630f](https://github.com/bhagavan44/LogLens/commit/ddb630ff5a6c2843e38deac750fa412d86c8fca9)), refs [#55](https://github.com/bhagavan44/LogLens/issues/55)
+* filter, find and event details on Linux and macOS ([566a697](https://github.com/bhagavan44/LogLens/commit/566a697026aaf16129b51e2110b869cbc80d76b5)), refs [#58](https://github.com/bhagavan44/LogLens/issues/58)
+* make a folder scan cancellable and follow links to logs ([baeb8bf](https://github.com/bhagavan44/LogLens/commit/baeb8bf80aeb1f5af0d1d6c2b0d137b4c4940e4f)), refs [#59](https://github.com/bhagavan44/LogLens/issues/59)
+* menu bar, shortcuts and opened files as macOS and Linux expect them ([f259714](https://github.com/bhagavan44/LogLens/commit/f2597149328d3b35094988cb8d1e9d0ca6e172c1)), refs [#63](https://github.com/bhagavan44/LogLens/issues/63)
+* open logs from remote hosts on Linux and macOS ([9ee11db](https://github.com/bhagavan44/LogLens/commit/9ee11dbee6fa9116609602c9b115f75a2403f920)), refs [#62](https://github.com/bhagavan44/LogLens/issues/62)
+* register LogLens for Open with on Linux ([efa4a55](https://github.com/bhagavan44/LogLens/commit/efa4a55a7a2825d07c38f2bcbc65d25dc3956f7d)), refs [#63](https://github.com/bhagavan44/LogLens/issues/63)
+* replace the WinUI app with the Avalonia app on Windows ([6aa57d1](https://github.com/bhagavan44/LogLens/commit/6aa57d14a859a91f1c25b88b5a2ef3fec61aab45))
+* report the progress of an export and list the open files ([f4a4171](https://github.com/bhagavan44/LogLens/commit/f4a4171c176e82efafa88aa27ef9b64c30631719)), refs [#60](https://github.com/bhagavan44/LogLens/issues/60)
+* say which host is being connected and ask once per login ([9110306](https://github.com/bhagavan44/LogLens/commit/9110306e1d50942448631d73c0bc0a4bf1eefcd6)), refs [#62](https://github.com/bhagavan44/LogLens/issues/62)
+* settings, first-run hints and help on Linux and macOS ([ba2fd44](https://github.com/bhagavan44/LogLens/commit/ba2fd44fca6d40bd3928f0470a2e41f19b8e072f)), refs [#61](https://github.com/bhagavan44/LogLens/issues/61)
+* share one sign-in per SSH login and let it be cancelled ([d66c1f4](https://github.com/bhagavan44/LogLens/commit/d66c1f425b409baf785a36a972ddb7f4a56fe735)), refs [#62](https://github.com/bhagavan44/LogLens/issues/62)
+* show an open log in the event grid on Linux and macOS ([da55c3c](https://github.com/bhagavan44/LogLens/commit/da55c3c2e7b843843691efd7ad9c8d45d064ebd0)), refs [#57](https://github.com/bhagavan44/LogLens/issues/57)
+* start LogLens on Linux and macOS ([425e5c1](https://github.com/bhagavan44/LogLens/commit/425e5c1e0763ad6fbbcd03291894d295483cdd91)), refs [#56](https://github.com/bhagavan44/LogLens/issues/56)
+* tabs, menus, dialogs and folders on Linux and macOS ([b3e6342](https://github.com/bhagavan44/LogLens/commit/b3e63427a024f6117c702c131c89bf1c9665d950)), refs [#59](https://github.com/bhagavan44/LogLens/issues/59)
+* timeline, statistics, bookmarks and export on Linux and macOS ([7b1e934](https://github.com/bhagavan44/LogLens/commit/7b1e9342c0c027fd85e5dde37c82e55149b4a693)), refs [#60](https://github.com/bhagavan44/LogLens/issues/60)
+* use the XDG and macOS profile folders and keep them private ([f70b998](https://github.com/bhagavan44/LogLens/commit/f70b9988c99dcc1bda9b542f68c541b7b798e3ed)), refs [#55](https://github.com/bhagavan44/LogLens/issues/55)
+* warn when bookmarks can't be saved on Linux and macOS ([42327c3](https://github.com/bhagavan44/LogLens/commit/42327c32d637c77c7a917aa1f54e5fa74a1cfc3d)), refs [#60](https://github.com/bhagavan44/LogLens/issues/60)
+* write exported files without risk to what is there ([837bf0f](https://github.com/bhagavan44/LogLens/commit/837bf0f8159a1baf82123d0831858c6a629400e9)), refs [#60](https://github.com/bhagavan44/LogLens/issues/60)
+
+
+### Bug Fixes
+
+* bring the window to the front on X11 when a second launch opens a file ([acc7c33](https://github.com/bhagavan44/LogLens/commit/acc7c338d100349695810e49050a51d657883127)), refs [#63](https://github.com/bhagavan44/LogLens/issues/63)
+* draw buttons as lightly as the Windows app does ([93f9494](https://github.com/bhagavan44/LogLens/commit/93f9494b08ef08b219aeba408e036041301fd73e)), refs [#65](https://github.com/bhagavan44/LogLens/issues/65)
+* expand ~ in a key file path with the separators of the system ([60078a0](https://github.com/bhagavan44/LogLens/commit/60078a0379d97317414293a0155e768bfda8a984))
+* follow rolled and rotated logs on Linux ([eb691c0](https://github.com/bhagavan44/LogLens/commit/eb691c0ad4f886fa0bcfc55ea716bfabc0b81484)), refs [#55](https://github.com/bhagavan44/LogLens/issues/55)
+* keep restored tabs of an unreachable host in the session ([084e63d](https://github.com/bhagavan44/LogLens/commit/084e63dd9ff5448aba05bc3fd5bc3f414c427cbe)), refs [#65](https://github.com/bhagavan44/LogLens/issues/65)
+* keep the column labels in place when the list is resized ([2db1393](https://github.com/bhagavan44/LogLens/commit/2db1393c54495f2cb5755f6a31199e3ff91b9833)), refs [#58](https://github.com/bhagavan44/LogLens/issues/58)
+* keep the line of a bookmark while its event is read again ([80725e2](https://github.com/bhagavan44/LogLens/commit/80725e2c57d3cc7c6723388f06360ba0bc945027)), refs [#60](https://github.com/bhagavan44/LogLens/issues/60)
+* keep the message column in a narrow list on Linux and macOS ([5ca4218](https://github.com/bhagavan44/LogLens/commit/5ca4218596edb14decf9140558618a47cfa3515b)), refs [#65](https://github.com/bhagavan44/LogLens/issues/65)
+* name the text boxes inside number and editable list controls ([f66e47f](https://github.com/bhagavan44/LogLens/commit/f66e47f4613951bd5a26a03ff82e3ffc746d4553)), refs [#65](https://github.com/bhagavan44/LogLens/issues/65)
+* offer Windows shares only on Windows ([2a550d7](https://github.com/bhagavan44/LogLens/commit/2a550d7dd73373ea82dd2c2c2042b06d294d63f4)), refs [#55](https://github.com/bhagavan44/LogLens/issues/55)
+* open a dropped folder with its files and untick a large folder quickly ([c02d7b4](https://github.com/bhagavan44/LogLens/commit/c02d7b48b4c001f8c4b7e2ea9566965eaefe2a56)), refs [#65](https://github.com/bhagavan44/LogLens/issues/65)
+* open logs without locking them on Linux and macOS ([dccee1d](https://github.com/bhagavan44/LogLens/commit/dccee1dc1d7cc40112498dc8e29978bfee7c5f6c)), refs [#55](https://github.com/bhagavan44/LogLens/issues/55)
+* size the time column to the log font on Linux and macOS ([67d0acf](https://github.com/bhagavan44/LogLens/commit/67d0acf9dc2891680b9212da6c89bab4af3950d0)), refs [#61](https://github.com/bhagavan44/LogLens/issues/61)
+* start without ICU and name a missing library on Linux ([e303e98](https://github.com/bhagavan44/LogLens/commit/e303e9895433cbc660183b976ec2436016e241a0)), refs [#64](https://github.com/bhagavan44/LogLens/issues/64)
+
+
+### Performance
+
+* release the memory left from reading a large log on Linux and macOS ([7a7b311](https://github.com/bhagavan44/LogLens/commit/7a7b31107bc000f8a09abbf2753870691bb43870)), refs [#65](https://github.com/bhagavan44/LogLens/issues/65)
+
+
+### Refactoring
+
+* keep the desktop entry and the MIME type in files ([a0eed7d](https://github.com/bhagavan44/LogLens/commit/a0eed7dea133e0c75a03de20c6c8b2d5ab8a4ab2)), refs [#64](https://github.com/bhagavan44/LogLens/issues/64)
+* move saved-filter edits and long-text cuts to the shared layers ([6af2bf9](https://github.com/bhagavan44/LogLens/commit/6af2bf94085c7639809168196bc95e76e8f0e6bb)), refs [#58](https://github.com/bhagavan44/LogLens/issues/58)
+* move the text of grid rows and headers to Core ([7cdbad2](https://github.com/bhagavan44/LogLens/commit/7cdbad2a19080aa208f07acc6e4f30ff1ae4e1fb)), refs [#57](https://github.com/bhagavan44/LogLens/issues/57)
+* put Open with registration behind an interface ([a93f25e](https://github.com/bhagavan44/LogLens/commit/a93f25e0eba3bf8406f2767b63b88702e0640565)), refs [#55](https://github.com/bhagavan44/LogLens/issues/55)
+
+
+### Documentation
+
+* describe Linux and macOS parity, measurements and open items ([e080aae](https://github.com/bhagavan44/LogLens/commit/e080aaedc1b640205dbf9f4ec654aece7c90a3e5)), refs [#65](https://github.com/bhagavan44/LogLens/issues/65)
+* describe remote hosts on Linux and macOS ([512e1ad](https://github.com/bhagavan44/LogLens/commit/512e1ad32040f1b53ad1443dad13a53aaa11c9d2)), refs [#62](https://github.com/bhagavan44/LogLens/issues/62)
+* describe tabs and dialogs on Linux and macOS ([0d3a1dc](https://github.com/bhagavan44/LogLens/commit/0d3a1dcfa75800431a9e43baacc4b696b241c0f9)), refs [#59](https://github.com/bhagavan44/LogLens/issues/59)
+* describe the front end for Linux and macOS ([b4f5240](https://github.com/bhagavan44/LogLens/commit/b4f5240c8af486744db9ebcccc79377622bc7fe9)), refs [#56](https://github.com/bhagavan44/LogLens/issues/56)
+* describe the integration with the Linux and macOS desktops ([9c06a3b](https://github.com/bhagavan44/LogLens/commit/9c06a3bb831e57f8fd794343edbaf99d91b79e65)), refs [#63](https://github.com/bhagavan44/LogLens/issues/63)
+* describe the Linux and macOS packages ([ea98ebf](https://github.com/bhagavan44/LogLens/commit/ea98ebff1b5ecbf7243baca27a6d4b4c9fd315ef)), refs [#64](https://github.com/bhagavan44/LogLens/issues/64)
+* describe the settings on Linux and macOS ([bc3fb1e](https://github.com/bhagavan44/LogLens/commit/bc3fb1e751e82cdaf1ab19c46812dd24a9a694fb)), refs [#61](https://github.com/bhagavan44/LogLens/issues/61)
+* list what the log view on Linux and macOS can do ([6fa51e3](https://github.com/bhagavan44/LogLens/commit/6fa51e38d6f550c3758968935a3ed5e7092fc336)), refs [#58](https://github.com/bhagavan44/LogLens/issues/58)
+
 ## [1.4.1](https://github.com/bhagavan44/LogLens/compare/v1.4.0...v1.4.1) (2026-12-24)
 
 
