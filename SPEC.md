@@ -1,10 +1,10 @@
 # LogLens — Product & Technical Spec
 
-**Status:** Living spec; current release v1.2.0 (see the [changelog](CHANGELOG.md)) · **Platform:** Windows 10 (1809+) / Windows 11 desktop, WinUI 3; Linux and macOS desktop, Avalonia, in development (§8) · **Date:** 2026-11-27
+**Status:** Living spec; current release v1.2.0 (see the [changelog](CHANGELOG.md)) · **Platform:** Windows 10 (1809+) / Windows 11 desktop, WinUI 3; Linux and macOS desktop, Avalonia, from the next release (§8) · **Date:** 2026-12-28
 
 ## 1. Overview
 
-LogLens is a Windows desktop application for opening, searching, filtering and live-tailing log
+LogLens is a desktop application for Windows, Linux and macOS for opening, searching, filtering and live-tailing log
 files. It turns raw text logs into a fast, structured, filterable grid so developers and support
 engineers can diagnose problems without grepping through text in Notepad.
 
@@ -12,8 +12,8 @@ LogLens is built to support many log formats through pluggable parsers. The firs
 read one format, Serilog's default plain-text template; the v1.x rounds added Serilog's structured
 formats and custom templates, NLog, log4net and custom regular expressions, and remote hosts (§2, §8).
 
-A second front end brings LogLens to Linux and macOS (§6.2). It is not released yet: its features arrive
-one by one (§8), and until the round is finished the requirements in §3 and §4 describe the Windows app.
+Windows has the WinUI app; a second front end on Avalonia brings the same features to Linux and macOS (§6.2).
+The requirements in §3 and §4 are written for the Windows app; §4.3 says where the other one differs.
 
 ### 1.1 Goals
 
@@ -282,6 +282,33 @@ scrolls; the line of quick-filter chips and *Clear filters* is there only while 
   right of the filter bar; dialogs shrink with the window instead of running out of sight; a finger or pen
   drags the event list, and a tap selects a row.
 
+### 4.3 Parity of the Linux and macOS app
+
+*Met* means the requirement holds as written, with the keys and folders of the platform (§6.5, §6.6). It was
+checked on Linux with the automated tests and on a virtual X display; nothing was tried on a real Mac (§7).
+
+| Requirements | State | Differences and reasons |
+|---|---|---|
+| FR-F1 … FR-F6 | Met | The parsers are shared. |
+| FR-O1 … FR-O6 | Met | Files and folders dropped together open the files, then offer the first folder's logs (the Windows app opens the files only). |
+| FR-O7 | Met, except Windows shares | Shares are a Windows feature: saved ones are listed as not available. Mount the share and open the folder. |
+| FR-G1 … FR-G7 | Met | In a narrow list the Context and Source columns give way to the message. |
+| FR-D1 … FR-D6 | Met | |
+| FR-S1 … FR-S8 | Met | |
+| FR-T1 … FR-T7 | Met | File watching does not see changes made by other machines on a network mount; polling does. |
+| FR-N1 … FR-N4, FR-X1, FR-X2, FR-E1 | Met | |
+| FR-P1 … FR-P4, FR-P6, FR-P7 | Met | |
+| FR-P5 | Met | Linux registers with the desktop; on macOS the app bundle declares the file types, so there is no *Register*. |
+| UX-1 | Met | Keys as in §6.6. |
+| UX-2 … UX-4 | Met | |
+| UX-5 | Met, screen readers untried | Names and 4.5:1 contrast are tested. Screen readers get the names over AT-SPI (Linux) and VoiceOver (macOS), which nobody has listened to yet. |
+| UX-6 | Partly | Scaling is the desktop's. High contrast follows macOS and Windows; Avalonia does not report the setting of Linux desktops. |
+| UX-7 | Not applicable | Fluent controls, but no Mica; the tab strip is below the menu (on macOS the menu is the system's menu bar), as these desktops draw their own title bars. A notice bar takes the place of `InfoBar`. |
+| UX-8 | Met, touch untried | |
+| NFR-1 … NFR-7 | See §5.1 | NFR-5 is missed. |
+| NFR-8 … NFR-10, NFR-12 | Met | |
+| NFR-11 | Met, with libraries beside the executable | A folder with the executable and the native libraries of Skia and HarfBuzz (§6.1). |
+
 ## 5. Non-functional requirements
 
 | ID | Requirement | Target |
@@ -297,7 +324,28 @@ scrolls; the line of quick-filter chips and *Clear filters* is there only while 
 | NFR-9 | Privacy | No telemetry, and no network calls except the read-only SSH/SFTP connections the user starts to hosts they chose (FR-O7); logs are never sent anywhere |
 | NFR-10 | Security | Read-only access; regex timeouts; JSON depth / size limits; no code execution from log content |
 | NFR-11 | Installation | Portable self-contained single-file exe, no admin rights |
-| NFR-12 | Diagnostics | The viewer's own log and crash reports in `%LOCALAPPDATA%\LogLens\logs` |
+| NFR-12 | Diagnostics | The viewer's own log and crash reports in the `logs` folder of §6.5 |
+
+### 5.1 Measured on Linux
+
+`build/measure-perf-desktop.py` on the published `linux-x64` package, 2026-12-28: a virtual machine with 4
+processor cores and Xvfb, which draws on the processor. The synthetic logs hold more events than the targets
+assume (30 MB = 336 k events, 100 MB = 1.12 M). Times of the list are from the input to the first changed pixel.
+
+| ID | Target | 30 MB | 100 MB |
+|---|---|---|---|
+| NFR-1, start to a shown window | < 2 s | 0.45 – 0.6 s (warm file cache) | |
+| NFR-2 / NFR-3, log read | < 1 s / < 5 s | 0.9 s (1.4 s after the start) | 2.6 s (3.1 s after the start) |
+| NFR-4, text filter | < 300 ms | 20 ms | 20 ms |
+| NFR-5, resident memory 3 s after loading | < 250 MB | **310 MB** (peak while reading 480 MB) | 550 MB (peak 890 MB) |
+| NFR-6, page down / jump to the end (median) | smooth | 21 ms / 12 ms | 21 ms / 12 ms |
+| NFR-7, appended line to drawn event (median, worst) | ≤ 1 s | 14 ms, 18 ms | 0.1 – 0.6 s, up to **1.9 s** in one run |
+
+- **NFR-5 is missed.** An empty window already takes about 190 MB (the .NET runtime, Avalonia and Skia), and a
+  30 MB log is 60 MB of text once decoded, plus its events. Meeting the target needs another way of holding a log.
+  LogLens collects what reading left behind a second after a large log has loaded, which saves about 150 MB.
+- **NFR-7 at 100 MB** varies from run to run: a new line waits while the timeline is recounted over a million events.
+- The Windows app has not been measured with these changes to the shared layers.
 
 ## 6. Technical design
 
@@ -306,7 +354,7 @@ scrolls; the line of quick-filter chips and *Clear filters* is there only while 
 | Concern | Choice |
 |---|---|
 | Language / runtime | C# on .NET 10 (LTS); SDK pinned in `global.json` |
-| UI on Windows | WinUI 3 on the Windows App SDK 1.8 |
+| UI on Windows | WinUI 3 on the Windows App SDK 2 |
 | UI on Linux and macOS | Avalonia 12 with its Fluent theme; X11, or Wayland through XWayland. It also runs on Windows, for development |
 | Event list | Custom `LogGrid`: a pool of row visuals plus a `ScrollBar`; scroll and selection maths in Core (`GridViewport`, `SelectionModel`). Not `ListView`, whose scroll extent overflows above ~127 k rows at 150 % scaling |
 | Pattern | MVVM with `CommunityToolkit.Mvvm`, DI with `Microsoft.Extensions.DependencyInjection` |
@@ -445,6 +493,17 @@ did last. On Wayland this goes through XWayland. The window manager may still on
   file from the file manager while LogLens is closed, open and minimized; the window has the icon and name
   of the entry in the dock; *Remove* takes LogLens out of the menu.
 
+- **Manual checks on Windows** for the Linux and macOS round, which changed the shared layers and two files of the
+  WinUI app (its C# was compiled on Linux, its XAML was not):
+  - `dotnet build` and `dotnet test` of `LogLens.sln`, `build/publish.ps1`, the published exe started from an empty
+    folder, and `build/measure-perf.ps1`.
+  - Screen reader names of the rows and the Time column header; Copy and Copy original lines; export, also of a
+    selection while a log is tailed; bookmarks with notes; the Open folder dialog; *Open with* register and remove.
+  - A second launch hands its file to the running one; the session reopens, also with a host that can't be reached;
+    rolling logs are followed; Windows shares and SSH hosts open.
+- **Not yet checked on any machine**: screen readers (Orca, VoiceOver), touch, fractional scaling, a network
+  mount that disconnects while a log on it is tailed, and macOS performance.
+
 ## 8. Roadmap
 
 Each release is usable on its own and is published on GitHub with a portable exe. The rounds below are
@@ -462,16 +521,25 @@ which release carried each round.
 | **v1.x** – Structured formats | CLEF and classic JSON with auto-detect and a per-tab override, properties pane and property filters, Context column, custom templates | Structured logs | 1.1.0 |
 | **v1.x** – Other loggers | NLog, log4net, custom regex | Logs not written by Serilog | 1.2.0 |
 | **v1.x** – Remote hosts | Open logs over SSH / SFTP and Windows shares; remote tail | Logs on servers without RDP | 1.2.0 |
-| **v1.x** – Linux and macOS | A second front end on Avalonia beside the WinUI app, with the same features; packages for `linux-x64`, `linux-arm64`, `osx-x64` and `osx-arm64`. So far: the window with its menu and tabs, opening files and folders, merged views, session restore, recent files, notices, themes, single instance, and an open log with its grid, filters, find, Go to, event details, timeline, statistics, bookmarks and export, the settings, the first-run hints, the shortcut list, remote hosts over SSH/SFTP, and the integration with the desktops (§6.6) | LogLens on every desktop | In development |
+| **v1.x** – Linux and macOS | A second front end on Avalonia beside the WinUI app, with the same features (§4.3); packages for `linux-x64`, `linux-arm64`, `osx-x64` and `osx-arm64` | LogLens on every desktop | Next release |
 
-## 9. Future ideas
+## 9. Open items
+
+- **Licences of bundled parts (to be decided before the first Linux and macOS release).** The packages ship two
+  notices whose terms are doubtful beside GPL-3.0: `Avalonia-NOTICE.md` lists code of the Silverlight Toolkit under
+  the Microsoft Public License, and `SkiaSharp-THIRD-PARTY-NOTICES.txt` lists the Adobe DNG SDK under Adobe's own
+  agreement, which includes an indemnity clause for commercial distribution. Both facts are in the shipped notices;
+  whether the parts are in the binaries and what follows has not been assessed. No licence exception has been added.
+- NFR-5 on Linux and macOS (§5.1).
+
+## 10. Future ideas
 
 - `.zip` / `.gz` archive support.
 - Diff two time ranges or two files ("good run vs bad run").
 - Pattern clustering of unstructured messages.
 - *Open in Seq* link; copy an event as a GitHub issue.
 
-## 10. v1 acceptance checklist
+## 11. v1 acceptance checklist
 
 - [ ] Opens default-template Serilog files of 1–30 MB with zero dropped lines.
 - [ ] Multi-line exceptions display as one event with a formatted stack trace.

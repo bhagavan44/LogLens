@@ -55,20 +55,20 @@ body:
     id: version
     attributes:
       label: LogLens version
-      description: Shown in Help ▸ About, or in the exe's file name.
+      description: Shown in Help ▸ About, or in the name of the download.
       placeholder: 0.1.0
     validations:
       required: true
   - type: input
     id: os
     attributes:
-      label: Windows version
-      placeholder: Windows 11 24H2 (x64), Windows 10 22H2 ...
+      label: Operating system
+      placeholder: Windows 11 24H2 (x64), Ubuntu 26.04 GNOME Wayland, macOS 15 (Apple silicon) ...
     validations:
       required: true
   - type: textarea
     id: logs
     attributes:
       label: Crash report or diagnostics log
-      description: If LogLens crashed or showed an error, attach the newest file from `%LOCALAPPDATA%\LogLens\logs`.
+      description: If LogLens crashed or showed an error, attach the newest file from the diagnostics folder (*Settings ▸ Open diagnostics folder*; `%LOCALAPPDATA%\LogLens\logs`, `~/.local/state/LogLens/logs` or `~/Library/Application Support/LogLens/logs`).
       render: text

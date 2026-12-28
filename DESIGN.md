@@ -1,6 +1,6 @@
 ---
 name: LogLens
-description: A quiet, native Windows log grid where colour appears only to say how severe an event is.
+description: A quiet, native desktop log grid where colour appears only to say how severe an event is.
 colors:
   level-unknown: "#8A8A8A"
   level-verbose: "#6B6B6B"
@@ -113,6 +113,7 @@ The reference scene is a developer or support engineer with a customer's log ope
 
 **Key Characteristics:**
 - Native Fluent chrome on Mica (solid themed background on Windows 10); no custom controls where Fluent has one.
+- The Avalonia app (Linux, macOS) has a solid background and gives its buttons the light fill and fine edge of WinUI (`Themes/Colors.axaml`) in place of the grey of its theme. In a narrow list its Context and Source columns narrow, then hide, so that the message keeps 160 px.
 - One severity palette, reused by badges, filter stripes, statistics stripes, the timeline and the detail header. In dark theme the marks use lighter shades of the same hues; badges don't change.
 - Colour supports words, never replaces them: the level is always written in the badge.
 - Flat and tonal; state is shown by tint and outline, not by shadow.

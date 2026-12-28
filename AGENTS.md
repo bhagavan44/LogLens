@@ -4,8 +4,8 @@ Guidance for AI coding agents working in this repository.
 
 ## What this is
 
-LogLens is an offline, read-only desktop log viewer. The released app is for Windows (WinUI 3); a second front end
-(Avalonia) for Linux and macOS is in development and gets its features one by one. **Read [SPEC.md](SPEC.md) first** — it
+LogLens is an offline, read-only desktop log viewer: a WinUI 3 app for Windows and a second front end (Avalonia)
+with the same features for Linux and macOS (SPEC.md §4.3). **Read [SPEC.md](SPEC.md) first** — it
 is the source of truth for scope, requirement IDs (FR- / NFR- / UX-) and the release roadmap (§8).
 [README.md](README.md) is the user guide and ships with releases. [CONTRIBUTING.md](CONTRIBUTING.md)
 covers the contributor workflow.
@@ -19,7 +19,7 @@ the format interface (see *Formats* below).
 
 - .NET 10 (`global.json` pins the SDK), C#, nullable enabled. Shared properties and the version are
   in `Directory.Build.props`.
-- UI: **WinUI 3** on the Windows App SDK 1.8 (Windows) and **Avalonia 12** (Linux and macOS), MVVM with `CommunityToolkit.Mvvm`, DI via
+- UI: **WinUI 3** on the Windows App SDK 2 (Windows) and **Avalonia 12** (Linux and macOS), MVVM with `CommunityToolkit.Mvvm`, DI via
   `Microsoft.Extensions.DependencyInjection`.
 - Windows, unpackaged + self-contained: `pwsh build/publish.ps1` produces **one single-file exe**
   (`artifacts/LogLens-<version>-<runtime>.exe`), no installer, no runtime to install.
@@ -52,6 +52,8 @@ pwsh build/publish.ps1            # single-file exe in artifacts/
 pwsh build/publish-desktop.ps1 -Runtime linux-x64   # or linux-arm64, osx-x64, osx-arm64; runs on Linux and macOS
 xvfb-run -a pwsh build/test-package.ps1 -Package artifacts/LogLens-<version>-linux-x64.tar.gz
 pwsh build/measure-perf.ps1       # load, scroll and tail timings of the published exe (SPEC §4)
+pwsh build/publish-desktop.ps1 -Runtime linux-x64   # package for Linux or macOS
+xvfb-run -a -s "-screen 0 1280x800x24" python3 build/measure-perf-desktop.py artifacts/publish-desktop-linux-x64/LogLens
 ```
 
 Before calling a task done, run the build and the tests. Run the publish script too if packaging,

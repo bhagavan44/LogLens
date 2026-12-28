@@ -6,7 +6,7 @@
 
 web
 
-Native Windows 10 (1809+) / Windows 11 desktop app: WinUI 3 on the Windows App SDK, Fluent controls, unpackaged single-file exe. Not web, not mobile.
+Native desktop app. Windows 10 (1809+) / Windows 11: WinUI 3 on the Windows App SDK, Fluent controls, unpackaged single-file exe. Linux and macOS: Avalonia with its Fluent theme. Not web, not mobile.
 
 ## Users
 
@@ -22,11 +22,11 @@ LogLens opens, searches, filters and live-tails log files, turning raw text logs
 
 ## Positioning
 
-Offline and read-only. It opens, follows and filters logs from disk, Windows shares and SSH hosts without ever modifying the file, with no telemetry, no services and no installer: one portable exe, no admin rights.
+Offline and read-only. It opens, follows and filters logs from disk, Windows shares and SSH hosts without ever modifying the file, with no telemetry, no services and no installer: one portable exe or folder, no admin rights.
 
 ## Operating Context
 
-- Windows desktop, per-monitor DPI, light, dark and high-contrast themes (Mica on Windows 11, solid on Windows 10).
+- Desktop sessions on Windows, Linux and macOS, per-monitor DPI, light, dark and high-contrast themes (Mica on Windows 11, solid elsewhere).
 - Files from 1 MB to about 100 MB (hundreds of thousands of events), some still being written by another program.
 - Formats: Serilog text (default and custom template), CLEF, classic JSON, NLog, log4net, custom regular expressions. All feed one common event model, and the UI never special-cases a format.
 - Sources: local disk, Windows shares, SSH/SFTP hosts the user connects to (read-only).
@@ -37,13 +37,13 @@ Offline and read-only. It opens, follows and filters logs from disk, Windows sha
 - Strictly read-only; never an exclusive lock on a log file.
 - No telemetry; the only network use is SSH/SFTP to hosts the user chose (NFR-9). Passwords and passphrases are never stored.
 - Malformed input never crashes the app; unparsable lines become Unparsed events.
-- Not a log aggregation server, no alerting or dashboards, no editing, no redaction, no macOS or Linux.
+- Not a log aggregation server, no alerting or dashboards, no editing, no redaction.
 - Every grid row has the same height; the event list is a custom `LogGrid`, not `ListView`.
 
 ## Brand Commitments
 
 - Name: LogLens. The existing app icon is fixed.
-- Voice: plain and technical. Short, factual, Windows-native wording, as in the README and dialogs; no marketing tone, no emoji.
+- Voice: plain and technical. Short, factual wording native to the desktop, as in the README and dialogs; no marketing tone, no emoji.
 
 ## Evidence on Hand
 
@@ -61,5 +61,5 @@ Offline and read-only. It opens, follows and filters logs from disk, Windows sha
 
 ## Accessibility & Inclusion
 
-- UX-5: full keyboard navigation, UI Automation names, a screen-reader-friendly grid, 4.5:1 text contrast, level never conveyed by colour alone.
-- UX-6: per-monitor DPI and Windows high-contrast mode.
+- UX-5: full keyboard navigation, accessible names, a screen-reader-friendly grid, 4.5:1 text contrast, level never conveyed by colour alone.
+- UX-6: per-monitor DPI and the high-contrast setting of the system.

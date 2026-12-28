@@ -20,7 +20,7 @@ prepared and released, and you will be credited in the advisory unless you prefe
 
 ## Scope
 
-LogLens is an offline Windows desktop app that only reads log files. Logs often contain personal
+LogLens is an offline desktop app for Windows, Linux and macOS that only reads log files. Logs often contain personal
 data and secrets, so issues of particular interest include:
 
 - A crafted log file that runs code, crashes the app, or hangs it (for example through
