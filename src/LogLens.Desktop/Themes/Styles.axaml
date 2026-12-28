@@ -75,6 +75,13 @@
     <Setter Property="MinHeight" Value="32" />
     <Setter Property="Padding" Value="8,0" />
   </Style>
+  <!-- The text box inside a number or an editable list takes the keyboard, so it has the name a screen reader is given (UX-5). -->
+  <Style Selector="NumericUpDown /template/ TextBox#PART_TextBox">
+    <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding $parent[NumericUpDown].(AutomationProperties.Name)}" />
+  </Style>
+  <Style Selector="ComboBox /template/ TextBox#PART_EditableTextBox">
+    <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding $parent[ComboBox].(AutomationProperties.Name)}" />
+  </Style>
   <!-- The theme draws the hint of a text box at half strength, too faint to read (UX-5). Only a style with a
        state, here :empty, goes before what a template sets. -->
   <Style Selector="TextBox">
