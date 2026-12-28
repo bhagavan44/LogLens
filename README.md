@@ -17,7 +17,7 @@ On Windows LogLens is a single portable exe: no installer, no administrator righ
 install first. Download `LogLens-<version>-win-x64.exe` (or `-win-arm64.exe`) from the
 [releases page](https://github.com/bhagavan44/LogLens/releases) and run it from any folder.
 
-The exe is not code-signed yet, so Windows SmartScreen may warn the first time you start it: choose
+The exe is not code-signed, so Windows SmartScreen may warn the first time you start it: choose
 *More info ▸ Run anyway*.
 
 Requires Windows 10 version 1809 or later, or Windows 11.
@@ -393,21 +393,3 @@ to get started, and [SPEC.md](SPEC.md) for the scope and roadmap.
 
 [GNU General Public License v3.0](LICENSE). The downloads contain software of others, see
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
-
-## Code signing policy
-
-LogLens releases through v1.3.0 are unsigned. We plan to use SignPath Foundation for future
-Windows releases, subject to approval. The following credit applies only to releases signed
-under that program:
-
-> Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
-
-[Bhagavan Reddy](https://github.com/bhagavan44) is the committer, reviewer and signing approver.
-He reviews external contributions and must manually approve each signing request. Only LogLens
-executables built by GitHub Actions from this repository's release tags are eligible for signing.
-
-To verify a signed download, open **Properties → Digital Signatures** on the executable, select
-**SignPath Foundation** and check that **Details** reports a valid signature.
-
-[Privacy policy](#privacy) — LogLens sends no telemetry. It accesses remote logs only when you
-choose a Windows share or an SSH/SFTP host.
