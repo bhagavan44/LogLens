@@ -8,6 +8,7 @@ using LogLens.Core.Settings;
 using LogLens.Desktop.Services;
 using LogLens.Desktop.Views;
 using LogLens.Infrastructure.Diagnostics;
+using LogLens.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace LogLens.Desktop;
@@ -20,6 +21,9 @@ public partial class App : Application
     private MainWindow? _window;
 
     /// <summary>LogLens's own diagnostics log (NFR-12); writes nothing until the paths are known.</summary>
+    /// <summary>Events from which the memory used to read a log is worth collecting at once.</summary>
+    private const int LargeLog = 50_000;
+
     internal static Serilog.ILogger Log { get; private set; } = Serilog.Core.Logger.None;
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
@@ -105,6 +109,15 @@ public partial class App : Application
         // NFR-12: reading a log that failed with a bug (not a missing or locked file) is shown as a notice and written here.
         viewModel.BackgroundError += (_, ex) => Log.Error(ex, "Reading a log failed unexpectedly");
 
+        // NFR-2: how long reading took, without the names of the logs; build/measure-perf-desktop.py reads it.
+        viewModel.Tabs.CollectionChanged += (_, e) =>
+        {
+            if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Add)
+            {
+                LogWhenRead((LogViewModel)e.NewItems![0]!);
+            }
+        };
+
         // "Open with" / command line: LogLens [--data-dir <folder>] [--merge] [<log file> ...]; otherwise what was open last time (FR-P3).
         if (Program.CommandLine.Files.Count > 0)
         {
@@ -120,6 +133,43 @@ public partial class App : Application
         {
             instance.Listen(request => Dispatcher.UIThread.Post(() => window.HandleLaunch(request)));
         }
+    }
+
+    private static async Task ReleaseReadingMemoryAsync()
+    {
+        await Task.Delay(TimeSpan.FromSeconds(1)).ConfigureAwait(false); // the first rows are drawn by then
+        GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+    }
+
+    private void LogWhenRead(LogViewModel log)
+    {
+        void Report()
+        {
+            var events = log.Document.Events.Count;
+            Log?.Information("Read a log of {Events} events in {Milliseconds:0} ms", events, log.Document.LoadTime.TotalMilliseconds);
+            if (events >= LargeLog)
+            {
+                // NFR-5: what reading left behind stays committed otherwise, more than a third of the memory of a large log.
+                _ = ReleaseReadingMemoryAsync();
+            }
+        }
+
+        if (!log.IsLoading)
+        {
+            Report();
+            return;
+        }
+
+        void OnChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(LogViewModel.IsLoading) && !log.IsLoading)
+            {
+                log.PropertyChanged -= OnChanged;
+                Report();
+            }
+        }
+
+        log.PropertyChanged += OnChanged;
     }
 
     private static void WarmUpParser()
