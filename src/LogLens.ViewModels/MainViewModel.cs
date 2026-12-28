@@ -42,6 +42,9 @@ public sealed partial class MainViewModel : ObservableObject
     private CancellationTokenSource? _loadCancellation;
     private bool _restoring;
 
+    /// <summary>Restored tabs whose host couldn't be connected, with their place: they stay in the session for the next start.</summary>
+    private readonly List<(int Index, SessionTab Tab)> _unreached = [];
+
     /// <param name="streams">Opens files.</param>
     /// <param name="recent">The recent files list.</param>
     /// <param name="session">The tabs reopened on the next start.</param>
@@ -203,7 +206,10 @@ public sealed partial class MainViewModel : ObservableObject
         await OpenTabAsync(path: null, files, follow: false, LoadCancellation().Token);
     }
 
-    /// <summary>Reopens the tabs that were open when LogLens last ran, in their order, with the same one in front (FR-P3).</summary>
+    /// <summary>
+    /// Reopens the tabs that were open when LogLens last ran, in their order, with the same one in front (FR-P3). Remote logs whose host can't be
+    /// connected are kept in the session, so that the next start tries them again; closing the other tabs (<see cref="CloseOthers"/>) forgets them.
+    /// </summary>
     public async Task RestoreSessionAsync()
     {
         var session = _session.Current;
@@ -216,11 +222,23 @@ public sealed partial class MainViewModel : ObservableObject
         var unconnected = new UnconnectedHosts();
         LogViewModel? selected = null;
         _restoring = true; // what is half restored is not saved over the full session
+        _unreached.Clear();
         try
         {
-            for (var i = 0; i < session.Tabs.Count && !cancellation.IsCancellationRequested; i++)
+            for (var i = 0; i < session.Tabs.Count; i++)
             {
                 var tab = session.Tabs[i];
+                if (cancellation.IsCancellationRequested)
+                {
+                    // Cancel also gives up on a host that doesn't answer: that is no reason to forget what was open on it.
+                    if (FilesOf(tab).Any(RemoteLocation.IsRemote))
+                    {
+                        _unreached.Add((i, tab));
+                    }
+
+                    continue;
+                }
+
                 var format = _formats().Find(tab.Format); // a custom template deleted since is detected instead
                 var log = tab.MergedFiles is { } merged
                     ? FindMergedTab(merged) ?? await OpenTabAsync(path: null, merged, follow: false, cancellation.Token, format, unconnected)
@@ -228,6 +246,10 @@ public sealed partial class MainViewModel : ObservableObject
                 if (i == session.Selected && log is not null)
                 {
                     selected = log;
+                }
+                else if (log is null && FilesOf(tab).Any(f => RemoteLocation.IsRemote(f) && (cancellation.IsCancellationRequested || unconnected.ContainsKey(LoginOf(f)))))
+                {
+                    _unreached.Add((i, tab));
                 }
             }
         }
@@ -542,10 +564,13 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Closes every tab but <paramref name="keep"/>.</summary>
     public void CloseOthers(LogViewModel keep)
     {
+        _unreached.Clear();
         foreach (var log in Tabs.Where(t => !ReferenceEquals(t, keep)).ToList())
         {
             CloseTab(log);
         }
+
+        SaveSession();
     }
 
     /// <summary>A tab was dragged to another place in the strip.</summary>
@@ -663,8 +688,23 @@ public sealed partial class MainViewModel : ObservableObject
         var tabs = Tabs.Select(t => t.Document.MergedFiles is { } merged
             ? new SessionTab { MergedFiles = merged, Format = t.ChosenFormat?.Id }
             : new SessionTab { Path = t.Document.FilePath, Follow = t.IsFollowing, Format = t.ChosenFormat?.Id }).ToList();
-        _session.Save(new SessionState { Tabs = tabs, Selected = CurrentLog is null ? 0 : Math.Max(0, Tabs.IndexOf(CurrentLog)) });
+        var front = CurrentLog is null ? null : tabs.ElementAtOrDefault(Tabs.IndexOf(CurrentLog));
+
+        // One that has been opened since is in the tabs.
+        _unreached.RemoveAll(u => tabs.Any(t => SameLogs(t, u.Tab)));
+        foreach (var (index, tab) in _unreached)
+        {
+            tabs.Insert(Math.Min(index, tabs.Count), tab);
+        }
+
+        _session.Save(new SessionState { Tabs = tabs, Selected = front is null ? 0 : Math.Max(0, tabs.IndexOf(front)) });
     }
+
+    private static IReadOnlyList<string> FilesOf(SessionTab tab) => tab.MergedFiles ?? [tab.Path!];
+
+    private static bool SameLogs(SessionTab first, SessionTab second)
+        => first.MergedFiles is null == second.MergedFiles is null
+           && FilesOf(first).ToHashSet(RemoteLocation.FilePathComparer).SetEquals(FilesOf(second));
 
     private static bool IsReadError(Exception ex)
         => ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException;
