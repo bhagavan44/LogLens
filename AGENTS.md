@@ -23,6 +23,8 @@ the format interface (see *Formats* below).
   `Microsoft.Extensions.DependencyInjection`.
 - Windows, unpackaged + self-contained: `pwsh build/publish.ps1` produces **one single-file exe**
   (`artifacts/LogLens-<version>-<runtime>.exe`), no installer, no runtime to install.
+- Linux and macOS: `build/publish-desktop.ps1` makes a `.tar.gz`, or a `.zip` with `LogLens.app`. The native libraries stay beside the
+  executable (don't embed them: they would be unpacked into the home folder). A new package needs a line in `THIRD-PARTY-NOTICES.md`.
 - Tests: xUnit with plain `Assert` (deliberately **not** FluentAssertions: v8+ is commercial). `LogLens.Desktop.Tests`
   uses xUnit v3, which `Avalonia.Headless.XUnit` needs; the others use v2.
 
@@ -47,6 +49,8 @@ dotnet test LogLens.sln -c Release
 dotnet test LogLens.CrossPlatform.slnf -c Release   # Linux and macOS: everything but LogLens.App
 dotnet run --project src/LogLens.Desktop -- --data-dir <scratch folder>
 pwsh build/publish.ps1            # single-file exe in artifacts/
+pwsh build/publish-desktop.ps1 -Runtime linux-x64   # or linux-arm64, osx-x64, osx-arm64; runs on Linux and macOS
+xvfb-run -a pwsh build/test-package.ps1 -Package artifacts/LogLens-<version>-linux-x64.tar.gz
 pwsh build/measure-perf.ps1       # load, scroll and tail timings of the published exe (SPEC §4)
 ```
 
@@ -107,6 +111,8 @@ render there as PNG files. Check light and dark against [DESIGN.md](DESIGN.md).
   so a dropped connection mid-read changes nothing.
 - Passwords and passphrases are never written anywhere (settings, state, the diagnostics log). SSH host keys are
   checked against a `IHostKeyTrust.Snapshot()` taken on the UI thread, so `state.json` is only touched there.
+- Nothing in `Program.Main` of `LogLens.Desktop` may use a culture before `SystemLibraries.StartWithoutIcu`: .NET ends the process when ICU
+  is missing.
 - Malformed input never crashes the app: unparsable lines become *Unparsed* events (FR-F5).
 - In dialogs, set brushes through styles with `{ThemeResource …}`, not from
   `Application.Current.Resources` in code.

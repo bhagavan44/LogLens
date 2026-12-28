@@ -315,6 +315,8 @@ scrolls; the line of quick-filter chips and *Clear filters* is there only while 
 | Remote hosts | SSH.NET for SSH/SFTP (FR-O7); Windows shares through the file system |
 | Tests | xUnit with plain `Assert`; the Avalonia UI also with `Avalonia.Headless` |
 | Packaging (Windows) | Unpackaged, self-contained, single-file exe (x64 and Arm64); signed MSIX + winget later |
+| Packaging (Linux) | `.tar.gz` for x64 and Arm64: one self-contained executable with the native libraries of Skia and HarfBuzz beside it, nothing unpacked at run time; the desktop entry, MIME type and icon in `share`. glibc 2.27 or later |
+| Packaging (macOS) | `.zip` for Apple silicon and Intel with `LogLens.app`, built the same way; signed ad hoc, or with a Developer ID and notarised when the release has the certificate. macOS 14 or later |
 
 ### 6.2 Architecture
 
@@ -425,7 +427,11 @@ did last. On Wayland this goes through XWayland. The window manager may still on
 - **Manual checks** per release: keyboard-only walkthrough, Narrator, light / dark, the published
   exe started from an empty folder.
 
+- **Package tests**: `build/test-package.ps1` checks the contents of the Linux and macOS packages, starts LogLens
+  from an empty folder and opens a log in it, in CI and before a package is attached to a release.
 - **Manual checks on a Mac**, which nothing else covers:
+  - A downloaded package: *Open Anyway* starts it, the Finder shows the icon, `.clef` files open in LogLens, and
+    *Open With* offers it for `.log`, `.txt` and `.json` without making it their default.
   - The menu bar: File, Edit, View, Navigate, Window and Help; ticks and disabled items follow the log in
     front; *Recent files* and *Format* are filled; everything is off while a dialog is open.
   - The application menu: About LogLens, Settings (Cmd+,), Hide (Cmd+H), Quit (Cmd+Q). Quit with a dialog
