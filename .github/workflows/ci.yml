@@ -26,8 +26,8 @@ jobs:
         run: |
           # HEAD is the PR merge commit and HEAD^1 is the base branch.
           if git diff --quiet HEAD^1 HEAD -- \
-            src tests build samples '*.sln' '*.slnx' Directory.Build.props global.json \
-            .github/workflows/ci.yml; then
+            src tests build samples '*.sln' '*.slnx' '*.slnf' Directory.Build.props Directory.Build.targets \
+            global.json LICENSE THIRD-PARTY-NOTICES.md .github/workflows/ci.yml; then
             echo "code=false" >> "$GITHUB_OUTPUT"
           else
             echo "code=true" >> "$GITHUB_OUTPUT"
@@ -62,5 +62,70 @@ jobs:
         with:
           name: LogLens-win-x64
           path: artifacts/LogLens-*.exe
+          if-no-files-found: error
+          retention-days: 14
+
+  # The same on Linux and macOS: everything but the WinUI app, and the packages of the Avalonia app.
+  desktop:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            runtimes: linux-x64
+          - os: ubuntu-24.04-arm
+            runtimes: linux-arm64
+          - os: macos-latest
+            runtimes: osx-arm64 osx-x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # What LogLens needs of a desktop (README), and a virtual display to start it on.
+      - name: Install desktop libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libfontconfig1 libice6 libsm6 libx11-6 xauth xvfb
+
+      - name: Restore
+        run: dotnet restore LogLens.CrossPlatform.slnf
+
+      - name: Build
+        run: dotnet build LogLens.CrossPlatform.slnf -c Release --no-restore
+
+      - name: Unit tests
+        run: dotnet test LogLens.CrossPlatform.slnf -c Release --no-build --verbosity normal
+
+      - name: Publish packages
+        shell: pwsh
+        env:
+          RUNTIMES: ${{ matrix.runtimes }}
+        run: $env:RUNTIMES.Split(' ') | ForEach-Object { ./build/publish-desktop.ps1 -Runtime $_ }
+
+      # Starts LogLens too, on a virtual display on Linux.
+      - name: Test packages
+        env:
+          DISPLAY_WRAPPER: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }}
+        run: |
+          for package in artifacts/LogLens-*.tar.gz artifacts/LogLens-*.zip; do
+            if [ -e "$package" ]; then
+              $DISPLAY_WRAPPER pwsh build/test-package.ps1 -Package "$package"
+            fi
+          done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: LogLens-${{ matrix.os }}
+          path: |
+            artifacts/LogLens-*.tar.gz
+            artifacts/LogLens-*.zip
           if-no-files-found: error
           retention-days: 14
