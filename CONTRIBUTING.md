@@ -124,7 +124,8 @@ breaking changes with `!` (`feat!: ...`) or a `BREAKING CHANGE:` footer.
 Releases are automated with [release-please](https://github.com/googleapis/release-please). It
 reads the conventional commits on `main` and keeps a release pull request open that bumps the
 version and updates [CHANGELOG.md](CHANGELOG.md). Merging it tags the release, and the portable
-exe is built and attached to the GitHub release. A job of its own adds the packages for Linux and macOS.
+exe for Windows and the packages for Linux and macOS are built and attached to the GitHub release.
+The winget submission then waits until the owner approves the `winget` environment on the workflow run.
 
 The macOS app is signed ad hoc, and macOS warns about it. With an Apple Developer certificate, set the
 secrets listed in [release.yml](.github/workflows/release.yml), and the app is signed and notarised.

@@ -27,51 +27,27 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-  # Builds the portable exe for the new release and attaches it to the GitHub release.
+  # Builds the portable exe for Windows and the packages for Linux and macOS, and attaches them to the new release. One platform failing
+  # doesn't stop the others. What failed can be run again.
   publish:
-    needs: release-please
-    if: needs.release-please.outputs.release_created == 'true'
-    runs-on: windows-latest
-    timeout-minutes: 20
-    strategy:
-      matrix:
-        runtime: [win-x64, win-arm64]
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-
-      - name: Publish single-file exe
-        shell: pwsh
-        run: ./build/publish.ps1 -Runtime ${{ matrix.runtime }}
-
-      # No --clobber: winget pins each exe by SHA256, so a published exe must never be replaced.
-      # A re-run fails here instead; ship a fix as a new version.
-      - name: Attach to release
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload ${{ needs.release-please.outputs.tag_name }} (Get-ChildItem artifacts/LogLens-*.exe).FullName
-
-  # Builds the packages for Linux and macOS and attaches them to the same release. No other job needs this one, so the exe, winget and the
-  # Store are published whatever happens here. What failed can be run again.
-  publish-desktop:
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
     strategy:
       fail-fast: false
       matrix:
         include:
-          - runtime: linux-x64
-            os: ubuntu-latest
-          - runtime: linux-arm64
-            os: ubuntu-24.04-arm
-          - runtime: osx-x64
-            os: macos-latest
-          - runtime: osx-arm64
-            os: macos-latest
+          - os: windows-latest
+            runtime: win-x64
+          - os: windows-latest
+            runtime: win-arm64
+          - os: ubuntu-latest
+            runtime: linux-x64
+          - os: ubuntu-24.04-arm
+            runtime: linux-arm64
+          - os: macos-latest
+            runtime: osx-x64
+          - os: macos-latest
+            runtime: osx-arm64
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -126,7 +102,13 @@ jobs:
             echo "APPLE_API_KEY_FILE=$RUNNER_TEMP/notary-key.p8" >> "$GITHUB_ENV"
           fi
 
+      - name: Publish single-file exe
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./build/publish.ps1 -Runtime ${{ matrix.runtime }}
+
       - name: Publish package
+        if: runner.os != 'Windows'
         shell: pwsh
         env:
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
@@ -134,12 +116,22 @@ jobs:
         run: ./build/publish-desktop.ps1 -Runtime ${{ matrix.runtime }}
 
       - name: Test package
+        if: runner.os != 'Windows'
         env:
           DISPLAY_WRAPPER: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }}
         run: $DISPLAY_WRAPPER pwsh build/test-package.ps1 -Package artifacts/LogLens-*-${{ matrix.runtime }}.*
 
-      # No --clobber, as for the exe: a published file is never replaced.
-      - name: Attach to release
+      # No --clobber: winget pins each exe by SHA256, so a published file must never be replaced.
+      # A re-run fails here instead; ship a fix as a new version.
+      - name: Attach exe to release
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload ${{ needs.release-please.outputs.tag_name }} (Get-ChildItem artifacts/LogLens-*.exe).FullName
+
+      - name: Attach package to release
+        if: runner.os != 'Windows'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.release-please.outputs.tag_name }}
@@ -154,10 +146,14 @@ jobs:
   # Opens a pull request on microsoft/winget-pkgs for the new version. Needs a WINGET_TOKEN secret: a
   # personal access token with public_repo scope (GITHUB_TOKEN can't open PRs on another repo).
   # The package must already exist in winget-pkgs; the first version was submitted by hand.
+  # Runs after publishing even if another platform failed; without the exes, wingetcreate fails to download them.
+  # It waits for approval of the winget environment: leave it unapproved while the package is not in winget-pkgs.
   winget:
     needs: [release-please, publish]
+    if: ${{ !cancelled() && needs.release-please.outputs.release_created == 'true' }}
     runs-on: windows-latest
     timeout-minutes: 10
+    environment: winget
     steps:
       - name: Submit to winget
         shell: pwsh
