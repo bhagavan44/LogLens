@@ -164,6 +164,8 @@ public sealed class RemoteDialogTests : LogViewTest
 
         Click(window, Part<Button>(window, "EditHostButton"));
         Render(window, $"remote-edit-{theme}");
+        Part<HyperlinkButton>(window, "ForgetKeyButton").BringIntoView(); // below the fold where Windows shares can be chosen too
+        Dispatcher.UIThread.RunJobs();
         Click(window, Part<HyperlinkButton>(window, "ForgetKeyButton"));
         Assert.StartsWith("Forgotten", Part<TextBlock>(window, "ForgetKeyText").Text, StringComparison.Ordinal);
         Click(window, Part<Button>(window, "EditBackButton"));
