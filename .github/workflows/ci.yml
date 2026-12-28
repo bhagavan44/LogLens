@@ -11,8 +11,7 @@ permissions:
   contents: read
 
 jobs:
-  # Skips the jobs below when only docs or other non-source files changed. A job skipped by `if`
-  # still satisfies the required `build-and-test` check, unlike a workflow-level `paths` filter.
+  # Tells the job below whether to build: not when only docs or other non-source files changed.
   changes:
     runs-on: ubuntu-latest
     outputs:
@@ -33,46 +32,16 @@ jobs:
             echo "code=true" >> "$GITHUB_OUTPUT"
           fi
 
-  build-and-test:
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
-    runs-on: windows-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-
-      - name: Restore
-        run: dotnet restore LogLens.sln
-
-      - name: Build
-        run: dotnet build LogLens.sln -c Release --no-restore
-
-      - name: Unit tests
-        run: dotnet test LogLens.sln -c Release --no-build --verbosity normal
-
-      - name: Publish single-file exe
-        shell: pwsh
-        run: ./build/publish.ps1 -Runtime win-x64
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: LogLens-win-x64
-          path: artifacts/LogLens-*.exe
-          if-no-files-found: error
-          retention-days: 14
-
-  # The same on Linux and macOS, with their packages.
+  # Builds, tests and packages LogLens on every platform. The condition is on the steps, not the job: a matrix job
+  # skipped by `if` reports none of its checks, and the required ones would be waited for forever.
   desktop:
     needs: changes
-    if: needs.changes.outputs.code == 'true'
     strategy:
       fail-fast: false
       matrix:
         include:
+          - os: windows-latest
+            runtime: win-x64
           - os: ubuntu-latest
             runtime: linux-x64
           - os: ubuntu-24.04-arm
@@ -81,45 +50,62 @@ jobs:
             runtime: osx-x64
           - os: macos-latest
             runtime: osx-arm64
-    runs-on: ${{ matrix.os }}
+    # Where there is nothing to build, a Linux runner is enough to report the check.
+    runs-on: ${{ needs.changes.outputs.code == 'true' && matrix.os || 'ubuntu-latest' }}
     timeout-minutes: 30
+    env:
+      CODE: ${{ needs.changes.outputs.code }}
     steps:
       - uses: actions/checkout@v7
+        if: env.CODE == 'true'
 
       - uses: actions/setup-dotnet@v6
+        if: env.CODE == 'true'
         with:
           global-json-file: global.json
 
       # What LogLens needs of a desktop (README), and a virtual display to start it on.
       - name: Install desktop libraries
-        if: runner.os == 'Linux'
+        if: env.CODE == 'true' && runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libfontconfig1 libice6 libsm6 libx11-6 xauth xvfb
 
       - name: Restore
+        if: env.CODE == 'true'
         run: dotnet restore LogLens.sln
 
       - name: Build
+        if: env.CODE == 'true'
         run: dotnet build LogLens.sln -c Release --no-restore
 
       - name: Unit tests
+        if: env.CODE == 'true'
         run: dotnet test LogLens.sln -c Release --no-build --verbosity normal
 
+      - name: Publish single-file exe
+        if: env.CODE == 'true' && runner.os == 'Windows'
+        shell: pwsh
+        run: ./build/publish.ps1 -Runtime ${{ matrix.runtime }}
+
       - name: Publish package
+        if: env.CODE == 'true' && runner.os != 'Windows'
         shell: pwsh
         run: ./build/publish-desktop.ps1 -Runtime ${{ matrix.runtime }}
 
       # Starts LogLens too, on a virtual display on Linux.
       - name: Test package
+        if: env.CODE == 'true' && runner.os != 'Windows'
         env:
           DISPLAY_WRAPPER: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }}
         run: $DISPLAY_WRAPPER pwsh build/test-package.ps1 -Package artifacts/LogLens-*-${{ matrix.runtime }}.*
 
       - uses: actions/upload-artifact@v7
+        if: env.CODE == 'true'
         with:
           name: LogLens-${{ matrix.runtime }}
           path: |
+            artifacts/LogLens-*.exe
             artifacts/LogLens-*.tar.gz
             artifacts/LogLens-*.zip
           if-no-files-found: error
