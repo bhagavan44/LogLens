@@ -21,24 +21,28 @@ hosts they chose (NFR-9). Contributions need to keep it that way.
 
 ## Getting started
 
-You need Windows 10 (1809 or later) or Windows 11, and the .NET 10 SDK (the exact version is pinned
-in `global.json`). Visual Studio 2026 with the *Windows application development* workload, or VS
-Code with the C# Dev Kit, both work.
+You need the .NET 10 SDK (the exact version is pinned in `global.json`).
 
 ```bash
 git clone https://github.com/<your-username>/LogLens.git
 cd LogLens
-dotnet build LogLens.sln -c Release
 ```
+
+- **Windows** 10 (1809 or later) or 11 builds everything: `dotnet build LogLens.sln -c Release`. Visual Studio 2026
+  with the *Windows application development* workload, or VS Code with the C# Dev Kit, both work.
+- **Linux and macOS** build everything but the WinUI app: `dotnet build LogLens.CrossPlatform.slnf -c Release`, and
+  run it with `dotnet run --project src/LogLens.Desktop -- --data-dir <scratch folder>`. Packaging also needs
+  PowerShell (`pwsh`). A signed macOS package can only be made on a Mac.
 
 | Command | What it does |
 |---|---|
 | `dotnet build LogLens.sln -c Release` | Builds every project |
-| `dotnet test LogLens.sln -c Release` | Runs the unit tests, as CI does |
+| `dotnet test LogLens.sln -c Release` | Runs the unit tests, as CI does (`LogLens.CrossPlatform.slnf` on Linux and macOS) |
 | `pwsh build/publish.ps1` | Produces the portable single-file exe in `artifacts/` |
 | `pwsh build/publish-desktop.ps1 -Runtime linux-x64` | On Linux or macOS: produces the package for `linux-x64`, `linux-arm64`, `osx-x64` or `osx-arm64` |
 | `pwsh build/test-package.ps1 -Package <file>` | Checks such a package and starts it (with `xvfb-run -a` in front on a Linux without a display) |
 | `pwsh build/measure-perf.ps1` | Times load, scrolling and tailing of the published exe against the budgets in SPEC.md section 4 (`-SizeMb 100` for the stress case) |
+| `python3 build/measure-perf-desktop.py <LogLens>` | The same for a published Linux build, under `xvfb-run -a -s "-screen 0 1280x800x24"` (needs `xdotool`) |
 
 When you run a build you made, start it with `--data-dir <scratch folder>` so it keeps its
 settings and state there instead of in your real profile.
@@ -80,8 +84,8 @@ breaking changes with `!` (`feat!: ...`) or a `BREAKING CHANGE:` footer.
 ## Code conventions
 
 - **Layers.** `LogLens.Core` has no UI, Windows or file-system dependencies. `LogLens.Infrastructure`
-  depends on Core. `LogLens.ViewModels` has no WinUI types. `LogLens.App` is the WinUI 3 shell and
-  depends on all three.
+  depends on Core. `LogLens.ViewModels` has no WinUI or Avalonia types. `LogLens.App` (WinUI 3) and
+  `LogLens.Desktop` (Avalonia) are the two shells and depend on all three.
 - **Logic stays out of code-behind.** Parsing, filtering and the query language go in Core, file
   loading in Infrastructure, view state in ViewModels, so they can be unit-tested.
 - **Log formats are pluggable.** A new format is a new parser behind the format interface in Core,
@@ -106,7 +110,7 @@ breaking changes with `!` (`feat!: ...`) or a `BREAKING CHANGE:` footer.
   ViewModels needs a new or updated test.
 - Parser changes need sample lines covering the edge cases: multi-line exceptions, missing or odd
   timestamps, unknown levels, an incomplete last line.
-- WinUI code has no unit tests. For UI changes, check the result in the running app in both light
+- The Avalonia views have headless tests; WinUI code has no unit tests. For UI changes, check the result in the running app in both light
   and dark themes, and include a screenshot in the pull request.
 
 ## Pull request review

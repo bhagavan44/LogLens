@@ -1,19 +1,19 @@
 # LogLens
 
-A fast, offline log viewer for Windows. LogLens turns a text log into a filterable, searchable
+A fast, offline log viewer for Windows, Linux and macOS. LogLens turns a text log into a filterable, searchable
 grid, follows logs while they are being written, and never changes the files it opens.
 
 LogLens reads the files written by [Serilog](https://serilog.net): text with the default template
 (`{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Message:lj}{NewLine}{Exception}`) or your own
 output template, compact JSON (CLEF) and classic JSON. It also reads text logs written by
 [NLog](https://nlog-project.org) and [log4net](https://logging.apache.org/log4net/), and any text log you
-can describe with a regular expression, on this PC, a Windows share or an SSH server. See the
+can describe with a regular expression, on this computer, a Windows share or an SSH server. See the
 [changelog](CHANGELOG.md) for what each release added and the [roadmap](SPEC.md#8-roadmap) for what comes
 next.
 
 ## Install
 
-LogLens is a single portable exe: no installer, no administrator rights, and no .NET or Windows App
+On Windows LogLens is a single portable exe: no installer, no administrator rights, and no .NET or Windows App
 SDK to install first. Download `LogLens-<version>-win-x64.exe` (or `-win-arm64.exe`) from the
 [releases page](https://github.com/bhagavan44/LogLens/releases) and run it from any folder.
 
@@ -37,6 +37,31 @@ The next releases also have packages for Linux and macOS. They need no .NET and 
 - **macOS 14 or later**: unpack `LogLens-<version>-osx-arm64.zip` (Apple silicon) or `-osx-x64.zip` (Intel) and
   move `LogLens.app` to *Applications*. While the app is not notarised by Apple, macOS blocks its first start:
   allow it with *System Settings ▸ Privacy & Security ▸ Open Anyway*.
+
+The guide below is written for Windows. On Linux and macOS LogLens works the same, with these differences:
+
+- **Shortcuts**: macOS uses Cmd where this guide says Ctrl, except for switching tabs. Some keys differ:
+
+  | Action | Linux | macOS |
+  |---|---|---|
+  | Toggle bookmark | Ctrl+B | Cmd+D |
+  | Next / previous bookmark | F2 / Shift+F2 | Cmd+B / Shift+Cmd+B |
+  | Next / previous match | F3 / Shift+F3 | Cmd+G / Shift+Cmd+G |
+  | Go to | Ctrl+G | Cmd+J |
+  | Refresh | F5 | Cmd+R |
+  | Details pane | Ctrl+D | Cmd+I |
+  | Shortcut list | F1 | Cmd+/ |
+
+- **Folders**: settings, recent files, bookmarks and open tabs are in `~/.config/LogLens` (Linux) or
+  `~/Library/Application Support/LogLens` (macOS); diagnostics in `~/.local/state/LogLens/logs` or the `logs`
+  folder next to the settings on macOS.
+- **Command line**: the same options, as `./LogLens` on Linux and
+  `/Applications/LogLens.app/Contents/MacOS/LogLens` on macOS.
+- **Windows shares** can't be browsed: mount the share and open the folder.
+- **Open with**: on Linux *Register* adds LogLens to the desktop's menu and *Open with*; on macOS the app declares
+  its file types itself. Explorer in this guide is your file manager or the Finder.
+- **Look**: the tabs are below the menu (the macOS menu bar holds the menu), and high contrast follows macOS
+  only, not the Linux desktops.
 
 ## Using LogLens
 
