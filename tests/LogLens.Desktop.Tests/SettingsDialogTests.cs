@@ -1,7 +1,9 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -92,7 +94,9 @@ public sealed class SettingsDialogTests : LogViewTest
         Assert.Equal(GridMetrics.For(null, wrapMessages: false, hasSource: false, 16, RowDensity.Compact).RowHeight, Grid(view).Metrics.RowHeight);
         Assert.Equal(16, Grid(view).Metrics.FontSize);
         Assert.Contains("Shop", window.FindControl<MenuItem>("FormatMenu")!.Items.OfType<MenuItem>().Select(i => (i.Header as TextBlock)?.Text));
-        Assert.True(Grid(view).Metrics.TimeColumnWidth > 8 * 9.6, "The timestamps are cut off"); // eight characters of this font at 16 px
+        // Measured in the font the rows are drawn in: the one asked for is not installed everywhere.
+        var time = new FormattedText("00:00:00", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(Grid(view).TextFont), 16, null);
+        Assert.True(Grid(view).Metrics.TimeColumnWidth >= time.Width, "The timestamps are cut off");
         Assert.True(Grid(view).IsFocused);
     }
 
