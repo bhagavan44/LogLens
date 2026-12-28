@@ -98,6 +98,37 @@ public readonly record struct GridMetrics(
             hasContext && layout.ShowContext ? layout.ContextWidth ?? DefaultContextColumnWidth : 0);
     }
 
+    /// <summary>What the message keeps of a narrow list, where the other columns give way (UX-8).</summary>
+    public const double MinMessageWidth = 160;
+
+    /// <summary>
+    /// These columns in rows <paramref name="width"/> wide: in a narrow list the Context column and then the Source column are narrowed, and hidden
+    /// when not enough of them is left, so that the message stays readable (UX-8). The layout the user chose is not changed.
+    /// </summary>
+    public GridMetrics FitTo(double width)
+    {
+        if (!(width > 0))
+        {
+            return this;
+        }
+
+        var fitted = this with { ContextColumnWidth = Narrowed(ContextColumnWidth, width) };
+        return fitted with { SourceColumnWidth = fitted.Narrowed(fitted.SourceColumnWidth, width) };
+    }
+
+    private double Narrowed(double column, double width)
+    {
+        // From where the message starts: its width is 0, not negative, when the other columns don't even fit.
+        var columns = GridColumns.For(this, width);
+        var missing = MinMessageWidth - (width - columns.Message.X - SourceColumnWidth - (2 * GridColumns.Gap));
+        if (missing <= 0 || column <= 0)
+        {
+            return column;
+        }
+
+        return column - missing >= ColumnLayout.MinWidth ? column - missing : 0;
+    }
+
     private static double LineHeightFor(double size) => Math.Ceiling(size * LineHeight / DefaultFontSize);
 
     /// <summary>Wide enough for the widest timestamp <paramref name="format"/> can produce at <paramref name="size"/>.</summary>

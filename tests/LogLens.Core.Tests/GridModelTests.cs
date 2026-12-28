@@ -1,4 +1,5 @@
 using LogLens.Core.Collections;
+using LogLens.Core.Settings;
 
 namespace LogLens.Core.Tests;
 
@@ -283,5 +284,22 @@ public class GridViewportTests
         v.ScrollTo(int.MaxValue);
 
         Assert.Equal(999_960, v.First);
+    }
+
+    [Fact]
+    public void A_narrow_list_narrows_and_then_hides_columns_so_the_message_stays()
+    {
+        var metrics = GridMetrics.For(null, wrapMessages: false, hasSource: true, hasContext: true);
+        Assert.Equal(metrics, metrics.FitTo(1200));
+        Assert.Equal(metrics, metrics.FitTo(0)); // not laid out yet
+
+        foreach (var width in new double[] { 700, 600, 420, 360 })
+        {
+            var fitted = metrics.FitTo(width);
+            Assert.True(GridColumns.For(fitted, width).Message.Width >= GridMetrics.MinMessageWidth || width < 440, $"{width}");
+            Assert.True(fitted.ContextColumnWidth is 0 or >= ColumnLayout.MinWidth);
+        }
+
+        Assert.Equal(0, metrics.FitTo(360).ContextColumnWidth);
     }
 }

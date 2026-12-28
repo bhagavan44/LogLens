@@ -36,6 +36,7 @@ public sealed partial class LogView : UserControl
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         DataContext = viewModel;
         InitializeComponent();
+        Header.SizeChanged += (_, _) => ApplyLayout(); // a narrow list narrows its columns
         TextElement.SetFontFeatures(this, AppFonts.Verbatim); // what is in the log, and only that, wherever it is shown
         Filters.Settings = settings;
         RowCopyItem.InputGesture = Shortcuts.Current.Copy; // the grid handles them
@@ -292,6 +293,8 @@ public sealed partial class LogView : UserControl
             _metrics = _metrics with { TimeColumnWidth = Math.Max(_metrics.TimeColumnWidth, TimestampWidth()) };
         }
 
+        _metrics = _metrics.FitTo(Header.Bounds.Width - EventGrid.ScrollBarWidth);
+
         foreach (var header in HeaderTexts)
         {
             header.FontSize = _metrics.FontSize;
@@ -317,7 +320,7 @@ public sealed partial class LogView : UserControl
     {
         if (e.Property == LogGrid.ScrollBarWidthProperty)
         {
-            AlignHeader();
+            ApplyLayout(); // the rows got narrower or wider
         }
     }
 
