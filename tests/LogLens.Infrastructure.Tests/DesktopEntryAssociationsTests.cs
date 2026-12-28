@@ -62,6 +62,29 @@ public sealed class DesktopEntryAssociationsTests : IDisposable
         Assert.Equal(AssociationStatus.Registered, _associations.StatusFor(path));
     }
 
+    /// <summary>The package has the entry as it is: with LogLens on the PATH, and for the types that are registered by default.</summary>
+    [Fact]
+    public void Only_the_program_and_the_types_differ_from_the_entry_of_the_package()
+        => Assert.Equal(
+            """
+            [Desktop Entry]
+            Type=Application
+            Name=LogLens
+            GenericName=Log Viewer
+            Comment=Read, filter and follow log files
+            Exec="/opt/LogLens" %F
+            TryExec=/opt/LogLens
+            Icon=loglens
+            Terminal=false
+            Categories=Utility;TextTools;
+            Keywords=log;logs;tail;serilog;clef;nlog;log4net;
+            MimeType=text/plain;
+            StartupNotify=false
+            StartupWMClass=LogLens
+
+            """.ReplaceLineEndings("\n"),
+            DesktopEntryAssociations.EntryFor("/opt/LogLens", [".txt"]));
+
     [Fact]
     public void Registering_again_replaces_what_was_there()
     {

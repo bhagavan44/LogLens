@@ -18,20 +18,6 @@ public sealed class DesktopEntryAssociations : IFileAssociations
     /// <summary>The media type that Serilog's own tools use for CLEF.</summary>
     internal const string ClefType = "application/vnd.serilog.clef";
 
-    private const string MimePackage =
-        $"""
-        <?xml version="1.0" encoding="UTF-8"?>
-        <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
-          <mime-type type="{ClefType}">
-            <comment>CLEF log</comment>
-            <sub-class-of type="text/plain"/>
-            <generic-icon name="text-x-generic"/>
-            <glob pattern="*.clef"/>
-          </mime-type>
-        </mime-info>
-
-        """;
-
     private static readonly TimeSpan ToolPatience = TimeSpan.FromSeconds(30);
 
     private static readonly Dictionary<string, string> MimeTypes = new()
@@ -97,7 +83,7 @@ public sealed class DesktopEntryAssociations : IFileAssociations
         Directory.SetLastWriteTimeUtc(_iconTheme, DateTime.UtcNow); // what tells a desktop that its icon cache is out of date
         if (wanted.Contains(".clef"))
         {
-            Write(MimeFile, MimePackage);
+            Write(MimeFile, Resource("loglens.xml"));
             UpdateMimeTypes();
         }
         else if (Delete(MimeFile))
@@ -144,27 +130,25 @@ public sealed class DesktopEntryAssociations : IFileAssociations
     public string? RegisteredExePath() => ReadEntry("TryExec") is { Length: > 0 } path ? UnescapeValue(path) : null;
 
     /// <summary>
-    /// The desktop entry. <c>TryExec</c> hides it when the app is gone. <c>StartupNotify</c> is off because a second launch opens no window of
-    /// its own, and the desktop would wait for one.
+    /// The desktop entry that comes in the Linux package too, for this program and these files. <c>TryExec</c> hides it when the app is gone.
+    /// <c>StartupNotify</c> is off because a second launch opens no window of its own, and the desktop would wait for one.
     /// </summary>
     internal static string EntryFor(string exePath, IEnumerable<string> extensions)
-        => $"""
-            [Desktop Entry]
-            Type=Application
-            Name=LogLens
-            GenericName=Log Viewer
-            Comment=Read, filter and follow log files
-            Exec={EscapeValue(CommandFor(exePath))} %F
-            TryExec={EscapeValue(exePath)}
-            Icon=loglens
-            Terminal=false
-            Categories=Utility;TextTools;
-            Keywords=log;logs;tail;serilog;clef;nlog;log4net;
-            MimeType={string.Concat(extensions.Select(e => MimeTypes[e] + ";"))}
-            StartupNotify=false
-            StartupWMClass={WindowClass}
+        => string.Concat(Resource("loglens.desktop").Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => line.Split('=')[0] switch
+        {
+            "Exec" => $"Exec={EscapeValue(CommandFor(exePath))} %F",
+            "TryExec" => $"TryExec={EscapeValue(exePath)}",
+            "MimeType" => $"MimeType={string.Concat(extensions.Select(e => MimeTypes[e] + ";"))}",
+            _ => line,
+        } + "\n"));
 
-            """;
+    /// <summary>A file of the <c>Shell/Linux</c> folder, which the Linux package also has as it is.</summary>
+    private static string Resource(string name)
+    {
+        using var reader = new StreamReader(typeof(DesktopEntryAssociations).Assembly.GetManifestResourceStream(name)
+            ?? throw new InvalidOperationException($"{name} is missing from the app."));
+        return reader.ReadToEnd().ReplaceLineEndings("\n");
+    }
 
     /// <summary>
     /// The quoted path. GNOME's library looks for the program before it undoes the doubling of a percent sign, and drops the entry when there is
