@@ -1,0 +1,11 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: LogLens
+Source: https://github.com/bhagavan44/LogLens
+
+Files: *
+Copyright: LogLens contributors
+License: GPL-3
+ The full text is in /usr/share/common-licenses/GPL-3.
+Comment:
+ LogLens contains software of others. /usr/lib/loglens/THIRD-PARTY-NOTICES.md
+ names it, with its copyright and licence.

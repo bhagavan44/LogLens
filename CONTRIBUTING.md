@@ -31,14 +31,14 @@ cd LogLens
 The same commands build everything on Windows 10 (1809 or later) or 11, Linux and macOS:
 `dotnet build LogLens.sln -c Release`, and `dotnet run --project src/LogLens.Desktop -- --data-dir <scratch folder>` to run the
 app. Visual Studio 2026, or VS Code with the C# Dev Kit, both work. Packaging for Linux and macOS also needs PowerShell
-(`pwsh`), and a signed macOS package can only be made on a Mac.
+(`pwsh`). The macOS package can only be made on a Mac, and the Debian package needs `dpkg-deb`.
 
 | Command | What it does |
 |---|---|
 | `dotnet build LogLens.sln -c Release` | Builds every project |
 | `dotnet test LogLens.sln -c Release` | Runs the unit tests, as CI does |
 | `pwsh build/publish.ps1` | Produces the portable single-file exe for Windows in `artifacts/` |
-| `pwsh build/publish-desktop.ps1 -Runtime linux-x64` | On Linux or macOS: produces the package for `linux-x64`, `linux-arm64`, `osx-x64` or `osx-arm64` |
+| `pwsh build/publish-desktop.ps1 -Runtime linux-x64` | Produces the packages for `linux-x64` or `linux-arm64`, or on a Mac for `osx-x64` or `osx-arm64` |
 | `pwsh build/test-package.ps1 -Package <file>` | Checks such a package and starts it (with `xvfb-run -a` in front on a Linux without a display) |
 | `pwsh build/measure-perf.ps1` | Times load, scrolling and tailing of the published exe against the budgets in SPEC.md section 4 (`-SizeMb 100` for the stress case) |
 | `python3 build/measure-perf-desktop.py <LogLens>` | The same for a published Linux build, under `xvfb-run -a -s "-screen 0 1280x800x24"` (needs `xdotool`) |
@@ -113,8 +113,9 @@ breaking changes with `!` (`feat!: ...`) or a `BREAKING CHANGE:` footer.
 
 ## Pull request review
 
-- CI builds the solution, runs the unit tests and publishes the exe on every pull request, and does the
-  same for the packages on Linux and macOS. All of them must pass.
+- CI builds the solution, runs the unit tests, and builds and starts the packages on Windows, Linux and macOS, on
+  every pull request that is not a draft and on `main`. The macOS jobs wait until a maintainer selects **Review
+  deployments** on the workflow run and approves them.
 - Keep pull requests small and focused; they get reviewed faster.
 - Be ready to make changes after review. Once approved, the pull request is squash-merged into
   `main`.
@@ -123,12 +124,20 @@ breaking changes with `!` (`feat!: ...`) or a `BREAKING CHANGE:` footer.
 
 Releases are automated with [release-please](https://github.com/googleapis/release-please). It
 reads the conventional commits on `main` and keeps a release pull request open that bumps the
-version and updates [CHANGELOG.md](CHANGELOG.md). Merging it tags the release, and the portable
-exe for Windows and the packages for Linux and macOS are built and attached to the GitHub release.
+version and updates [CHANGELOG.md](CHANGELOG.md). Merging it tags the release.
+
+The Release workflow then waits for CI's Linux x64 and Windows x64 checks on that commit, builds the packages and attaches
+them with a SHA-256 checksum for each and a record of where they were built. If a check failed, run it again in CI, then
+run the failed jobs of the Release run again. Windows, Linux and macOS publish independently. Approve the macOS jobs here
+too, best once those of CI are done, as they then skip the tests that passed.
+
+To add missing packages to an existing release, use **Actions → Release → Run workflow** on `main` and enter its tag, for
+example `v1.5.1`. A published file is never replaced.
+
 The winget submission then waits until the owner approves the `winget` environment on the workflow run.
 
 The macOS app is signed ad hoc, and macOS warns about it. With an Apple Developer certificate, set the
-secrets listed in [release.yml](.github/workflows/release.yml), and the app is signed and notarised.
+secrets listed in [package.yml](.github/workflows/package.yml), and the app is signed and notarised.
 
 The publish script refuses a NuGet package that is not in
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Check that its licence allows use in a GPL-3.0 program, then

@@ -1,10 +1,18 @@
 name: CI
 
+# macOS builds wait for approval through the macos-approval environment, on pull requests and on main, so the
+# ruleset must not require the macOS checks.
 on:
+  workflow_dispatch:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
 
+# A newer push to a pull request replaces the run before it. Every other run has a group of its own, so each
+# commit on main keeps its result, which the Release workflow relies on.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 permissions:
@@ -13,24 +21,54 @@ permissions:
 jobs:
   # Tells the job below whether to build: not when only docs or other non-source files changed.
   changes:
+    # The job below needs this one, so drafts skip both.
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.filter.outputs.code }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       - id: filter
+        env:
+          # A pull request is checked out as its merge commit, whose first parent is the base branch.
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+        # Anything not listed here counts as code, as does a diff that cannot be computed.
         run: |
-          # HEAD is the PR merge commit and HEAD^1 is the base branch.
-          if git diff --quiet HEAD^1 HEAD -- \
-            src tests build samples '*.sln' '*.slnx' Directory.Build.props Directory.Build.targets \
-            global.json LICENSE THIRD-PARTY-NOTICES.md .github/workflows/ci.yml; then
-            echo "code=false" >> "$GITHUB_OUTPUT"
-          else
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
             echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          # A pull request that only raises the version, as release-please's does, is tested on main after the merge.
+          # Not so on main: Release publishes what CI tested there.
+          version=()
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]] &&
+            changes=$(git diff --unified=0 "$BASE" HEAD -- Directory.Build.props | grep -E '^[-+]' | grep -vE '^(---|\+\+\+) ') &&
+            ! grep -qvE '^[-+] *<Version>[0-9.]+</Version> <!-- x-release-please-version -->\s*$' <<< "$changes"
+          then
+            version=(':(exclude)Directory.Build.props')
+          fi
+          if git diff --quiet --no-renames "$BASE" HEAD -- . "${version[@]}" \
+            ':(exclude)*.md' \
+            ':(exclude).gitignore' \
+            ':(exclude).github/ISSUE_TEMPLATE' \
+            ':(exclude).github/CODEOWNERS' \
+            ':(exclude).github/FUNDING.yml' \
+            ':(exclude).github/dependabot.yml' \
+            ':(exclude).github/workflows/release.yml' \
+            ':(exclude).github/workflows/package.yml' \
+            ':(exclude).github/workflows/store.yml' \
+            ':(exclude)release-please-config.json' \
+            ':(exclude).release-please-manifest.json' &&
+            git diff --quiet "$BASE" HEAD -- THIRD-PARTY-NOTICES.md build samples # these .md files are part of the build
+          then
+            code=false
+          else
+            code=true
+          fi
+          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
 
   # Builds, tests and packages LogLens on every platform. The condition is on the steps, not the job: a matrix job
   # skipped by `if` reports none of its checks, and the required ones would be waited for forever.
@@ -42,24 +80,28 @@ jobs:
         include:
           - os: windows-latest
             runtime: win-x64
+          - os: windows-11-arm
+            runtime: win-arm64
           - os: ubuntu-latest
             runtime: linux-x64
           - os: ubuntu-24.04-arm
             runtime: linux-arm64
-          - os: macos-latest
-            runtime: osx-x64
-          - os: macos-latest
+          - os: macos-15
             runtime: osx-arm64
+          - os: macos-15-intel
+            runtime: osx-x64
     # Where there is nothing to build, a Linux runner is enough to report the check.
     runs-on: ${{ needs.changes.outputs.code == 'true' && matrix.os || 'ubuntu-latest' }}
+    # An empty name means no environment, so only a macOS job with something to build waits.
+    environment: ${{ needs.changes.outputs.code == 'true' && startsWith(matrix.os, 'macos') && 'macos-approval' || '' }}
     timeout-minutes: 30
     env:
       CODE: ${{ needs.changes.outputs.code }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.CODE == 'true'
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         if: env.CODE == 'true'
         with:
           global-json-file: global.json
@@ -88,25 +130,39 @@ jobs:
         shell: pwsh
         run: ./build/publish.ps1 -Runtime ${{ matrix.runtime }}
 
-      - name: Publish package
+      - name: Publish packages
         if: env.CODE == 'true' && runner.os != 'Windows'
         shell: pwsh
         run: ./build/publish-desktop.ps1 -Runtime ${{ matrix.runtime }}
 
       # Starts LogLens too, on a virtual display on Linux.
-      - name: Test package
-        if: env.CODE == 'true' && runner.os != 'Windows'
-        env:
-          DISPLAY_WRAPPER: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }}
-        run: $DISPLAY_WRAPPER pwsh build/test-package.ps1 -Package artifacts/LogLens-*-${{ matrix.runtime }}.*
+      - name: Test packages
+        if: env.CODE == 'true'
+        shell: pwsh
+        run: |
+          foreach ($package in Get-ChildItem artifacts/LogLens-*-${{ matrix.runtime }}.* -File) {
+            if ($IsLinux) { xvfb-run -a pwsh -NoProfile -File build/test-package.ps1 -Package $package.FullName }
+            else { pwsh -NoProfile -File build/test-package.ps1 -Package $package.FullName }
+            if ($LASTEXITCODE) { throw "Package test failed: $($package.Name)" }
+          }
 
-      - uses: actions/upload-artifact@v7
+      # Shows that the dependencies of the package exist and that removal leaves nothing.
+      - name: Install and remove the Debian package with apt
+        if: env.CODE == 'true' && runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y "$(ls "$PWD"/artifacts/LogLens-*-${{ matrix.runtime }}.deb)"
+          command -v loglens
+          sudo apt-get remove -y loglens
+          test ! -e /usr/lib/loglens
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: env.CODE == 'true'
         with:
           name: LogLens-${{ matrix.runtime }}
           path: |
             artifacts/LogLens-*.exe
             artifacts/LogLens-*.tar.gz
-            artifacts/LogLens-*.zip
+            artifacts/LogLens-*.deb
+            artifacts/LogLens-*.dmg
           if-no-files-found: error
           retention-days: 14

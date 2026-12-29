@@ -373,8 +373,8 @@ assume (30 MB = 336 k events, 100 MB = 1.12 M). Times of the list are from the i
 | Remote hosts | SSH.NET for SSH/SFTP (FR-O7); Windows shares through the file system |
 | Tests | xUnit with plain `Assert`; the Avalonia UI also with `Avalonia.Headless` |
 | Packaging (Windows) | Unpackaged, self-contained, single-file exe (x64 and Arm64) with the native libraries inside it, not compressed (NFR-1); winget, and MSIX for the Microsoft Store |
-| Packaging (Linux) | `.tar.gz` for x64 and Arm64: one self-contained executable with the native libraries of Skia and HarfBuzz beside it, nothing unpacked at run time; the desktop entry, MIME type and icon in `share`. glibc 2.27 or later |
-| Packaging (macOS) | `.zip` for Apple silicon and Intel with `LogLens.app`, built the same way; signed ad hoc, or with a Developer ID and notarised when the release has the certificate. macOS 14 or later |
+| Packaging (Linux) | `.tar.gz` and `.deb` for x64 and Arm64: one self-contained executable with the native libraries of Skia and HarfBuzz beside it, nothing unpacked at run time; the desktop entry, MIME type and icon in `share`. glibc 2.27 or later |
+| Packaging (macOS) | `.dmg` for Apple silicon and Intel with `LogLens.app`, built the same way; signed ad hoc, or with a Developer ID and notarised when the release has the certificate. macOS 14 or later |
 
 ### 6.2 Architecture
 
@@ -481,7 +481,7 @@ did last. On Wayland this goes through XWayland. The window manager may still on
 - **Manual checks** per release: keyboard-only walkthrough, Narrator, light / dark, the published
   exe started from an empty folder.
 
-- **Package tests**: `build/test-package.ps1` checks the contents of the Linux and macOS packages, starts LogLens
+- **Package tests**: `build/test-package.ps1` checks the contents of the packages for Windows, Linux and macOS, starts LogLens
   from an empty folder and opens a log in it, in CI and before a package is attached to a release.
 - **Manual checks on a Mac**, which nothing else covers:
   - A downloaded package: *Open Anyway* starts it, the Finder shows the icon, `.clef` files open in LogLens, and
