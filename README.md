@@ -24,9 +24,11 @@ Requires Windows 10 version 1809 or later, or Windows 11.
 
 ### Linux and macOS
 
-The next releases also have packages for Linux and macOS. They need no .NET and no administrator rights.
+The packages for Linux and macOS need no .NET.
 
-- **Linux**: unpack `LogLens-<version>-linux-x64.tar.gz` (or `-linux-arm64`) and run `LogLens` in it. Keep the
+- **Debian 12, Ubuntu 22.04 or later**: `sudo apt install ./LogLens-<version>-linux-x64.deb` (or `-linux-arm64.deb`), then
+  start LogLens from the applications menu or with `loglens`. `sudo apt remove loglens` removes it.
+- **Other Linux**: unpack `LogLens-<version>-linux-x64.tar.gz` (or `-linux-arm64.tar.gz`) and run `LogLens` in it. Keep the
   files of the folder together. *Settings ▸ Open with* adds LogLens to the menu of your desktop and to *Open
   with*. To install it for everyone instead, put a link to `LogLens` on the `PATH` and copy the `share` folder to
   `/usr/local/share`. LogLens needs glibc 2.27 or later (Ubuntu 18.04, Debian 10, RHEL 8), an X11 or Wayland
@@ -34,9 +36,15 @@ The next releases also have packages for Linux and macOS. They need no .NET and 
   most desktops have. On a minimal system: `apt install libx11-6 libice6 libsm6 libfontconfig1 libxi6 libxrandr2
   libxcursor1` (Debian, Ubuntu) or `dnf install libX11 libICE libSM fontconfig libXi libXrandr libXcursor` (Fedora,
   RHEL). Without ICU (`libicu`) numbers and sort orders don't follow your language, and SSH hosts need OpenSSL.
-- **macOS 14 or later**: unpack `LogLens-<version>-osx-arm64.zip` (Apple silicon) or `-osx-x64.zip` (Intel) and
-  move `LogLens.app` to *Applications*. While the app is not notarised by Apple, macOS blocks its first start:
+- **macOS 14 or later**: open `LogLens-<version>-osx-arm64.dmg` (Apple silicon) or `-osx-x64.dmg` (Intel) and
+  drag LogLens to *Applications*. While the app is not notarised by Apple, macOS blocks its first start:
   allow it with *System Settings ▸ Privacy & Security ▸ Open Anyway*.
+
+### Check a download
+
+Each file has a `.sha256` file beside it. With the [GitHub CLI](https://cli.github.com),
+`gh attestation verify <file> --repo bhagavan44/LogLens` shows that the release workflow of this repository built it. Releases up to
+1.5.1 have neither.
 
 The guide below is written for Windows. On Linux and macOS LogLens works the same, with these differences:
 

@@ -1,0 +1,13 @@
+Package: loglens
+Version: @VERSION@
+Architecture: @ARCHITECTURE@
+Maintainer: LogLens contributors
+Installed-Size: @SIZE@
+Depends: libc6 (>= 2.27), libgcc-s1, libstdc++6, libfontconfig1, libx11-6, libice6, libsm6, libxext6, libxrandr2, libxi6, libxcursor1
+Recommends: libicu76 | libicu74 | libicu72 | libicu70, libssl3t64 | libssl3, shared-mime-info
+Section: utils
+Priority: optional
+Homepage: https://github.com/bhagavan44/LogLens
+Description: Offline, read-only log viewer
+ Reads, filters and follows Serilog, CLEF, NLog, log4net and custom text logs,
+ from this computer or over SSH.

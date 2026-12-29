@@ -24,7 +24,7 @@ the format interface (see *Formats* below).
 - Windows, unpackaged + self-contained: `pwsh build/publish.ps1` produces **one single-file exe**
   (`artifacts/LogLens-<version>-<runtime>.exe`), no installer, no runtime to install. The native libraries are inside it, not
   compressed: compression makes the first start of a new copy miss NFR-1. `build/store.ps1` makes the Store package.
-- Linux and macOS: `build/publish-desktop.ps1` makes a `.tar.gz`, or a `.zip` with `LogLens.app`. The native libraries stay beside the
+- Linux and macOS: `build/publish-desktop.ps1` makes a `.tar.gz` and a `.deb`, or a `.dmg` with `LogLens.app`. The native libraries stay beside the
   executable (don't embed them: they would be unpacked into the home folder). A new package needs a line in `THIRD-PARTY-NOTICES.md`.
 - Tests: xUnit with plain `Assert` (deliberately **not** FluentAssertions: v8+ is commercial). `LogLens.Desktop.Tests`
   uses xUnit v3, which `Avalonia.Headless.XUnit` needs; the others use v2.
@@ -48,8 +48,9 @@ dotnet build LogLens.sln -c Release
 dotnet test LogLens.sln -c Release
 dotnet run --project src/LogLens.Desktop -- --data-dir <scratch folder>
 pwsh build/publish.ps1            # Windows: single-file exe in artifacts/
-pwsh build/publish-desktop.ps1 -Runtime linux-x64   # or linux-arm64, osx-x64, osx-arm64; runs on Linux and macOS
+pwsh build/publish-desktop.ps1 -Runtime linux-x64   # or linux-arm64; osx-x64 and osx-arm64 on a Mac
 xvfb-run -a pwsh build/test-package.ps1 -Package artifacts/LogLens-<version>-linux-x64.tar.gz
+pwsh build/test-package.ps1 -Package artifacts/LogLens-<version>-win-x64.exe   # any package, on the system it is for
 pwsh build/measure-perf.ps1       # load, scroll and tail timings of the published exe (SPEC §4)
 pwsh build/publish-desktop.ps1 -Runtime linux-x64   # package for Linux or macOS
 xvfb-run -a -s "-screen 0 1280x800x24" python3 build/measure-perf-desktop.py artifacts/publish-desktop-linux-x64/LogLens
