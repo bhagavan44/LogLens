@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.0](https://github.com/bhagavan44/LogLens/compare/v1.5.1...v1.6.0) (2026-12-29)
+
+
+### Features
+
+* add a Debian package and a macOS disk image ([#73](https://github.com/bhagavan44/LogLens/issues/73)) ([b685dfb](https://github.com/bhagavan44/LogLens/commit/b685dfba36996977849e7edc8c742ba419bd6421))
+
 ## [1.5.1](https://github.com/bhagavan44/LogLens/compare/v1.5.0...v1.5.1) (2026-12-28)
 
 
