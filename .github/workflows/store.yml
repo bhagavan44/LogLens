@@ -1,4 +1,4 @@
-name: Log Lens Store update
+name: Store
 
 # Updates only. See build/store-update.md for release and approval prerequisites.
 on:

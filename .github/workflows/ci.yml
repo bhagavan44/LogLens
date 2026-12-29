@@ -59,7 +59,7 @@ jobs:
             ':(exclude).github/dependabot.yml' \
             ':(exclude).github/workflows/release.yml' \
             ':(exclude).github/workflows/package.yml' \
-            ':(exclude).github/workflows/store-update.yml' \
+            ':(exclude).github/workflows/store.yml' \
             ':(exclude)release-please-config.json' \
             ':(exclude).release-please-manifest.json' &&
             git diff --quiet "$BASE" HEAD -- THIRD-PARTY-NOTICES.md build samples # these .md files are part of the build

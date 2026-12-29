@@ -33,7 +33,7 @@ jobs:
         if: github.event_name == 'push'
         with:
           # With the token of the workflow itself, CI would not start on the release PR, nor
-          # store-update.yml on the release.
+          # store.yml on the release.
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
