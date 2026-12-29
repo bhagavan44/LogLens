@@ -1,0 +1,25 @@
+# Follow live logs
+
+[User guide](../README.md#using-loglens) · [Linux and macOS shortcuts and paths](platforms.md)
+
+**Tail** (Ctrl+T, or the *Tail* button) shows new events as they are written, within a second. The list
+follows the newest event while it is in view; scroll up to read and the new events are counted in an
+*N new events* button that takes you back down. *Pause* (Ctrl+Shift+P) holds new events back so the list stays still,
+and shows them all when you resume. Filters and the find bar apply to new events too.
+
+A **rolling log** (`log20261113.txt` → `log20261114.txt`, or `app-001.log` → `app-002.log`) is followed
+to its next file in the same folder; turn this off with *View ▸ Follow the next file of a rolling log*.
+A file that gets shorter or is replaced is read again from the start, and a file that disappears is
+waited for until it is back.
+
+With tail off, **Refresh** (F5) reads what was written since the file was last read.
+
+| Shortcut | Action |
+|---|---|
+| Ctrl+T | Tail on / off |
+| Ctrl+Shift+P | Pause / resume the tail |
+| Ctrl+Shift+R | Open from remote host |
+| F5 | Refresh (with tail off) |
+| Ctrl+D | Hide or show the details pane |
+
+Files are read as UTF-8, or UTF-16 when they start with a byte-order mark.
