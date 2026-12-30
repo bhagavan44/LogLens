@@ -90,14 +90,17 @@ public sealed class FileLogStreamFactory(
 /// <remarks>
 /// Reads the existing content in growing chunks; then, while following, wakes on file-system events or every poll interval and delivers what
 /// was appended (FR-T1). A shorter file, or one whose first bytes changed, was truncated or replaced: reported with a <see cref="ResetBatch"/>
-/// and read again (FR-T3). With <see cref="FollowRolled"/> it moves on to the next file of a rolling log (<see cref="RollPattern"/>) once the
+/// and read again (FR-T3), unless the old file is found under another name: then the rest of it is read and the new file continues the log. With <see cref="FollowRolled"/> it moves on to the next file of a rolling log (<see cref="RollPattern"/>) once the
 /// current one is drained. An unfinished last line is held back until its newline arrives (FR-T6), or shown once the file has been quiet
 /// for <see cref="StreamOptions.QuiescenceDelay"/>. A remote host that can't be reached shows <see cref="StreamState.Reconnecting"/> and is tried
 /// again every <see cref="StreamOptions.ReconnectDelay"/>; reading resumes where it stopped (FR-O7). All work runs on the thread pool.
 /// </remarks>
 public sealed class FileLogStream : ILogStream
 {
-    private const int HeadSignatureBytes = 256;
+    private const int SignatureBytes = 256;
+
+    /// <summary>How many files of the folder are looked into to find a renamed one, the newest first.</summary>
+    private const int MaxRenameCandidates = 20;
 
     /// <summary>
     /// A file that was being read and is now refused is tried again for this long before that is an error. On Unix a log rotator may
@@ -231,6 +234,7 @@ public sealed class FileLogStream : ILogStream
         var unavailable = false;
         var previewed = false;
         DateTime? previewDue = null;
+        string? renamedFrom = null; // set while the rest of a renamed file is read: the path to go back to
 
         await Emit(new StatusBatch(StreamState.Loading));
 
@@ -246,6 +250,10 @@ public sealed class FileLogStream : ILogStream
             {
                 step = new StepResult(StepKind.Unavailable, Reason: ex.Message);
             }
+            catch (UnauthorizedAccessException) when (renamedFrom is not null)
+            {
+                step = new StepResult(StepKind.Missing); // the rest of a renamed file is a bonus: go on with the new one
+            }
 
             if (unavailable && step.Kind != StepKind.Unavailable)
             {
@@ -253,8 +261,37 @@ public sealed class FileLogStream : ILogStream
                 await Emit(new StatusBatch(!reader.InitialDone ? StreamState.Loading : _follow ? StreamState.Following : StreamState.Idle));
             }
 
+            if (renamedFrom is not null && step.Kind is not (StepKind.Unavailable or StepKind.Data))
+            {
+                // The writer may not know about the new file yet, so the renamed one is read until something is in the new one.
+                if (step.Kind == StepKind.NoData && !reader.HasContent(renamedFrom))
+                {
+                    await WaitAsync(NextWait(null), cancellationToken).ConfigureAwait(false);
+                    continue;
+                }
+
+                await Emit(reader.CloseBatch(initialLoadComplete: false));
+                await Emit(new SwitchedBatch(renamedFrom));
+                reader = reader.SwitchTo(renamedFrom);
+                renamedFrom = null;
+                previewed = false;
+                previewDue = null;
+                continue;
+            }
+
             switch (step.Kind)
             {
+                case StepKind.Renamed:
+                    if (waitingReported)
+                    {
+                        waitingReported = false;
+                        await Emit(new StatusBatch(_follow ? StreamState.Following : StreamState.Idle));
+                    }
+
+                    renamedFrom = reader.Path;
+                    reader.ContinueAt(step.RenamedTo!);
+                    continue;
+
                 case StepKind.Unavailable:
                     if (!unavailable)
                     {
@@ -300,9 +337,9 @@ public sealed class FileLogStream : ILogStream
                     }
 
                     await Emit(step.Batch!);
-                    if (step.More)
+                    if (step.More || renamedFrom is not null)
                     {
-                        continue; // more is waiting: keep reading without a pause
+                        continue; // more is waiting, here or in the file after a renamed one: keep reading without a pause
                     }
 
                     if (_options.CompleteAtEndOfInitialLoad)
@@ -456,9 +493,9 @@ public sealed class FileLogStream : ILogStream
 
     // ------------------------------------------------------------------ reading one file
 
-    private enum StepKind { NoData, Data, Marker, Reset, Missing, Unavailable }
+    private enum StepKind { NoData, Data, Marker, Reset, Renamed, Missing, Unavailable }
 
-    private readonly record struct StepResult(StepKind Kind, ChunkBatch? Batch = null, bool More = false, string? Reason = null, Exception? Error = null);
+    private readonly record struct StepResult(StepKind Kind, ChunkBatch? Batch = null, bool More = false, string? Reason = null, Exception? Error = null, string? RenamedTo = null);
 
     /// <summary>The state of reading one file: where we are, how to decode it, and its parser.</summary>
     private sealed class Reader
@@ -472,6 +509,7 @@ public sealed class FileLogStream : ILogStream
         private long _position;
         private int _nextChunk;
         private byte[] _headSignature = [];
+        private byte[] _tailSignature = []; // the last bytes read, which end at _position
         private DateTime _lastRollCheck = DateTime.MinValue;
         private DateTime? _deniedSince;
 
@@ -488,7 +526,7 @@ public sealed class FileLogStream : ILogStream
             _pattern = RollPattern.FromFileName(FileName(path));
         }
 
-        public string Path { get; }
+        public string Path { get; private set; }
 
         public ILogParser Parser { get; }
 
@@ -532,12 +570,12 @@ public sealed class FileLogStream : ILogStream
                 }
                 else if (length < _position)
                 {
-                    return new StepResult(StepKind.Reset, Reason: "The file got shorter, so it was read again from the start.");
+                    return RenamedOrReset("The file got shorter, so it was read again from the start.");
                 }
                 else if (!HeadMatches(stream))
                 {
                     // Looked at again: a writer that truncated it just after the length was read is a shorter file, not a replaced one.
-                    return new StepResult(StepKind.Reset, Reason: stream.Length < _position
+                    return RenamedOrReset(stream.Length < _position
                         ? "The file got shorter, so it was read again from the start."
                         : "The file was replaced, so it was read again from the start.");
                 }
@@ -575,6 +613,7 @@ public sealed class FileLogStream : ILogStream
                     static (chars, state) => state.Decoder.GetChars(state.Bytes.AsSpan(0, state.Count), chars, flush: false));
                 var delta = Parser.Append(text, cancellationToken);
                 _position += read;
+                _tailSignature = _buffer.AsSpan(Math.Max(0, read - SignatureBytes), Math.Min(read, SignatureBytes)).ToArray();
                 _nextChunk = (int)Math.Min((long)_nextChunk * 4, _buffer.Length);
 
                 var more = _position < lengthNow;
@@ -667,6 +706,77 @@ public sealed class FileLogStream : ILogStream
 
         // ---- truncation / replacement detection ----
 
+        /// <summary>There is something to read in <paramref name="path"/>.</summary>
+        public bool HasContent(string path)
+        {
+            try
+            {
+                using var stream = _fs.OpenRead(path);
+                return stream.Length > 0;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return false; // not there yet, or not to be read yet: looked at again
+            }
+        }
+
+        /// <summary>The file being read has another name now: goes on where it was, in the same file.</summary>
+        public void ContinueAt(string path) => Path = path;
+
+        private StepResult RenamedOrReset(string reason)
+            => InitialDone && FindRenamed() is { } renamed
+                ? new StepResult(StepKind.Renamed, RenamedTo: renamed)
+                : new StepResult(StepKind.Reset, Reason: reason);
+
+        /// <summary>
+        /// The file that was being read, when a log rotator renamed or copied it (<c>app.log</c> → <c>app.log.1</c>, <c>app.1.log</c> …) in its
+        /// folder. Rotators name files in many ways, so a file is recognised by what was read of it: its first bytes and the last ones.
+        /// </summary>
+        private string? FindRenamed()
+        {
+            if (_tailSignature.Length == 0 || _fs.GetFolder(Path) is not { } folder)
+            {
+                return null;
+            }
+
+            var name = FileName(Path);
+            var stem = System.IO.Path.GetFileNameWithoutExtension(name);
+            List<RollCandidate> candidates;
+            try
+            {
+                candidates = _fs.ListFiles(folder)
+                    .Where(f => f.Name != name && f.Name.StartsWith(stem, StringComparison.OrdinalIgnoreCase))
+                    .OrderByDescending(f => f.CreatedUtc)
+                    .Take(MaxRenameCandidates)
+                    .ToList();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && ex is not RemoteUnavailableException)
+            {
+                return null;
+            }
+
+            foreach (var candidate in candidates)
+            {
+                var path = _fs.Combine(folder, candidate.Name);
+                try
+                {
+                    using var stream = _fs.OpenRead(path);
+                    var tail = new byte[_tailSignature.Length];
+                    if (stream.Length >= _position && HeadMatches(stream)
+                        && ReadAt(stream, _position - tail.Length, tail) == tail.Length && tail.AsSpan().SequenceEqual(_tailSignature))
+                    {
+                        return path;
+                    }
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && ex is not RemoteUnavailableException)
+                {
+                    // gone again, or not ours to read: not this one
+                }
+            }
+
+            return null;
+        }
+
         private bool HeadMatches(Stream stream)
         {
             if (_headSignature.Length == 0)
@@ -680,7 +790,7 @@ public sealed class FileLogStream : ILogStream
 
         private void CaptureHeadSignature(Stream stream, long length)
         {
-            var wanted = (int)Math.Min(HeadSignatureBytes, length);
+            var wanted = (int)Math.Min(SignatureBytes, length);
             if (wanted <= _headSignature.Length)
             {
                 return;

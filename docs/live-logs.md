@@ -12,6 +12,9 @@ to its next file in the same folder; turn this off with *View ▸ Follow the nex
 A file that gets shorter or is replaced is read again from the start, and a file that disappears is
 waited for until it is back.
 
+A log that is rotated by renaming it (`app.log` → `app.log.1`, as log4net and logrotate do) keeps its events in the list:
+LogLens reads the rest of the old file and continues with the new one. The old file has to stay in the same folder.
+
 With tail off, **Refresh** (F5) reads what was written since the file was last read.
 
 | Shortcut | Action |

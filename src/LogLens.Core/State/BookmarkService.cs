@@ -4,7 +4,7 @@ namespace LogLens.Core.State;
 
 /// <summary>
 /// A bookmarked event (FR-N1). It is identified by its file and its character offset in that file, which stays put while the file only grows;
-/// the timestamp guards against the file having been replaced since (other events at the same offsets).
+/// the timestamp tells it from an event at the same offset of another file that had the same name, before or after a rotation.
 /// </summary>
 public sealed record Bookmark
 {
@@ -23,7 +23,7 @@ public sealed record Bookmark
     public bool IsSameEvent(Bookmark other)
     {
         ArgumentNullException.ThrowIfNull(other);
-        return Offset == other.Offset && RemoteLocation.FilePathComparer.Equals(File, other.File);
+        return Offset == other.Offset && Timestamp == other.Timestamp && RemoteLocation.FilePathComparer.Equals(File, other.File);
     }
 }
 

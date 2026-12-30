@@ -195,6 +195,9 @@ the view, and a hidden pane stays hidden.
 - **FR-T5** Pause / resume; events keep buffering while paused.
 - **FR-T6** A partial last line is held back until its newline arrives.
 - **FR-T7** With tail off, *Refresh* (F5) reads what was written since the file was opened.
+- **FR-T8** A log that is rotated by renaming or copying it (`app.log` → `app.log.1`) keeps its events: the old file is
+  recognised in the same folder by its content, the rest of it is read, and the new file continues the list. When it is
+  not found there (truncated in place, moved to another folder, compressed), FR-T3 applies and the file is read again.
 
 ### 3.6 Navigation
 

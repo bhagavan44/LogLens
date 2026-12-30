@@ -81,6 +81,30 @@ public class BookmarkTests
     }
 
     [Fact]
+    public void Events_at_the_same_offset_before_and_after_a_rotation_have_their_own_bookmarks()
+    {
+        var document = new LogDocument(PathA, LogFormats.SerilogText);
+        void Read(string text)
+        {
+            var parser = LogFormats.SerilogText.CreateParser(PathA, document.Text.Length, document.Events.Count);
+            document.Text.Append(text);
+            document.Apply(new ParseDelta(document.Events.Count, [.. parser.Append(text).Events]));
+        }
+
+        Read("2026-11-13 08:00:00.000 +00:00 [INF] old\n");
+        document.BeginFile(PathA); // app.log was renamed, and this is the new app.log
+        Read("2026-11-13 09:00:00.000 +00:00 [INF] new\n");
+        var vm = new LogViewModel(document, new BookmarkService(new MemoryStateStore()));
+
+        Assert.True(vm.ToggleBookmark(vm.Document.Events[0]));
+        Assert.True(vm.ToggleBookmark(vm.Document.Events[1]));
+        Assert.Equal(["old", "new"], vm.Bookmarks.Select(b => b.Preview));
+
+        Assert.False(vm.ToggleBookmark(vm.Document.Events[1]));
+        Assert.Equal(["old"], vm.Bookmarks.Select(b => b.Preview));
+    }
+
+    [Fact]
     public void A_bookmark_whose_event_changed_is_not_put_on_another_event()
     {
         var store = new MemoryStateStore();
