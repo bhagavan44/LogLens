@@ -333,6 +333,40 @@ public sealed class FileLogStreamTests : IDisposable
     }
 
     [Fact]
+    public async Task The_next_file_of_a_rolling_log_keeps_the_chosen_encoding()
+    {
+        var western = LogEncodings.Find("windows-1252")!;
+        File.WriteAllText(P("app20261113.txt"), "2026-11-13 08:00:00.000 +05:30 [INF] Müller\n", western.Encoding);
+        await using var h = new StreamHarness(P("app20261113.txt"), StreamHarness.Fast() with { Encoding = western }) { Stream = { Follow = true } }.Start();
+        await h.WaitFor(() => h.Doc.Events.Count == 1, "the first file");
+
+        File.WriteAllText(P("app20261114.txt"), "2026-11-14 08:00:00.000 +05:30 [INF] Gärtner\n", western.Encoding);
+
+        await h.WaitFor(() => h.Doc.Events.Count == 2, "the next file");
+        Assert.Equal(["Müller", "Gärtner"], h.Messages());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_encoding_of_a_file_that_starts_empty_is_detected_from_what_is_written(bool bom)
+    {
+        File.WriteAllBytes(P(), []);
+        await using var h = new StreamHarness(P()) { Stream = { Follow = true } }.Start();
+        await h.WaitFor(() => h.Batches.OfType<ChunkBatch>().Any(b => b.InitialLoadComplete), "the empty file");
+
+        var utf16 = new UnicodeEncoding(bigEndian: false, byteOrderMark: bom);
+        await using (var writer = new FileStream(P(), FileMode.Append, FileAccess.Write, FileShare.ReadWrite))
+        {
+            await writer.WriteAsync((byte[])[.. utf16.GetPreamble(), .. utf16.GetBytes(Lines(0, 1))]);
+        }
+
+        await h.WaitFor(() => h.Doc.Events.Count > 0, "the first event");
+        Assert.Equal("UTF-16 LE", h.Read(() => h.Batches.OfType<ChunkBatch>().Last().EncodingName));
+        Assert.Equal(0, h.Read(() => h.Doc.UnparsedCount));
+    }
+
+    [Fact]
     public async Task A_missing_file_is_reported_as_not_found()
     {
         await using var h = new StreamHarness(P("nope.txt")).Start();

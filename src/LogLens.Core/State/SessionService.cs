@@ -65,6 +65,8 @@ public sealed class SessionService
                && y is not null
                && RemoteLocation.FilePathComparer.Equals(x.Path, y.Path)
                && x.Follow == y.Follow
+               && x.Format == y.Format
+               && x.Encoding == y.Encoding
                && (x.MergedFiles ?? []).SequenceEqual(y.MergedFiles ?? [], RemoteLocation.FilePathComparer);
 
         public int GetHashCode(SessionTab obj) => 0;

@@ -10,6 +10,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
+using LogLens.Core.Formats;
 using LogLens.Core.Layout;
 using LogLens.Core.Settings;
 using LogLens.Core.State;
@@ -248,6 +249,41 @@ public sealed class MainWindowTests : UiTest
         Assert.Equal([Text(clef)], items.Where(i => i.IsChecked).Select(Text));
 
         static string Text(MenuItem item) => item.Header as string ?? ((TextBlock)item.Header!).Text!;
+    }
+
+    [AvaloniaTheory]
+    [InlineData(ThemePreference.Light)]
+    [InlineData(ThemePreference.Dark)]
+    public async Task A_log_that_is_not_utf8_can_be_read_with_another_encoding(ThemePreference theme)
+    {
+        var western = LogEncodings.Find("windows-1252")!;
+        var path = Path.Combine(Folder, "western.log");
+        File.WriteAllText(path, "2026-11-13 10:15:01.000 +00:00 [INF] Müller paid\n", western.Encoding);
+        var window = ShowMainWindow(theme);
+        var menu = Find<MenuItem>(window, "EncodingMenu");
+        Assert.False(menu.IsEnabled);
+
+        await ViewModel.OpenAsync([path]);
+        await WaitFor(() => ViewModel.Notice is not null);
+        Assert.Contains("View ▸ Encoding", ViewModel.Notice!.Message, StringComparison.Ordinal);
+        ((MenuItem)menu.Parent!).Open();
+        menu.Open();
+        Render(window, $"menu-encoding-{theme}");
+        var items = menu.Items.OfType<MenuItem>().ToList();
+        Assert.Equal("Detect automatically (UTF-8)", Text(items[0]));
+        Assert.True(items[0].IsChecked);
+
+        Click(items.Single(i => Text(i).StartsWith("Windows-1252", StringComparison.Ordinal)), MenuItem.ClickEvent);
+        await WaitFor(() => ViewModel is { CurrentLog: { ChosenEncoding: not null, IsLoading: false }, Tabs.Count: 1 });
+
+        Assert.Equal("Müller paid", ViewModel.CurrentLog!.Document.Events[0].Message);
+        Assert.Contains("Windows-1252", ViewModel.CurrentLog.StatusText, StringComparison.Ordinal);
+        Assert.Null(ViewModel.Notice);
+        items = [.. menu.Items.OfType<MenuItem>()];
+        Assert.Equal("Detect automatically", Text(items[0]));
+        Assert.StartsWith("Windows-1252", Text(items.Single(i => i.IsChecked)), StringComparison.Ordinal);
+
+        static string Text(MenuItem item) => ((TextBlock)item.Header!).Text!;
     }
 
     [AvaloniaFact]

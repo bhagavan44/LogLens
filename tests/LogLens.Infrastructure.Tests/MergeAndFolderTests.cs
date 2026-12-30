@@ -1,3 +1,4 @@
+using LogLens.Core.Formats;
 using LogLens.Core.State;
 using LogLens.Core.Streaming;
 using LogLens.Infrastructure.Loading;
@@ -113,6 +114,29 @@ public sealed class MergeAndFolderTests : IDisposable
         Assert.Equal([a, b], chunk.MergedFiles!.Select(f => f.Path));
         Assert.Equal("UTF-8", chunk.EncodingName);
         Assert.Equal(new FileInfo(a).Length + new FileInfo(b).Length, chunk.FileLength);
+    }
+
+    [Fact]
+    public async Task A_merged_stream_reads_every_file_with_the_chosen_encoding()
+    {
+        var western = LogEncodings.Find("windows-1252")!;
+        var a = Path.Combine(_folder, "a.txt");
+        var b = Path.Combine(_folder, "b.txt");
+        File.WriteAllText(a, Line(0, "Müller"), western.Encoding);
+        File.WriteAllText(b, Line(5, "Gärtner"), western.Encoding);
+
+        Assert.True((await Single(null)).HasInvalidText);
+        var chunk = await Single(western);
+
+        Assert.Equal(["Müller", "Gärtner"], chunk.Delta.Events.Select(e => e.Message));
+        Assert.Equal("Windows-1252", chunk.EncodingName);
+        Assert.False(chunk.HasInvalidText);
+
+        async Task<ChunkBatch> Single(LogEncoding? encoding)
+        {
+            await using var stream = new FileLogStreamFactory().OpenMerged([a, b], encoding: encoding);
+            return Assert.IsType<ChunkBatch>(await stream.ReadAsync(CancellationToken.None).SingleAsync());
+        }
     }
 
     [Fact]

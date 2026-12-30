@@ -37,6 +37,7 @@ public abstract record StreamBatch;
 /// For a merged view (FR-O4): the text holds these files one after another, each starting at its offset within <paramref name="Text"/>.
 /// </param>
 /// <param name="Format">The format the text is parsed with, once known (it is detected from the first lines, FR-F1); null while detecting.</param>
+/// <param name="HasInvalidText">The current file was taken for UTF-8 but has bytes that aren't (FR-F6): some characters are shown as U+FFFD.</param>
 public sealed record ChunkBatch(
     string Text,
     ParseDelta Delta,
@@ -46,7 +47,8 @@ public sealed record ChunkBatch(
     string FilePath,
     string EncodingName,
     IReadOnlyList<FileSegment>? MergedFiles = null,
-    ILogFormat? Format = null) : StreamBatch;
+    ILogFormat? Format = null,
+    bool HasInvalidText = false) : StreamBatch;
 
 /// <summary>The file was truncated or replaced: everything listed so far is stale, and the file is read again from the start (FR-T3).</summary>
 public sealed record ResetBatch(string Reason) : StreamBatch;
@@ -94,7 +96,8 @@ public interface ILogStreamFactory
     /// <summary>A stream over <paramref name="path"/>. Nothing is read until <see cref="ILogStream.ReadAsync"/> is enumerated.</summary>
     /// <param name="path">The file.</param>
     /// <param name="format">The format to read it with; null detects it from the first lines (FR-F1).</param>
-    ILogStream Open(string path, ILogFormat? format = null);
+    /// <param name="encoding">The encoding to read it with; null detects it (FR-F6).</param>
+    ILogStream Open(string path, ILogFormat? format = null, LogEncoding? encoding = null);
 
     /// <summary>
     /// A merged view of <paramref name="paths"/> (FR-O4): every file is read, then their events are delivered in time order in one batch. It is a
@@ -102,7 +105,8 @@ public interface ILogStreamFactory
     /// </summary>
     /// <param name="paths">The files.</param>
     /// <param name="format">The format to read every file with; null detects each file's format.</param>
-    ILogStream OpenMerged(IReadOnlyList<string> paths, ILogFormat? format = null);
+    /// <param name="encoding">The encoding to read every file with; null detects each file's encoding.</param>
+    ILogStream OpenMerged(IReadOnlyList<string> paths, ILogFormat? format = null, LogEncoding? encoding = null);
 }
 
 /// <summary>A file of a merged view (FR-O4) could not be read: names the file, and wraps why.</summary>

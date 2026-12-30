@@ -15,7 +15,7 @@ public sealed partial class MainWindow
     private MenuItem[] LogItems => 
     [
         ExportItem, CloseItem, FindItem, FindNextItem, FindPreviousItem, FindAllItem, FilterItem, ClearFiltersItem, BookmarksPanelItem, StatisticsItem, TimeColumnMenu,
-        FormatMenu, GoToItem, NextProblemItem, PreviousProblemItem, ToggleBookmarkItem, NextBookmarkItem, PreviousBookmarkItem,
+        FormatMenu, EncodingMenu, GoToItem, NextProblemItem, PreviousProblemItem, ToggleBookmarkItem, NextBookmarkItem, PreviousBookmarkItem,
     ];
 
     /// <summary>The menu bar of macOS; null elsewhere.</summary>
@@ -129,6 +129,7 @@ public sealed partial class MainWindow
         }
 
         SyncFormatMenu();
+        SyncEncodingMenu();
     }
 
     private void OnLogPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -144,6 +145,9 @@ public sealed partial class MainWindow
                 break;
             case nameof(LogViewModel.Format):
                 SyncFormatMenu();
+                break;
+            case nameof(LogViewModel.EncodingName):
+                SyncEncodingMenu();
                 break;
         }
     }
@@ -291,6 +295,48 @@ public sealed partial class MainWindow
         finally
         {
             SyncFormatMenu(); // also when it failed and the log is still read as before
+        }
+    }
+
+    // ---------------------------------------------------------------- encoding (FR-F6)
+
+    /// <summary>
+    /// View ▸ Encoding, like View ▸ Format: "Detect automatically" (naming what was detected) and the encodings, the chosen one ticked; choosing
+    /// one reads the log again with it.
+    /// </summary>
+    private void SyncEncodingMenu()
+    {
+        EncodingMenu.Items.Clear();
+        if (ViewModel.CurrentLog is not { } log)
+        {
+            return;
+        }
+
+        Add(log is { ChosenEncoding: null, EncodingName.Length: > 0 } ? $"Detect automatically ({log.EncodingName})" : "Detect automatically", null);
+        EncodingMenu.Items.Add(new Separator());
+        foreach (var encoding in LogEncodings.All)
+        {
+            Add(encoding.IsSystemCodePage ? $"{encoding.DisplayName} (this computer's code page)" : encoding.DisplayName, encoding);
+        }
+
+        void Add(string text, LogEncoding? encoding)
+        {
+            // The name is a text block: in a plain header an underscore, as in shift_jis, would mark an access key.
+            var item = new MenuItem { Header = new TextBlock { Text = text }, ToggleType = MenuItemToggleType.Radio, GroupName = "Encoding", IsChecked = log.ChosenEncoding?.Id == encoding?.Id };
+            item.Click += (_, _) => ReopenWithEncoding(log, encoding);
+            EncodingMenu.Items.Add(item);
+        }
+    }
+
+    private async void ReopenWithEncoding(LogViewModel log, LogEncoding? encoding)
+    {
+        try
+        {
+            await ViewModel.ReopenWithEncodingAsync(log, encoding);
+        }
+        finally
+        {
+            SyncEncodingMenu(); // also when it failed and the log is still read as before
         }
     }
 
