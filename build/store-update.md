@@ -1,6 +1,8 @@
 # Approving a Log Lens Store update
 
-Publishing a stable GitHub release starts preparation. The tag must be `vMAJOR.MINOR.PATCH`,
+Publishing a stable GitHub release starts the **Store** workflow. It first waits for CI's Linux x64 and
+both Windows checks on the released commit, and runs no tests itself. If a check failed or has no result,
+run it again in CI, then all jobs of the **Store** run. Preparation follows. The tag must be `vMAJOR.MINOR.PATCH`,
 point to a commit on `main` containing the workflow and packaging scripts, and match
 `Directory.Build.props`. Drafts and prereleases do not build. A tag push alone does nothing.
 

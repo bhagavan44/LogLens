@@ -13,8 +13,34 @@ permissions:
   actions: read
 
 jobs:
-  package:
+  # CI tests the same commit, so the package waits for its checks. Nothing here runs the tests, so a check that failed
+  # or has no result stops the workflow: run it again in CI, then all jobs here.
+  ci:
     if: github.event.release.draft == false && github.event.release.prerelease == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      checks: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for check in 'desktop (ubuntu-latest, linux-x64)' 'desktop (windows-latest, win-x64)' \
+            'desktop (windows-11-arm, win-arm64)'; do
+            result=
+            # The check is listed only once the job before it is done.
+            until [[ -n "$result" || $SECONDS -gt 3000 ]]; do
+              result=$(gh api -X GET "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" -f check_name="$check" -f filter=latest \
+                --jq '.check_runs[0].conclusion // ""') || result=
+              [[ -n "$result" ]] || sleep 30
+            done
+            echo "$check: ${result:-no result}"
+            [[ "$result" == success ]] || { echo "::error::CI has not passed on $GITHUB_SHA: $check"; exit 1; }
+          done
+
+  package:
+    needs: ci
     runs-on: windows-latest
     timeout-minutes: 30
     outputs:
