@@ -118,6 +118,8 @@ public class PropertyQueryTests
         Assert.Equal("Id = 1", QueryWriter.And("  ", "Id = 1"));
         Assert.Equal("@l = 'Error' and Id = 1", QueryWriter.And("@l = 'Error' ", "Id = 1"));
         Assert.Equal("(@l = 'Error' or @l = 'Fatal') and Id = 1", QueryWriter.And("@l = 'Error' or @l = 'Fatal'", "Id = 1"));
+        Assert.Equal("'can''t pay' and Id = 1", QueryWriter.And(" can't pay ", "Id = 1")); // plain text is a query only on its own
+        Assert.Equal("'can''t pay' and Id = 1", QueryWriter.And("'can''t pay'", "Id = 1"));
         Assert.Equal([1], Ids(QueryWriter.And("Elapsed > 100", QueryWriter.PropertyEquals("Customer", new LogValue("Ann"), exclude: true))));
     }
 }

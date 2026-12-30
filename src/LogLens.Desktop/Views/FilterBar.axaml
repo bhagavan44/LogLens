@@ -73,11 +73,12 @@
           <Flyout Placement="BottomEdgeAlignedRight">
             <StackPanel MaxWidth="420" Spacing="6">
               <TextBlock Classes="bodyStrong" Text="Filter syntax" />
+              <TextBlock TextWrapping="Wrap" Text="Text: type words to show the events whose message or exception contains them. In quotes, text can be part of a query." />
               <TextBlock TextWrapping="Wrap" Text="Fields: @l level · @t timestamp · @m message · @x exception · @mt message template · properties by name (RequestId, Http.Status, @p['Odd name']) in structured logs." />
               <TextBlock TextWrapping="Wrap" Text="Operators: = != &lt; &lt;= &gt; &gt;= · in [...] · like (% and _) · contains · startswith · endswith · matches (regex) · exists(@x) · and / or / not · ( )" />
               <SelectableTextBlock TextWrapping="Wrap" FontFamily="{StaticResource CodeFontFamily}" FontSize="12"
-                                   Text="@l in ['Error','Fatal']&#x0A;@l >= 'Warning' and @m like '%payment%'&#x0A;@t >= '2026-11-13 08:00' and @t &lt; '2026-11-13 09:00'&#x0A;exists(@x) and not @x contains 'Timeout'&#x0A;Elapsed &gt; 500 and SourceContext like 'Shop.%'" />
-              <TextBlock Classes="secondary" TextWrapping="Wrap" Text="Text comparisons ignore case. Put text in quotes. Times are compared as shown in the grid." />
+                                   Text="payment failed&#x0A;'payment failed' and @l >= 'Error'&#x0A;@l in ['Error','Fatal']&#x0A;@l >= 'Warning' and @m like '%payment%'&#x0A;@t >= '2026-11-13 08:00' and @t &lt; '2026-11-13 09:00'&#x0A;exists(@x) and not @x contains 'Timeout'&#x0A;Elapsed &gt; 500 and SourceContext like 'Shop.%'" />
+              <TextBlock Classes="secondary" TextWrapping="Wrap" Text="Text comparisons ignore case. Put values that are text in quotes. Times are compared as shown in the grid." />
             </StackPanel>
           </Flyout>
         </Button.Flyout>

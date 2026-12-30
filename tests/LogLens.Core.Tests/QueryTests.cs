@@ -264,7 +264,7 @@ public class QueryTests
     [InlineData("@m = 'unterminated", "closing")]
     [InlineData("@m matches '('", "regular expression")]
     [InlineData("@zzz = 'x'", "Unknown field")]
-    [InlineData("RequestId", "expected a comparison")]
+    [InlineData("RequestId like", "Expected a value")]
     [InlineData("and = 'x'", "Expected a field")]
     [InlineData("@p[RequestId] = 1", "in quotes")]
     [InlineData("@p['x' = 1", "Missing ']'")]
@@ -280,6 +280,82 @@ public class QueryTests
 
         Assert.Contains(expectedFragment, error.Message, StringComparison.OrdinalIgnoreCase);
     }
+
+    // ----- plain text -----
+
+    [Fact]
+    public void Words_find_the_events_whose_message_or_exception_contains_them()
+    {
+        Assert.True(Compile("payment FAILED")(Error));
+        Assert.False(Compile("payment failed")(Warn));
+        Assert.True(Compile("OutOfMemory")(Fatal));
+        Assert.False(Compile("OutOfMemory")(Error));
+        Assert.True(Compile("  shutting down ")(Fatal)); // the spaces around it are not part of it
+        Assert.True(Compile("42")(Info));
+        Assert.True(Compile("stray")(Junk));
+    }
+
+    [Theory]
+    [InlineData("GET /api/orders/42")]
+    [InlineData(@"C:\logs\app.log")]
+    [InlineData("12:30:05.123")]
+    [InlineData("50% done; 3 left")]
+    [InlineData("can't connect")]
+    [InlineData("ann@example.com")]
+    [InlineData("[ERR] order #5")]
+    [InlineData("{\"id\":5}")]
+    [InlineData("failed!")]
+    [InlineData("order not found")]
+    [InlineData("the file already exists")]
+    [InlineData("nothing left in stock")]
+    [InlineData("null")]
+    public void Text_as_it_stands_in_a_log_is_found(string text)
+    {
+        var p = Compile(text);
+
+        Assert.True(p(Ev.Make(message: $"before {text} after")));
+        Assert.False(p(Info));
+    }
+
+    [Fact]
+    public void Text_in_quotes_is_a_term_that_combines_with_others()
+    {
+        Assert.True(Compile("\"payment failed\"")(Error));
+        Assert.True(Compile("'invalidoperation'")(Error)); // the exception
+        Assert.True(Compile("\"payment\" and @l >= 'Error'")(Error));
+        Assert.False(Compile("\"payment\" and @l >= 'Error'")(Warn));
+        Assert.True(Compile("@l = 'Fatal' or 'retry'")(Warn));
+        Assert.False(Compile("not 'payment'")(Warn));
+        Assert.True(Compile("not ('payment' or 'order')")(Fatal));
+        Assert.True(Compile("'read and write (all)'")(Ev.Make(message: "Read and write (all) = ok")));
+    }
+
+    [Theory]
+    [InlineData("not found")]
+    [InlineData("read and write")]
+    [InlineData("connection refused or reset")]
+    [InlineData("Level in Error")]
+    [InlineData("SourceContext contains Shop")]
+    [InlineData("Elapsed not like 5")]
+    [InlineData("retries=many")]
+    [InlineData("Charge(order)")]
+    [InlineData("a -> b")]
+    [InlineData("Opened 'app.log'")]
+    [InlineData("!payment")]
+    public void What_may_be_meant_as_a_query_is_not_read_as_text_but_says_how_to(string query)
+        => Assert.Contains("put it in quotes", Fail(query).Message);
+
+    [Theory]
+    [InlineData("payment @l")]
+    [InlineData("@l = 'Error' and failed")]
+    [InlineData("'payment' failed")]
+    public void A_mistake_beside_a_field_or_quoted_text_is_only_reported(string query)
+        => Assert.DoesNotContain("put it in quotes", Fail(query).Message);
+
+    [Theory]
+    [InlineData("\"\"")]
+    [InlineData("@l = 'Error' or ' '")]
+    public void Empty_quotes_are_a_mistake(string query) => Assert.Contains("empty", Fail(query).Message);
 
     [Fact]
     public void Errors_point_at_the_offending_text()

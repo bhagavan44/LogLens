@@ -119,7 +119,17 @@ public class QueryCompletionTests
     [InlineData("@l = 'Error' Elapsed ")]
     [InlineData("@l ! ")]
     [InlineData("'loose")]
+    [InlineData("payment ")] // text: no property has that name
+    [InlineData("payment not ")]
+    [InlineData("payment failed ")]
     public void Nothing_is_offered(string query) => Assert.Empty(Texts(query));
+
+    [Fact]
+    public void Text_in_quotes_is_followed_by_and_or() => Assert.Equal(["and", "or"], Texts("'payment failed' "));
+
+    [Fact]
+    public void Operators_follow_any_word_while_the_names_are_not_known()
+        => Assert.Contains("=", QueryCompletion.At("payment ", 8).Items.Select(i => i.Text));
 
     [Fact]
     public void Exists_and_odd_names_are_completed_whole()

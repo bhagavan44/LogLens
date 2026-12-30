@@ -104,6 +104,13 @@ public sealed class QueryCompletion
             return Nothing;
         }
 
+        // An ordinary word is the start of a text search, not a field waiting for an operator.
+        if (position is { Bare: true, State: State.Operator or State.NegatedOperator } && vocabulary is not null
+            && !vocabulary.Names().Contains(position.Name, StringComparer.OrdinalIgnoreCase))
+        {
+            return Nothing;
+        }
+
         var quoted = partial.Length > 0 && partial[0] is '\'' or '"';
         var items = Candidates(position, vocabulary, structured)
             .Where(c => Matches(c.Text, partial))
@@ -190,7 +197,8 @@ public sealed class QueryCompletion
         static bool IsOperator(char c) => c is '=' or '!' or '<' or '>';
     }
 
-    private readonly record struct Position(State State, Field Field = Field.Property, string Name = "", bool InParentheses = false);
+    /// <param name="Bare">The name was written as a plain word, not as <c>@p['name']</c>.</param>
+    private readonly record struct Position(State State, Field Field = Field.Property, string Name = "", bool InParentheses = false, bool Bare = false);
 
     /// <summary>Follows the finished tokens before the caret; null when they can't start a query.</summary>
     private static Position? Walk(IReadOnlyList<QueryParser.Token> tokens)
@@ -200,6 +208,7 @@ public sealed class QueryCompletion
         var name = string.Empty;
         var depth = 0;
         var exists = false;
+        var bare = false;
 
         foreach (var t in tokens)
         {
@@ -211,6 +220,9 @@ public sealed class QueryCompletion
                     break;
                 case State.Term when word == "not":
                     break;
+                case State.Term when t.Kind == QueryParser.T.String:
+                    state = State.AfterTerm;
+                    break;
                 case State.Term when word == "exists":
                     (state, exists) = (State.ExistsOpen, true);
                     break;
@@ -218,7 +230,7 @@ public sealed class QueryCompletion
                     state = State.NameOpen;
                     break;
                 case State.Term when FieldOf(t) is { } found:
-                    (state, field, name, exists) = (State.Operator, found, t.Text, false);
+                    (state, field, name, exists, bare) = (State.Operator, found, t.Text, false, found == Field.Property);
                     break;
                 case State.ExistsOpen when t.Kind == QueryParser.T.LParen:
                     state = State.ExistsField;
@@ -236,7 +248,7 @@ public sealed class QueryCompletion
                     (state, name) = (State.NameClose, t.Str!);
                     break;
                 case State.NameClose when t.Kind == QueryParser.T.RBracket:
-                    (state, field) = (exists ? State.ExistsClose : State.Operator, Field.Property);
+                    (state, field, bare) = (exists ? State.ExistsClose : State.Operator, Field.Property, false);
                     break;
                 case State.Operator when t.Kind == QueryParser.T.Op:
                     state = State.Value;
@@ -278,7 +290,7 @@ public sealed class QueryCompletion
             }
         }
 
-        return new Position(state, field, name, depth > 0);
+        return new Position(state, field, name, depth > 0, bare);
     }
 
     private static Field? FieldOf(QueryParser.Token t) => t.Kind switch

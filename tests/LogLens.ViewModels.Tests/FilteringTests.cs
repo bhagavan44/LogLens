@@ -117,6 +117,56 @@ public class LogViewModelFilterTests
     }
 
     [Fact]
+    public async Task Plain_text_filters_by_message_and_exception()
+    {
+        var vm = Docs.Vm();
+
+        vm.QueryText = "payment";
+        await vm.WhenSettledAsync();
+        Assert.False(vm.HasQueryError);
+        Assert.Equal(["Retry for payment", "Payment failed for order 2"], Messages(vm));
+
+        vm.QueryText = "shop.pay";
+        await vm.WhenSettledAsync();
+        Assert.Equal(["Payment failed for order 2"], Messages(vm));
+
+        vm.QueryText = "'payment' and @l = 'Warning'";
+        await vm.WhenSettledAsync();
+        Assert.Equal(["Retry for payment"], Messages(vm));
+    }
+
+    [Fact]
+    public async Task The_first_word_of_a_query_being_typed_does_not_stay_applied_as_text()
+    {
+        var vm = Docs.Vm();
+        vm.QueryText = "@l >= 'Error'";
+        await vm.WhenSettledAsync();
+
+        vm.QueryText = "Elapsed"; // text so far
+        await vm.WhenSettledAsync();
+        Assert.Empty(Messages(vm));
+
+        vm.QueryText = "Elapsed >"; // it was a property: back to the last query
+        await vm.WhenSettledAsync();
+        Assert.True(vm.HasQueryError);
+        Assert.Equal(2, vm.View.Count);
+
+        vm.QueryText = "payment";
+        await vm.WhenSettledAsync();
+        vm.QueryText = "@l =";
+        await vm.WhenSettledAsync();
+        Assert.Equal(["Retry for payment", "Payment failed for order 2"], Messages(vm)); // the text was a search of its own
+
+        vm.QueryText = string.Empty;
+        await vm.WhenSettledAsync();
+        vm.QueryText = "Elapsed";
+        await vm.WhenSettledAsync();
+        vm.QueryText = "Elapsed >";
+        await vm.WhenSettledAsync();
+        Assert.Equal(6, vm.View.Count); // nothing was applied before it
+    }
+
+    [Fact]
     public async Task Other_filters_keep_working_with_the_last_valid_query_while_the_query_is_broken()
     {
         var vm = Docs.Vm();

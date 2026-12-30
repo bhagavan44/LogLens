@@ -123,6 +123,13 @@ public class FormatTests
         Assert.Equal("not (Customer = 'Ann') and SourceContext = 'Shop.Payments'", log.QueryText);
         Assert.Equal([2], log.Events.Select(e => e.Id));
         Assert.Null(log.QueryError);
+
+        log.QueryText = "some text";
+        log.FilterToProperty(customer, exclude: false);
+        await log.WhenSettledAsync();
+
+        Assert.Equal("'some text' and Customer = 'Ann'", log.QueryText);
+        Assert.Null(log.QueryError);
     });
 
     [Fact]

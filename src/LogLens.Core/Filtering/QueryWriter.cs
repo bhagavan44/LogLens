@@ -49,7 +49,10 @@ public static class QueryWriter
         return "'" + text.Replace("'", "''", StringComparison.Ordinal) + "'";
     }
 
-    /// <summary>Adds <paramref name="clause"/> to <paramref name="query"/> with <c>and</c>; the existing query is put in parentheses when needed.</summary>
+    /// <summary>
+    /// Adds <paramref name="clause"/> to <paramref name="query"/> with <c>and</c>; the existing query is put in parentheses when needed, or in
+    /// quotes when it is plain text.
+    /// </summary>
     public static string And(string? query, string clause)
     {
         ArgumentNullException.ThrowIfNull(clause);
@@ -59,6 +62,11 @@ public static class QueryWriter
         }
 
         var trimmed = query.Trim();
+        if (QueryParser.TryParse(trimmed, out var parsed, out _) && parsed!.IsPlainText)
+        {
+            return $"{Quote(trimmed)} and {clause}";
+        }
+
         var needsParentheses = trimmed.Contains(" or ", StringComparison.OrdinalIgnoreCase);
         return needsParentheses ? $"({trimmed}) and {clause}" : $"{trimmed} and {clause}";
     }
