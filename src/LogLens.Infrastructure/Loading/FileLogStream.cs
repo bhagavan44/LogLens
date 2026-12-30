@@ -100,8 +100,9 @@ public sealed class FileLogStream : ILogStream
     private const int HeadSignatureBytes = 256;
 
     /// <summary>
-    /// On Unix a log rotator may create the new file for itself only and set its owner and permissions afterwards, so a file that was being
-    /// read and is now refused is tried again for this long before that is an error.
+    /// A file that was being read and is now refused is tried again for this long before that is an error. On Unix a log rotator may
+    /// create the new file for itself only and set its owner and permissions afterwards. Windows refuses a deleted file while a handle
+    /// to it is still closing, before it reports the file as gone.
     /// </summary>
     private static readonly TimeSpan DeniedGrace = TimeSpan.FromSeconds(5);
 
@@ -514,7 +515,7 @@ public sealed class FileLogStream : ILogStream
             {
                 return new StepResult(StepKind.NoData); // briefly locked or mid-rotation: try again next time
             }
-            catch (UnauthorizedAccessException) when (_decoder is not null && !OperatingSystem.IsWindows()
+            catch (UnauthorizedAccessException) when (_decoder is not null
                                                       && DateTime.UtcNow - (_deniedSince ??= DateTime.UtcNow) < DeniedGrace)
             {
                 return new StepResult(StepKind.NoData);

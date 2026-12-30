@@ -780,7 +780,7 @@ public sealed class FileLogStreamTests : IDisposable
         Assert.Null(h.Error);
     }
 
-    [UnixFact]
+    [Fact]
     public async Task A_new_file_that_may_not_be_read_yet_is_tried_again()
     {
         var path = P("app.log");
@@ -821,8 +821,10 @@ public sealed class FileLogStreamTests : IDisposable
 
         public async Task WaitForRefusals(int count)
         {
+            var deadline = DateTime.UtcNow.AddSeconds(8);
             while (Volatile.Read(ref _refusals) < count)
             {
+                Assert.True(DateTime.UtcNow < deadline, "The refused file was not tried again.");
                 await Task.Delay(10);
             }
         }
