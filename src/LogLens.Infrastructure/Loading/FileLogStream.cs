@@ -115,6 +115,7 @@ public sealed class FileLogStream : ILogStream
     private volatile bool _follow;
     private volatile bool _followRolled = true;
     private volatile bool _disposed;
+    private Dictionary<string, DateTime>? _knownFiles; // see RollPattern.PickSuccessor; used by the producer only
 
     /// <param name="path">A local or UNC path, or an <c>sftp://</c> location read through <paramref name="fileSystem"/>.</param>
     /// <param name="options">How the file is read.</param>
@@ -343,7 +344,7 @@ public sealed class FileLogStream : ILogStream
             }
 
             // Caught up with the file: follow a rolling log to its next file.
-            if (step.Kind == StepKind.NoData && _follow && _followRolled && reader.TryFindSuccessor(out var nextPath))
+            if (step.Kind == StepKind.NoData && _follow && _followRolled && reader.TryFindSuccessor(ref _knownFiles, out var nextPath))
             {
                 await Emit(reader.CloseBatch(initialLoadComplete: false));
                 await Emit(new SwitchedBatch(nextPath!));
@@ -612,7 +613,7 @@ public sealed class FileLogStream : ILogStream
             return new(string.Empty, delta, _position, _position, false, Path, EncodingName, Format: ParsedFormat);
         }
 
-        public bool TryFindSuccessor(out string? nextPath)
+        public bool TryFindSuccessor(ref Dictionary<string, DateTime>? known, out string? nextPath)
         {
             nextPath = null;
             if (_pattern is null)
@@ -631,8 +632,19 @@ public sealed class FileLogStream : ILogStream
             {
                 var directory = _fs.GetFolder(Path)!;
                 var candidates = _fs.ListFiles(directory).ToList();
-                var next = RollPattern.PickSuccessor(_pattern, FileName(Path), _fs.GetCreatedUtc(Path), candidates,
-                    caseSensitive: IsCaseSensitive(Path));
+                var caseSensitive = IsCaseSensitive(Path);
+                var created = _fs.GetCreatedUtc(Path);
+                var next = RollPattern.PickSuccessor(_pattern, FileName(Path), created, candidates, known, caseSensitive);
+                if (known is null)
+                {
+                    known = new(caseSensitive ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase);
+                    foreach (var file in candidates)
+                    {
+                        known[file.Name] = file.CreatedUtc;
+                    }
+                }
+
+                known[FileName(Path)] = created; // read to its end
                 if (next is null)
                 {
                     return false;

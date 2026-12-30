@@ -80,12 +80,18 @@ public static class RollPattern
 
     /// <summary>
     /// The file to switch to, or null to stay. A candidate must match the pattern (<see cref="FromFileName"/>) and sort after the current name
-    /// (date-stamped rolls sort ascending); the greatest such name wins. If none sorts later, a file created after the current one wins instead.
+    /// (date-stamped rolls sort ascending). If none does, a file created after the current one is taken: a counter started again.
     /// </summary>
+    /// <param name="known">
+    /// Null the first time a tail looks: of the files that are there already the latest is taken, so that following an old log doesn't read
+    /// everything written since. After that, the files that were there then and those read so far, with their creation times: every other file
+    /// is new and is taken in its turn, so none is skipped, and a known one only when it was created again.
+    /// </param>
     public static string? PickSuccessor(Regex pattern, string currentName, DateTime currentCreatedUtc, IEnumerable<RollCandidate> candidates,
-        bool caseSensitive = false)
+        IReadOnlyDictionary<string, DateTime>? known = null, bool caseSensitive = false)
     {
         var comparison = caseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+        var wanted = known is null ? 1 : -1; // the greatest or the smallest of the later ones
         string? byName = null;
         RollCandidate? byAge = null;
         foreach (var c in candidates)
@@ -95,14 +101,20 @@ public static class RollPattern
                 continue;
             }
 
+            var isNewer = c.CreatedUtc > currentCreatedUtc;
+            if (known is not null && known.TryGetValue(c.Name, out var knownCreatedUtc) && (!isNewer || c.CreatedUtc <= knownCreatedUtc))
+            {
+                continue;
+            }
+
             if (string.Compare(c.Name, currentName, comparison) > 0)
             {
-                if (byName is null || string.Compare(c.Name, byName, comparison) > 0)
+                if (byName is null || Math.Sign(string.Compare(c.Name, byName, comparison)) == wanted)
                 {
                     byName = c.Name;
                 }
             }
-            else if (c.CreatedUtc > currentCreatedUtc && (byAge is null || c.CreatedUtc > byAge.Value.CreatedUtc))
+            else if (isNewer && (byAge is null || c.CreatedUtc.CompareTo(byAge.Value.CreatedUtc) == wanted))
             {
                 byAge = c;
             }

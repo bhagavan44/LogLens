@@ -624,6 +624,61 @@ public sealed class FileLogStreamTests : IDisposable
     }
 
     [Fact]
+    public async Task Every_file_that_appears_while_following_is_read_in_order()
+    {
+        File.WriteAllText(P("log20261113.txt"), Lines(0, 0));
+        await using var h = new StreamHarness(P("log20261113.txt")).Start();
+        await h.WaitForLoaded();
+        h.Stream.Follow = true;
+        await Task.Delay(400); // it has looked for a next file and found none
+
+        h.Stream.Follow = false; // so that it finds all of them at once, as after the computer slept
+        await Task.Delay(100);
+        File.WriteAllText(P("log20261113_001.txt"), Lines(1, 1));
+        File.WriteAllText(P("log20261114.txt"), Lines(2, 2));
+        File.WriteAllText(P("log20261115.txt"), Lines(3, 3));
+        h.Stream.Follow = true;
+
+        await h.WaitFor(() => Doc(h).CurrentFilePath == P("log20261115.txt") && Doc(h).Events[^1].Message == "event 3", "the last file");
+        Assert.Equal(["event 0", "event 1", "event 2", "event 3"], h.Messages());
+    }
+
+    [Fact]
+    public async Task Following_an_old_file_goes_straight_to_the_latest_one()
+    {
+        File.WriteAllText(P("log20261113.txt"), Lines(0, 0));
+        File.WriteAllText(P("log20261114.txt"), Lines(1, 1));
+        File.WriteAllText(P("log20261115.txt"), Lines(2, 2));
+        await using var h = new StreamHarness(P("log20261113.txt")).Start();
+        await h.WaitForLoaded();
+        h.Stream.Follow = true;
+
+        await h.WaitFor(() => Doc(h).Events.Count == 2, "the latest file");
+        await Task.Delay(300);
+        Assert.Equal(["event 0", "event 2"], h.Messages());
+    }
+
+    [Fact]
+    public async Task A_counter_that_starts_again_is_followed_once()
+    {
+        File.WriteAllText(P("app-008.log"), Lines(8, 8));
+        File.WriteAllText(P("app-009.log"), Lines(9, 9));
+        await using var h = new StreamHarness(P("app-009.log")).Start();
+        await h.WaitForLoaded();
+        h.Stream.Follow = true;
+        await Task.Delay(400);
+
+        File.WriteAllText(P("app-001.log"), Lines(10, 10));
+        await h.WaitFor(() => Doc(h).Events.Count >= 2, "the file with the first number");
+        await Task.Delay(400); // app-009.log sorts after app-001.log, but it has been read
+        Assert.Equal(["event 9", "event 10"], h.Messages());
+
+        File.WriteAllText(P("app-002.log"), Lines(11, 11));
+        await h.WaitFor(() => Doc(h).Events.Count >= 3, "the file after it");
+        Assert.Equal(["event 9", "event 10", "event 11"], h.Messages());
+    }
+
+    [Fact]
     public async Task Another_log_in_the_folder_is_not_taken_for_the_next_file()
     {
         File.WriteAllText(P("log-20261113.txt"), Lines(0, 1));

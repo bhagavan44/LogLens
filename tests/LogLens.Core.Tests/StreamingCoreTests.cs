@@ -61,6 +61,10 @@ public class RollPatternTests
     private static string? Next(string current, params RollCandidate[] candidates)
         => RollPattern.PickSuccessor(RollPattern.FromFileName(current)!, current, T0, candidates);
 
+    // Once the tail has looked before, and these files were there or have been read.
+    private static string? NextAfter(RollCandidate[] known, string current, params RollCandidate[] candidates)
+        => RollPattern.PickSuccessor(RollPattern.FromFileName(current)!, current, T0, candidates, known.ToDictionary(k => k.Name, k => k.CreatedUtc));
+
     [Theory]
     [InlineData("log*.txt", "log20261114.txt", true)]
     [InlineData("log*.txt", "LOG20261114.TXT", true)]
@@ -74,7 +78,7 @@ public class RollPatternTests
     private static readonly DateTime T0 = new(2026, 11, 13, 0, 0, 0, DateTimeKind.Utc);
 
     [Fact]
-    public void The_greatest_later_name_wins()
+    public void At_first_the_greatest_later_name_wins()
     {
         var next = Next("log20261113.txt",
             new RollCandidate("log20261113.txt", T0),
@@ -84,6 +88,32 @@ public class RollPatternTests
             new RollCandidate("other.txt", T0.AddDays(5)));
 
         Assert.Equal("log20261115.txt", next);
+    }
+
+    [Fact]
+    public void New_files_are_taken_one_after_the_other()
+        => Assert.Equal("log20261113_001.txt", NextAfter([new RollCandidate("log20261113.txt", T0)], "log20261113.txt",
+            new RollCandidate("log20261115.txt", T0.AddDays(2)),
+            new RollCandidate("log20261113_001.txt", T0.AddHours(1)),
+            new RollCandidate("log20261114.txt", T0.AddDays(1))));
+
+    [Fact]
+    public void A_counter_that_started_again_does_not_go_back_to_files_already_read()
+    {
+        RollCandidate[] known = [new("app-002.log", T0.AddDays(-7)), new("app-009.log", T0.AddMinutes(-1))];
+        Assert.Equal("app-001.log", NextAfter(known, "app-009.log",
+            new RollCandidate("app-002.log", T0.AddMinutes(2)), new RollCandidate("app-001.log", T0.AddMinutes(1))));
+        Assert.Null(NextAfter(known, "app-001.log",
+            new RollCandidate("app-002.log", T0.AddDays(-7)), new RollCandidate("app-009.log", T0.AddMinutes(-1))));
+        Assert.Equal("app-002.log", NextAfter(known, "app-001.log", // written again
+            new RollCandidate("app-002.log", T0.AddMinutes(1)), new RollCandidate("app-009.log", T0.AddMinutes(-1))));
+    }
+
+    [Fact]
+    public void Files_of_a_copied_folder_are_not_new_whatever_order_they_were_copied_in()
+    {
+        RollCandidate[] files = [new("log20261115.txt", T0), new("log20261113.txt", T0.AddSeconds(1)), new("log20261114.txt", T0.AddSeconds(2))];
+        Assert.Null(NextAfter(files, "log20261115.txt", files));
     }
 
     [Fact]

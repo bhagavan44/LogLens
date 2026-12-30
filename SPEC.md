@@ -192,7 +192,8 @@ the view, and a hidden pane stays hidden.
 - **FR-T3** **Rolling files**: follow the next file of a rolling log (`log20261113.txt` →
   `log20261114.txt`). Only the date, the size-roll number or the counter of the name may differ, so another log in
   the folder (`log-errors-20261113.txt`) is never taken for it; a short number joined to a word (`server1.log`) is part
-  of the name. A truncated or replaced file is re-read from the start.
+  of the name. Every file that appears while following is read in its turn; of the later files that are there when
+  following starts, only the latest is read. A truncated or replaced file is re-read from the start.
 - **FR-T4** Active filters apply to incoming events.
 - **FR-T5** Pause / resume; events keep buffering while paused.
 - **FR-T6** A partial last line is held back until its newline arrives.
