@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace LogLens.Core.Streaming;
 
 /// <summary>A file in the log folder that might be the successor of the one being followed.</summary>
@@ -9,65 +11,78 @@ public readonly record struct RollCandidate(string Name, DateTime CreatedUtc);
 /// </summary>
 public static class RollPattern
 {
-    // A run of this many digits is taken to be a date stamp (yyyyMMdd, yyyyMMddHH …) rather than part of a name like "api2".
-    private const int DateStampDigits = 6;
+    // What may follow a date: the number of a size roll or a time of day (log20261113_001, log-2026-11-13T09).
+    private const string Sequence = "(?:[-_.T][0-9]+)*";
+
+    // A run of six digits or more is a date stamp (yyyyMMdd, yyyyMMddHH …) rather than part of a name like "api2".
+    private static readonly Regex DateStamp = new("[0-9]{6,}", RegexOptions.CultureInvariant);
+
+    // 2026-11-13, 2026-11 or 13-11-2026, also with '.' or '_'.
+    private static readonly Regex SeparatedDate = new(
+        @"(?<![0-9])(?:[0-9]{4}([-_.])[0-9]{1,2}(?:\1[0-9]{1,2})?|[0-9]{1,2}([-_.])[0-9]{1,2}\2[0-9]{4})(?![0-9])", RegexOptions.CultureInvariant);
+
+    // A counter stands apart from the name or has at least three digits. A short number joined to a word is part of the name: server1.log and
+    // server2.log are the logs of two servers, not one log that rolled.
+    private static readonly Regex Counter = new("(?:(?<=^|[-_.])[0-9]+|[0-9]{3,})(?![0-9])", RegexOptions.CultureInvariant);
+
+    private static readonly Regex LeadingSequence = new("^" + Sequence, RegexOptions.CultureInvariant);
 
     /// <summary>
-    /// A glob for sibling files: everything before the date stamp, then <c>*</c>, then the extension. The date stamp is the first run of at
-    /// least six digits; if there is none, the first digit of any kind.
-    /// <c>log20261113.txt</c> → <c>log*.txt</c>; <c>viewer-20261113_001.txt</c> → <c>viewer-*.txt</c>; <c>live2-20261113.txt</c> → <c>live2-*.txt</c>
-    /// (so it doesn't swallow an unrelated <c>live20261113.txt</c>); <c>log-2026-11-13.txt</c> → <c>log-*.txt</c>; <c>app-001.log</c> → <c>app-*.log</c>.
-    /// Null when the name has no digits (a log such as <c>app.log</c> that is rotated by renaming is handled by truncation detection instead).
+    /// Matches the names of the files that belong to the same rolling log as <paramref name="fileName"/>: only the date, the number of a size
+    /// roll or the counter may differ, all other text is the same. So <c>log-20261113.txt</c> goes with <c>log-20261114.txt</c> and
+    /// <c>log-20261113_001.txt</c>, but not with <c>log-errors-20261113.txt</c>, which is another log in the same folder.
+    /// Null when the name has no date or counter (a log such as <c>app.log</c> that is rotated by renaming is handled by truncation detection
+    /// instead).
     /// </summary>
-    public static string? FromFileName(string fileName)
+    public static Regex? FromFileName(string fileName, bool caseSensitive = false)
     {
+        ArgumentNullException.ThrowIfNull(fileName);
         var extension = Path.GetExtension(fileName);
         var stem = fileName[..^extension.Length];
 
-        var start = FirstDigitRunOfAtLeast(stem, DateStampDigits);
-        if (start < 0)
+        string varying;
+        var isDate = true;
+        var stamp = SeparatedDate.Match(stem); // first: the time in log-2026-11-13-090000.txt has six digits too
+        if (stamp.Success)
         {
-            start = stem.AsSpan().IndexOfAnyInRange('0', '9');
+            varying = string.Concat(stamp.Value.Split('-', '_', '.').Select((part, i) =>
+                (i == 0 ? string.Empty : "[-_.]") + (part.Length == 4 ? "[0-9]{4}" : "[0-9]{1,2}")));
+        }
+        else if ((stamp = DateStamp.Match(stem)).Success)
+        {
+            varying = $"[0-9]{{{stamp.Length}}}";
+        }
+        else if (Counter.Matches(stem).LastOrDefault() is { } counter)
+        {
+            stamp = counter;
+            isDate = false;
+            varying = "[0-9]+"; // app-9.log is followed by app-10.log
+        }
+        else
+        {
+            return null;
         }
 
-        return start < 0 ? null : string.Concat(stem.AsSpan(0, start), "*", extension);
-    }
-
-    private static int FirstDigitRunOfAtLeast(string text, int length)
-    {
-        var runStart = -1;
-        for (var i = 0; i <= text.Length; i++)
+        var rest = stem[(stamp.Index + stamp.Length)..];
+        if (isDate)
         {
-            var isDigit = i < text.Length && text[i] is >= '0' and <= '9';
-            if (isDigit)
-            {
-                if (runStart < 0)
-                {
-                    runStart = i;
-                }
-            }
-            else
-            {
-                if (runStart >= 0 && i - runStart >= length)
-                {
-                    return runStart;
-                }
-
-                runStart = -1;
-            }
+            varying += Sequence;
+            rest = rest[LeadingSequence.Match(rest).Length..];
         }
 
-        return -1;
+        return new Regex(
+            $@"\A{Regex.Escape(stem[..stamp.Index])}{varying}{Regex.Escape(rest + extension)}\z",
+            RegexOptions.CultureInvariant | (caseSensitive ? RegexOptions.None : RegexOptions.IgnoreCase));
     }
 
     /// <summary>Case-insensitive match supporting <c>*</c> (any run of characters) and <c>?</c> (one character).</summary>
-    public static bool Matches(string pattern, string fileName) => Match(pattern, 0, fileName, 0, caseSensitive: false);
+    public static bool Matches(string pattern, string fileName) => Match(pattern, 0, fileName, 0);
 
     /// <summary>
-    /// The file to switch to, or null to stay. A candidate must match the pattern and sort after the current name (date-stamped rolls
-    /// sort ascending); the greatest such name wins. If none sorts later, a file created after the current one wins instead.
+    /// The file to switch to, or null to stay. A candidate must match the pattern (<see cref="FromFileName"/>) and sort after the current name
+    /// (date-stamped rolls sort ascending); the greatest such name wins. If none sorts later, a file created after the current one wins instead.
     /// </summary>
-    public static string? PickSuccessor(string pattern, string currentName, DateTime currentCreatedUtc, IEnumerable<RollCandidate> candidates,
+    public static string? PickSuccessor(Regex pattern, string currentName, DateTime currentCreatedUtc, IEnumerable<RollCandidate> candidates,
         bool caseSensitive = false)
     {
         var comparison = caseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
@@ -75,7 +90,7 @@ public static class RollPattern
         RollCandidate? byAge = null;
         foreach (var c in candidates)
         {
-            if (string.Equals(c.Name, currentName, comparison) || !Match(pattern, 0, c.Name, 0, caseSensitive))
+            if (string.Equals(c.Name, currentName, comparison) || !pattern.IsMatch(c.Name))
             {
                 continue;
             }
@@ -96,7 +111,7 @@ public static class RollPattern
         return byName ?? byAge?.Name;
     }
 
-    private static bool Match(string pattern, int p, string text, int t, bool caseSensitive)
+    private static bool Match(string pattern, int p, string text, int t)
     {
         while (p < pattern.Length)
         {
@@ -115,7 +130,7 @@ public static class RollPattern
 
                 for (var i = t; i <= text.Length; i++)
                 {
-                    if (Match(pattern, p, text, i, caseSensitive))
+                    if (Match(pattern, p, text, i))
                     {
                         return true;
                     }
@@ -124,7 +139,7 @@ public static class RollPattern
                 return false;
             }
 
-            if (t >= text.Length || (c != '?' && !SameCharacter(c, text[t], caseSensitive)))
+            if (t >= text.Length || (c != '?' && !SameCharacter(c, text[t])))
             {
                 return false;
             }
@@ -136,6 +151,6 @@ public static class RollPattern
         return t == text.Length;
     }
 
-    private static bool SameCharacter(char left, char right, bool caseSensitive)
-        => left == right || (!caseSensitive && char.ToUpperInvariant(left) == char.ToUpperInvariant(right));
+    private static bool SameCharacter(char left, char right)
+        => left == right || char.ToUpperInvariant(left) == char.ToUpperInvariant(right);
 }

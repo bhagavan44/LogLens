@@ -8,7 +8,9 @@ follows the newest event while it is in view; scroll up to read and the new even
 and shows them all when you resume. Filters and the find bar apply to new events too.
 
 A **rolling log** (`log20261113.txt` → `log20261114.txt`, or `app-001.log` → `app-002.log`) is followed
-to its next file in the same folder; turn this off with *View ▸ Follow the next file of a rolling log*.
+to its next file in the same folder. Only the date or number may differ, so `log-errors-20261113.txt` and
+`server2.log` are not mistaken for the next file of `log-20261113.txt` or `server1.log`.
+Turn this off with *View ▸ Follow the next file of a rolling log*.
 A file that gets shorter or is replaced is read again from the start, and a file that disappears is
 waited for until it is back.
 

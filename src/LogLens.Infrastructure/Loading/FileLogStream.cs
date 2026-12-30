@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Channels;
 using LogLens.Core;
 using LogLens.Core.Formats;
@@ -466,7 +467,7 @@ public sealed class FileLogStream : ILogStream
         private readonly ILogFileSystem _fs;
         private readonly StreamOptions _options;
         private readonly byte[] _buffer;
-        private readonly string? _pattern;
+        private readonly Regex? _pattern;
         private readonly ILogFormat _format;
         private Decoder? _decoder;
         private long _position;
@@ -485,7 +486,7 @@ public sealed class FileLogStream : ILogStream
             _nextChunk = Math.Clamp(options.FirstChunkBytes, 4, _buffer.Length);
             Parser = parser ?? options.Format.CreateParser(path);
             InitialDone = continuing;
-            _pattern = RollPattern.FromFileName(FileName(path));
+            _pattern = RollPattern.FromFileName(FileName(path), IsCaseSensitive(path));
         }
 
         public string Path { get; }
@@ -631,7 +632,7 @@ public sealed class FileLogStream : ILogStream
                 var directory = _fs.GetFolder(Path)!;
                 var candidates = _fs.ListFiles(directory).ToList();
                 var next = RollPattern.PickSuccessor(_pattern, FileName(Path), _fs.GetCreatedUtc(Path), candidates,
-                    caseSensitive: RemoteLocation.IsRemote(Path) || !LocalPath.IgnoresCase);
+                    caseSensitive: IsCaseSensitive(Path));
                 if (next is null)
                 {
                     return false;
@@ -655,6 +656,8 @@ public sealed class FileLogStream : ILogStream
             var format = ParsedFormat ?? _options.Format;
             return new(_fs, nextPath, _options, format.CreateParser(nextPath, Parser.EndOffset, Parser.CommittedId), continuing: true, format);
         }
+
+        private static bool IsCaseSensitive(string path) => RemoteLocation.IsRemote(path) || !LocalPath.IgnoresCase;
 
         private void Initialise(Stream stream)
         {

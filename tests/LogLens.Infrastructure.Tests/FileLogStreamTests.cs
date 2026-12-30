@@ -624,6 +624,22 @@ public sealed class FileLogStreamTests : IDisposable
     }
 
     [Fact]
+    public async Task Another_log_in_the_folder_is_not_taken_for_the_next_file()
+    {
+        File.WriteAllText(P("log-20261113.txt"), Lines(0, 1));
+        File.WriteAllText(P("log-errors-20261113.txt"), Lines(90, 91));
+        await using var h = new StreamHarness(P("log-20261113.txt")).Start();
+        await h.WaitForLoaded();
+        h.Stream.Follow = true;
+        await Task.Delay(400);
+        Assert.Empty(h.Read(() => h.Batches.OfType<SwitchedBatch>().ToList()));
+
+        File.WriteAllText(P("log-20261114.txt"), Lines(2, 3));
+        await h.WaitFor(() => Doc(h).Events.Count == 4, "the next day's events");
+        Assert.Equal(["event 0", "event 1", "event 2", "event 3"], h.Messages());
+    }
+
+    [Fact]
     public async Task Rolling_can_be_switched_off()
     {
         File.WriteAllText(P("log20261113.txt"), Lines(0, 1));
