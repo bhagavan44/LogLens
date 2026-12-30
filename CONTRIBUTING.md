@@ -113,28 +113,44 @@ breaking changes with `!` (`feat!: ...`) or a `BREAKING CHANGE:` footer.
 
 ## Pull request review
 
-- CI builds the solution, runs the unit tests, and builds and starts the packages on Windows, Linux and macOS, on
-  every pull request that is not a draft and on `main`. The macOS jobs wait until a maintainer selects **Review
-  deployments** on the workflow run and approves them.
+- The **PR** workflow builds the solution, runs the unit tests, and builds and starts the packages on Windows and Linux,
+  on every pull request that is not a draft. The ruleset of `main` requires one check, `test / required`, which passes
+  when every job that the change needs has passed.
+- To test macOS before a merge, use **Actions → PR → Run workflow** on the branch. The macOS jobs there and on a release
+  wait until a maintainer selects **Review deployments** on the workflow run and approves them.
 - Keep pull requests small and focused; they get reviewed faster.
 - Be ready to make changes after review. Once approved, the pull request is squash-merged into
   `main`.
 
 ## Releases
 
+Three workflows run one after the other. They share the tests in [test.yml](.github/workflows/test.yml) and the steps in
+`.github/actions`.
+
+| Workflow | Starts on | Does |
+| --- | --- | --- |
+| **PR** | A pull request that is not a draft | Tests, and builds and starts the packages |
+| **Main** | A push to `main` | The same. It keeps the release pull request up to date, and publishes a release when that merges and its tests pass |
+| **Release** | A published release | Builds and attaches the packages, then submits to the [Microsoft Store](build/store-update.md) and winget |
+
 Releases are automated with [release-please](https://github.com/googleapis/release-please). It
 reads the conventional commits on `main` and keeps a release pull request open that bumps the
-version and updates [CHANGELOG.md](CHANGELOG.md). Merging it tags the release.
+version and updates [CHANGELOG.md](CHANGELOG.md). Merging it tags and publishes the release once the tests pass.
 
-The Release workflow then waits for CI's Linux x64 and Windows x64 checks on that commit, builds the packages and attaches
-them with a SHA-256 checksum for each and a record of where they were built. If a check failed, run it again in CI, then
-run the failed jobs of the Release run again. Windows, Linux and macOS publish independently. Approve the macOS jobs here
-too, best once those of CI are done, as they then skip the tests that passed.
+If a test fails after that merge, nothing is published: run the failed jobs of the **Main** run again. If the commit
+itself is broken, merge the fix and wait for its **Main** run to pass. Then publish the release by hand, with the version
+of the release pull request as its tag and the fix as its target, and change the label of the release pull request from
+`autorelease: pending` to `autorelease: tagged`.
+
+The Release workflow builds the packages and attaches them with a SHA-256 checksum for each and a record of where they
+were built. It skips the tests that passed on `main`, which does not test on macOS, so the macOS jobs run the tests first.
+Approve them on the workflow run. Windows, Linux and macOS publish independently.
 
 To add missing packages to an existing release, use **Actions → Release → Run workflow** on `main` and enter its tag, for
 example `v1.5.1`. A published file is never replaced.
 
-The winget submission then waits until the owner approves the `winget` environment on the workflow run.
+The winget submission waits until the owner approves the `winget` environment on the workflow run. That environment has to
+allow deployments from `v*` tags, as `microsoft-store` does.
 
 The macOS app is signed ad hoc, and macOS warns about it. With an Apple Developer certificate, set the
 secrets listed in [package.yml](.github/workflows/package.yml), and the app is signed and notarised.

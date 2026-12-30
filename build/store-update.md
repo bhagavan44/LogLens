@@ -1,15 +1,15 @@
 # Approving a Log Lens Store update
 
-Publishing a stable GitHub release starts the **Store** workflow. It first waits for CI's Linux x64 and
-both Windows checks on the released commit, and runs no tests itself. If a check failed or has no result,
-run it again in CI, then all jobs of the **Store** run. Preparation follows. The tag must be `vMAJOR.MINOR.PATCH`,
+Publishing a stable GitHub release starts the **Release** workflow. Its **store** jobs start once the Windows
+packages are attached. They run no tests: those passed on `main` before the release was published, or else in the
+Windows jobs of the same run. The tag must be `vMAJOR.MINOR.PATCH`,
 point to a commit on `main` containing the workflow and packaging scripts, and match
 `Directory.Build.props`. Drafts and prereleases do not build. A tag push alone does nothing.
 
 Release Please publishes with the `RELEASE_PLEASE_TOKEN` repository secret. GitHub
 [suppresses downstream workflow runs](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow)
-for releases published with the default `GITHUB_TOKEN`, which is the fallback when the secret is
-missing: the release succeeds, but this workflow does not start. Use a fine-grained personal access
+for releases published with the default `GITHUB_TOKEN`, so the **Main** workflow refuses to publish when
+the secret is missing. Use a fine-grained personal access
 token for this repository with read and write access to Contents, Issues and Pull requests, and
 renew it before it expires. There is no manual dispatch or push fallback.
 
@@ -36,5 +36,6 @@ renew it before it expires. There is no manual dispatch or push fallback.
    comment blocks submission before Store authentication.
 3. Before uploading, the workflow reads the published package version from the Store and
    stops unless the release is strictly newer. There is no version to set by hand.
-4. For a retry, check Partner Center first, rerun all jobs and approve the new attempt.
+4. For a retry, check Partner Center first, rerun the **store / package** job of the **Release** run, which also
+   runs the submission again, and approve the new attempt.
    A submission-only rerun cannot reuse an earlier preparation or approval.
