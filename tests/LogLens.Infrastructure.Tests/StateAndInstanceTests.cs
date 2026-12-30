@@ -179,6 +179,14 @@ public class AppPathsTests
     }
 }
 
+/// <summary>
+/// Run on their own: a launch gives the running instance three seconds to answer, and its server needs a thread-pool thread, which
+/// tests running alongside can hold for longer than that.
+/// </summary>
+[CollectionDefinition(nameof(SingleInstanceTests), DisableParallelization = true)]
+public sealed class SingleInstanceCollection;
+
+[Collection(nameof(SingleInstanceTests))]
 public sealed class SingleInstanceTests : IDisposable
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("loglens-instance-").FullName;
