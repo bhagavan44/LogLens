@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.6.1](https://github.com/bhagavan44/LogLens/compare/v1.6.0...v1.6.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* keep following a log that Windows refuses while it is being deleted ([#78](https://github.com/bhagavan44/LogLens/issues/78)) ([b8c60e5](https://github.com/bhagavan44/LogLens/commit/b8c60e5c38269332349d1396c96052e1fe99fae0))
+
+
+### Documentation
+
+* split the user guide and add platform installation instructions ([#75](https://github.com/bhagavan44/LogLens/issues/75)) ([ea5f582](https://github.com/bhagavan44/LogLens/commit/ea5f58237d2e0c5d22297e3b89e10c80d8f63bd6))
+
 ## [1.6.0](https://github.com/bhagavan44/LogLens/compare/v1.5.1...v1.6.0) (2026-12-29)
 
 
