@@ -1,0 +1,20 @@
+name: Build
+description: Installs the .NET SDK and makes a Release build of the solution. Check out the source first.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      with:
+        global-json-file: global.json
+    # What LogLens needs of a desktop (README), and a virtual display to start it on.
+    - name: Install desktop libraries
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends libfontconfig1 libice6 libsm6 libx11-6 xauth xvfb
+    - shell: pwsh
+      run: dotnet restore LogLens.sln
+    - shell: pwsh
+      run: dotnet build LogLens.sln -c Release --no-restore

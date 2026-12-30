@@ -12,6 +12,10 @@ on:
         description: 'JSON list of { "os", "runtime" }'
         type: string
         required: true
+      tested:
+        description: Whether the tests passed on the commit
+        type: boolean
+        required: true
     # Optional: with these the app is signed with a Developer ID certificate and notarized by Apple. Without, the
     # signature is ad hoc and macOS blocks the first launch.
     secrets:
@@ -38,10 +42,9 @@ jobs:
     name: ${{ matrix.runtime }}
     runs-on: ${{ matrix.os }}
     environment: ${{ startsWith(matrix.os, 'macos') && 'macos-approval' || '' }}
-    timeout-minutes: ${{ startsWith(matrix.os, 'macos') && 45 || 45 }}
+    timeout-minutes: 45
     permissions:
       contents: write
-      checks: read
       id-token: write
       attestations: write
       artifact-metadata: write
@@ -51,6 +54,7 @@ jobs:
     defaults:
       run:
         shell: pwsh
+    # The source is that of the tag, which can be too old to have the actions in .github/actions.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -73,24 +77,9 @@ jobs:
           $version = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
           if ("v$version" -cne $env:TAG) { throw "Version $version does not match $env:TAG" }
 
-      - name: Test what CI did not
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CHECK: desktop (${{ matrix.os }}, ${{ matrix.runtime }})
-        run: |
-          $tested = $false
-          # A job of CI can still be running or waiting for approval. Only a finished one counts.
-          if ($env:GITHUB_EVENT_NAME -eq 'push') {
-            $commit = git rev-parse HEAD
-            $result = gh api -X GET "repos/$env:GITHUB_REPOSITORY/commits/$commit/check-runs" -f check_name="$env:CHECK" `
-              -f filter=latest --jq '.check_runs[0].conclusion // ""'
-            $tested = !$LASTEXITCODE -and $result -eq 'success'
-          }
-          Write-Host "Tested by CI: $tested"
-          if (!$tested) {
-            dotnet test LogLens.sln -c Release
-            if ($LASTEXITCODE) { throw 'Tests failed' }
-          }
+      - name: Run the tests that main did not
+        if: ${{ !inputs.tested }}
+        run: dotnet test LogLens.sln -c Release
 
       - name: Set up signing
         if: runner.os == 'macOS'
