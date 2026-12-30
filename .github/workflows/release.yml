@@ -144,16 +144,22 @@ jobs:
         shell: pwsh
         env:
           TAG: ${{ needs.release-please.outputs.tag }}
-          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          # The name wingetcreate reads. As an argument, the token could be logged.
+          WINGET_CREATE_GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          # wingetcreate gets the token, so it is a fixed release. Update both together.
+          WINGETCREATE_VERSION: 1.28.1.0
+          WINGETCREATE_SHA256: 63d980ba79e97042395bd6eb5992c2db9e01e9e7a8a22958a95c288f27310413
         run: |
-          if (-not $env:WINGET_TOKEN) {
+          if (-not $env:WINGET_CREATE_GITHUB_TOKEN) {
             Write-Host '::warning::WINGET_TOKEN is not set; skipping the winget submission.'
             exit 0
           }
           $version = $env:TAG.TrimStart('v')
           $base = "https://github.com/bhagavan44/LogLens/releases/download/$env:TAG"
-          Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
+          Invoke-WebRequest "https://github.com/microsoft/winget-create/releases/download/v$env:WINGETCREATE_VERSION/wingetcreate.exe" `
+            -OutFile wingetcreate.exe
+          if ((Get-FileHash wingetcreate.exe -Algorithm SHA256).Hash -ne $env:WINGETCREATE_SHA256) { throw 'wingetcreate checksum mismatch' }
           ./wingetcreate.exe update bhagavan44.LogLens --version $version `
             --urls "$base/LogLens-$version-win-x64.exe|x64" "$base/LogLens-$version-win-arm64.exe|arm64" `
-            --submit --token $env:WINGET_TOKEN
+            --submit
           if ($LASTEXITCODE -ne 0) { throw "wingetcreate failed ($LASTEXITCODE)" }
