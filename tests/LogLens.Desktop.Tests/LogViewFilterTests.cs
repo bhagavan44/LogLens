@@ -30,6 +30,30 @@ public sealed class LogViewFilterTests : LogViewTest
         Assert.True(Grid(view).IsFocused);
     }
 
+    [AvaloniaTheory]
+    [InlineData(ThemePreference.Light)]
+    [InlineData(ThemePreference.Dark)]
+    public async Task Typing_plain_text_filters_the_list_without_an_error_or_suggestions(ThemePreference theme)
+    {
+        var (window, view) = await Open(WriteStructuredLog(), theme);
+        Assert.Contains("type text", QueryText(view).PlaceholderText, StringComparison.Ordinal);
+        Render(window, $"log-query-empty-{theme}");
+
+        await Type(window, "order ");
+        Assert.False(Suggestions(view).IsOpen);
+        await Type(window, "17");
+        Assert.False(Suggestions(view).IsOpen);
+        await WaitFor(() => Grid(view).RowCount == 1);
+        Render(window, $"log-query-text-{theme}");
+        Assert.False(view.ViewModel.HasQueryError);
+
+        Press(window, Key.Escape);
+        await Type(window, "not shipped");
+        await WaitFor(() => view.ViewModel.HasQueryError);
+        Render(window, $"log-query-text-error-{theme}");
+        Assert.Contains("quotes", Part<TextBlock>(view, "QueryErrorText").Text, StringComparison.Ordinal);
+    }
+
     [AvaloniaFact]
     public async Task An_invalid_query_says_why_and_keeps_the_last_valid_one()
     {

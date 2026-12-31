@@ -21,6 +21,7 @@ public sealed partial class LogViewModel
     private CancellationTokenSource? _queueCancellation;
     private Task _lastQueuedApply = Task.CompletedTask;
     private CompiledQuery? _lastGoodQuery;
+    private CompiledQuery? _lastExpression; // the last valid query that was not plain text
     private CompiledQuery? _appliedQuery;
     private FilterSpec? _appliedSpec;
     private string? _slowQueryText;
@@ -436,7 +437,7 @@ public sealed partial class LogViewModel
         if (string.IsNullOrWhiteSpace(QueryText))
         {
             QueryError = null;
-            query = _lastGoodQuery = null;
+            query = _lastGoodQuery = _lastExpression = null;
         }
         else if (QueryText == _slowQueryText)
         {
@@ -448,11 +449,21 @@ public sealed partial class LogViewModel
         {
             QueryError = null;
             _lastGoodQuery = query;
+            if (query is { IsPlainText: false })
+            {
+                _lastExpression = query;
+            }
         }
         else
         {
             QueryError = string.Create(CultureInfo.InvariantCulture, $"{error.Message}  (at position {error.Position + 1})");
             query = _lastGoodQuery;
+
+            // "Elapsed" reads as text until "Elapsed >" shows it was the start of a query: that text was never searched for on purpose.
+            if (query is { IsPlainText: true } && QueryText.TrimStart().StartsWith(query.Text.Trim(), StringComparison.Ordinal))
+            {
+                query = _lastExpression;
+            }
         }
 
         return new FilterSpec
@@ -479,6 +490,11 @@ public sealed partial class LogViewModel
         if (spec.Query is { TooSlow: true } slow)
         {
             _slowQueryText = slow.Text;
+            if (ReferenceEquals(_lastExpression, slow))
+            {
+                _lastExpression = null;
+            }
+
             if (ReferenceEquals(_lastGoodQuery, slow))
             {
                 _lastGoodQuery = _appliedQuery is { TooSlow: false } applied && !ReferenceEquals(applied, slow) ? applied : null;

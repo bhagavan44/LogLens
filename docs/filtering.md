@@ -13,7 +13,12 @@ narrow window.
 - **Time**: the last 5 minutes … 24 hours of the log (counted back from its last event), ± 30 s …
   1 hour around the selected event, or a custom *From* / *To* range. A time without a date, such as
   `08:15`, uses the date of the first event.
-- **Query** (Ctrl+L): a small expression language over `@l` (level), `@t` (timestamp), `@m`
+- **Query** (Ctrl+L): type any text, such as `payment failed`, to show the events whose message or
+  exception contains it, ignoring case. In quotes, text can be part of a query:
+  `'payment failed' and @l >= 'Error'`, or `not 'health check'`. Text that could also be meant as a query,
+  such as `not found`, `read and write` or `Charge(order)`, isn't guessed at: a message asks you to put it in
+  quotes (`'not found'`).
+  For more, there is a small expression language over `@l` (level), `@t` (timestamp), `@m`
   (message), `@x` (exception) and, in structured logs, `@mt` (message template) and properties by name,
   for example `@l >= 'Warning' and @m like '%payment%'`, `exists(@x) and @t >= '2026-11-13 10:00'` or
   `Elapsed > 500 and SourceContext like 'Shop.%'`. A dotted name reaches into a structure

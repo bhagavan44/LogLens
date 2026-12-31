@@ -21,6 +21,9 @@ public sealed class CompiledQuery(string text, Func<LogEvent, bool> predicate, I
 
     public Func<LogEvent, bool> Predicate { get; } = predicate;
 
+    /// <summary>The query is words to find, not an expression.</summary>
+    public bool IsPlainText { get; init; }
+
     /// <summary>One of its regular expressions timed out too often and no longer matches anything (NFR-10): the results are not to be trusted.</summary>
     public bool TooSlow => _expressions.Any(e => e.TooSlow);
 }
@@ -31,6 +34,7 @@ public sealed class CompiledQuery(string text, Func<LogEvent, bool> predicate, I
 /// <c>@p['Any name']</c>). Operators: <c>= != &lt; &lt;= &gt; &gt;=</c>, <c>in [...]</c>, <c>like</c> (<c>%</c> and <c>_</c> wildcards),
 /// <c>contains</c>, <c>startswith</c>, <c>endswith</c>, <c>matches</c> (regex), <c>exists(field)</c>, combined with <c>and</c>, <c>or</c>,
 /// <c>not</c> and parentheses. Values: text in quotes, numbers, <c>true</c>, <c>false</c>, <c>null</c>. Text comparisons ignore case.
+/// Text in quotes on its own finds the events whose message or exception contains it, and so does a whole query that is just words.
 /// </summary>
 /// <example><c>@l in ['Error','Fatal'] and @m like '%payment%' and @t &gt;= '2026-11-13 08:00' and Elapsed &gt; 500</c></example>
 public static class QueryParser
@@ -57,10 +61,47 @@ public static class QueryParser
         }
         catch (QueryException ex)
         {
-            error = new QueryError(ex.Position, Math.Max(1, ex.Length), ex.Message);
+            if (IsPlainText(text))
+            {
+                query = new CompiledQuery(text, ContainsText(text.Trim())) { IsPlainText = true };
+                return true;
+            }
+
+            var hint = MayBeText(text) ? " To search for this as text, put it in quotes." : string.Empty;
+            error = new QueryError(ex.Position, Math.Max(1, ex.Length), ex.Message + hint);
             return false;
         }
     }
+
+    // ------------------------------------------------------------------ plain text
+
+    private static Func<LogEvent, bool> ContainsText(string text) => new SearchMatcher(new SearchSpec(text)).IsMatch;
+
+    /// <summary>
+    /// Whether <paramref name="text"/>, which is not a valid expression, is words to find. It is not when anything in it may be meant as an
+    /// expression — a comparison, a parenthesis, a field, a quoted value, <c>and</c>, <c>or</c>, a leading <c>not</c>, or a word operator where
+    /// one belongs, after the first word — so a mistake is reported instead of quietly searched for.
+    /// </summary>
+    private static bool IsPlainText(string text)
+    {
+        var words = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length == 0 || text.AsSpan().ContainsAny("=<>()") || words.Any(w => w[0] is '@' or '\'' or '"' or '!' || Is(w, "and") || Is(w, "or")))
+        {
+            return false;
+        }
+
+        var second = words.Length > 1 && Is(words[1], "not") ? 2 : 1;
+        return !Is(words[0], "not") && !(words.Length > second && IsTextOperator(words[second]));
+
+        static bool Is(string word, string keyword) => word.Equals(keyword, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>A mistake that may have been meant as text: nothing in it can only be an expression.</summary>
+    private static bool MayBeText(string text)
+        => !string.IsNullOrWhiteSpace(text) && !text.Contains('@', StringComparison.Ordinal) && text.TrimStart()[0] is not ('\'' or '"');
+
+    private static bool IsTextOperator(string word)
+        => word.ToLowerInvariant() is "in" or "like" or "contains" or "startswith" or "endswith" or "matches";
 
     private sealed class QueryException(int position, int length, string message) : Exception(message)
     {
@@ -311,6 +352,12 @@ public static class QueryParser
                 return inner;
             }
 
+            if (t.Kind == T.String)
+            {
+                Next();
+                return string.IsNullOrWhiteSpace(t.Str) ? throw Error(t, "The text in quotes is empty.") : ContainsText(t.Str);
+            }
+
             if (IsWord("exists"))
             {
                 Next();
@@ -322,7 +369,7 @@ public static class QueryParser
 
             if (t.Kind != T.Field && !(t.Kind == T.Word && !Keywords.Contains(t.Text)))
             {
-                throw Error(t, "Expected a field (@l, @t, @m, @x, @mt or a property name), 'exists(...)', 'not' or '('.");
+                throw Error(t, "Expected a field (@l, @t, @m, @x, @mt or a property name), text in quotes, 'exists(...)', 'not' or '('.");
             }
 
             var f = ParseField();
@@ -848,7 +895,7 @@ public static class QueryParser
         private bool IsWord(string word) => Peek.Kind == T.Word && Peek.Text.Equals(word, StringComparison.OrdinalIgnoreCase);
 
         private static bool IsOperatorWord(Token t)
-            => t.Kind == T.Word && t.Text.ToLowerInvariant() is "in" or "like" or "contains" or "startswith" or "endswith" or "matches";
+            => t.Kind == T.Word && IsTextOperator(t.Text);
 
         private void Expect(T kind, string message)
         {

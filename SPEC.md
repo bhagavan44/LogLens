@@ -172,8 +172,13 @@ the view, and a hidden pane stays hidden.
   Shift+F3; *only matches* with ± context events.
 - **FR-S4** **Query bar** with a small expression language: `= != < <= > >=`, `and or not`, `in`,
   `like`, `contains`, `startswith`, `exists()`, fields `@l @t @m @x @mt`, and properties by name
-  (`RequestId`, a dotted path such as `Http.Status`, or `@p['Any name']`). Errors shown inline with
-  their position; an invalid query keeps the last valid one applied. While typing, a list suggests
+  (`RequestId`, a dotted path such as `Http.Status`, or `@p['Any name']`). Plain text (`payment failed`)
+  finds the events whose message or exception contains it, ignoring case; in quotes it is a term that
+  combines with others (`'payment failed' and @l >= 'Error'`). Text that may be meant as an expression
+  (a comparison, parenthesis, field, quote, `and` / `or`, a leading `not`, or a word operator after the
+  first word) is never searched for: it shows its error and says to use quotes. Errors shown inline with
+  their position; an invalid query keeps the last valid one applied, except text that turns out to be
+  the start of an expression. While typing, a list suggests
   fields (built-in ones and the property names seen in the log), operators, common values and
   `and` / `or`. Up and Down move, Enter or Tab accepts, Esc closes the list before it clears the query,
   and Enter with no line highlighted applies the query. Names and values are read off the UI thread and
