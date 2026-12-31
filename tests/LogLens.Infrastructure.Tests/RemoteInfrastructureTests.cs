@@ -436,6 +436,29 @@ public sealed class RemoteStreamTests
     }
 
     [Fact]
+    public async Task A_remote_log_that_was_renamed_continues_also_after_a_lost_connection()
+    {
+        const string path = "sftp://deploy@web01/var/log/app.log";
+        var fs = new FakeRemoteFileSystem();
+        fs.Write(path, Line(1));
+        await using var h = new StreamHarness(path, Options(), fs).Start();
+        h.Stream.Follow = true;
+        await h.WaitForLoaded();
+
+        fs.Offline = true;
+        await h.WaitFor(() => h.Batches.OfType<StatusBatch>().Any(s => s.State == StreamState.Reconnecting), "the reconnecting status");
+        fs.Write(path + ".1", Line(1) + Line(2));
+        fs.Write(path, Line(3), append: false);
+        fs.Write(path, Line(4));
+        fs.FailReads(3); // it drops again while the renamed file is looked for
+        fs.Offline = false;
+
+        await h.WaitFor(() => h.Doc.Events.Count == 4, "both files");
+        Assert.Equal(["Event 1", "Event 2", "Event 3", "Event 4"], h.Messages());
+        Assert.Empty(h.Read(() => h.Batches.OfType<ResetBatch>().ToList()));
+    }
+
+    [Fact]
     public async Task Follows_a_remote_log_to_its_next_file()
     {
         var fs = new FakeRemoteFileSystem();

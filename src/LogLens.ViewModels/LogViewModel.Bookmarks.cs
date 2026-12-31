@@ -167,7 +167,7 @@ public sealed partial class LogViewModel
         var events = Document.Events;
         if (_bookmarkService.Count > 0 && events.Count > firstIndex)
         {
-            var byFile = new Dictionary<string, Dictionary<long, Bookmark>>(RemoteLocation.FilePathComparer);
+            var byFile = new Dictionary<string, Dictionary<(long Offset, DateTimeOffset Timestamp), Bookmark>>(RemoteLocation.FilePathComparer);
             foreach (var b in _bookmarkService.All)
             {
                 if (!byFile.TryGetValue(b.File, out var map))
@@ -175,11 +175,11 @@ public sealed partial class LogViewModel
                     byFile[b.File] = map = [];
                 }
 
-                map[b.Offset] = b;
+                map[(b.Offset, b.Timestamp)] = b;
             }
 
             string? lastFile = null;
-            Dictionary<long, Bookmark>? lastMap = null;
+            Dictionary<(long Offset, DateTimeOffset Timestamp), Bookmark>? lastMap = null;
             for (var i = Math.Max(0, firstIndex); i < events.Count; i++)
             {
                 var e = events[i];
@@ -190,8 +190,8 @@ public sealed partial class LogViewModel
                     lastMap = file is not null && byFile.TryGetValue(file, out var ofFile) ? ofFile : null;
                 }
 
-                // The timestamp keeps a bookmark off another event when the file was replaced since.
-                if (lastMap is not null && lastMap.TryGetValue(Document.OriginalOffset(e), out var bookmark) && bookmark.Timestamp == e.Timestamp)
+                // The timestamp keeps a bookmark off another event when the file was replaced or rotated since.
+                if (lastMap is not null && lastMap.TryGetValue((Document.OriginalOffset(e), e.Timestamp), out var bookmark))
                 {
                     if (reusable.Find(b => b.Bookmark.IsSameEvent(bookmark)) is { } item)
                     {

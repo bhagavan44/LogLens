@@ -804,10 +804,69 @@ public sealed class FileLogStreamTests : IDisposable
         await h.WaitForLoaded();
 
         Io(() => File.Move(path, path + ".1"));
+        Append(path + ".1", Line(21) + "\n"); // the writer had not noticed yet
         Append(path, Line(50) + "\n");
-        await h.WaitFor(() => h.Doc.Events is [{ } only] && only.Message.Contains("50"), "the new file's first event");
+        await h.WaitFor(() => h.Doc.Events.Count == 22, "the rest of the old file and the new file's first event");
         Append(path, Line(51) + "\n");
-        await h.WaitFor(() => h.Doc.Events.Count == 2, "the new file's next event");
+        await h.WaitFor(() => h.Doc.Events.Count == 23, "the new file's next event");
+
+        Assert.Equal(Enumerable.Range(1, 21).Append(50).Append(51).Select(i => "event " + i), h.Messages());
+        Assert.Empty(h.Read(() => h.Batches.OfType<ResetBatch>().ToList()));
+        Assert.Equal(path, h.Read(() => h.Doc.CurrentFilePath));
+        Assert.Equal(2, h.Read(() => h.Doc.LineNumberOf(h.Doc.Events[^1]))); // counted within the new file
+    }
+
+    [Fact]
+    public async Task A_renamed_file_is_read_until_something_is_written_to_the_new_one()
+    {
+        var path = P("app.log");
+        Append(path, Lines(1, 20));
+        await using var h = new StreamHarness(path).Start();
+        h.Stream.Follow = true;
+        await h.WaitForLoaded();
+
+        Io(() => File.Move(path, path + ".1"));
+        Io(() => File.WriteAllText(path, string.Empty)); // logrotate creates it, and tells the writer afterwards
+        await Task.Delay(300);
+        Append(path + ".1", Line(21) + "\n");
+        await h.WaitFor(() => h.Doc.Events.Count == 21, "the line written to the renamed file");
+
+        Append(path, Line(50) + "\n");
+        await h.WaitFor(() => h.Doc.Events.Count == 22, "the new file's first event");
+        Assert.Equal(Enumerable.Range(1, 21).Append(50).Select(i => "event " + i), h.Messages());
+    }
+
+    [Fact]
+    public async Task Refresh_continues_after_a_rename_while_following_is_off()
+    {
+        var path = P("app.log");
+        Append(path, Lines(1, 3));
+        await using var h = new StreamHarness(path).Start();
+        await h.WaitForLoaded();
+        await h.WaitFor(() => h.Batches.OfType<StatusBatch>().Any(b => b.State == StreamState.Idle), "idle");
+
+        Append(path, Line(4) + "\n");
+        Io(() => File.Move(path, P("app.1.log"))); // as NLog names it
+        Append(path, Line(50) + "\n");
+        h.Stream.Refresh();
+        await h.WaitFor(() => h.Doc.Events.Count == 5, "both files");
+        Assert.Equal(["event 1", "event 2", "event 3", "event 4", "event 50"], h.Messages());
+    }
+
+    [Fact]
+    public async Task An_older_file_that_begins_alike_is_not_taken_for_the_renamed_one()
+    {
+        var path = P("app.log");
+        var banner = Line(0, message: new string('=', 400)) + "\n"; // every file starts with it
+        File.WriteAllText(path + ".1", banner + Lines(100, 160));
+        File.WriteAllText(path, banner + Lines(1, 20));
+        await using var h = new StreamHarness(path).Start();
+        h.Stream.Follow = true;
+        await h.WaitForLoaded();
+
+        Io(() => File.WriteAllText(path, banner + Lines(30, 31)));
+        await h.WaitFor(() => h.Batches.OfType<ResetBatch>().Any() && h.Doc.Events.Count == 3, "the file read again");
+        Assert.Equal(["event 30", "event 31"], h.Messages()[1..]);
     }
 
     [Fact]
@@ -824,9 +883,10 @@ public sealed class FileLogStreamTests : IDisposable
             File.Copy(path, path + ".1", overwrite: true);
             using var truncated = new FileStream(path, FileMode.Truncate, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
         });
-        await h.WaitFor(() => h.Doc.Events.Count == 0, "the emptied file");
+        await Task.Delay(200);
         Append(path, Line(60) + "\n");
-        await h.WaitFor(() => h.Doc.Events is [{ } only] && only.Message.Contains("60"), "what was written after that");
+        await h.WaitFor(() => h.Doc.Events.Count == 21, "what was written after that");
+        Assert.Equal(Enumerable.Range(1, 20).Append(60).Select(i => "event " + i), h.Messages());
     }
 
     [UnixFact]
