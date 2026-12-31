@@ -142,7 +142,7 @@ public static class TimelineBuilder
             }
 
             var e = events[i];
-            if (e.IsUnparsed || (include is not null && !include(e)))
+            if (!e.HasTimestamp || (include is not null && !include(e)))
             {
                 continue;
             }
@@ -192,7 +192,7 @@ public static class TimelineBuilder
             }
 
             var e = events[i];
-            if (included is null ? e.IsUnparsed : !included[i])
+            if (included is null ? !e.HasTimestamp : !included[i])
             {
                 continue;
             }

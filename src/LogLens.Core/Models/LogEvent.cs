@@ -8,7 +8,10 @@ namespace LogLens.Core.Models;
 /// <param name="SourceFile">File the event was read from (null for events not read from a file).</param>
 /// <param name="Offset">Character offset of the event's first character in the document's text (<see cref="LogDocument.Text"/>).</param>
 /// <param name="Length">Length in characters of the raw event text, continuation lines included, without the trailing newline.</param>
-/// <param name="Timestamp">When the event was logged; <see cref="DateTimeOffset.MinValue"/> for unparsed text.</param>
+/// <param name="Timestamp">
+/// When the event was logged; <see cref="DateTimeOffset.MinValue"/> when the log doesn't say: unparsed text, and formats whose timestamp is
+/// optional (see <see cref="HasTimestamp"/>).
+/// </param>
 /// <param name="Level">Severity, or <see cref="LogLevel.Unknown"/> / <see cref="LogLevel.Unparsed"/>.</param>
 /// <param name="Message">Rendered message. May span several lines; the exception, if any, is held separately.</param>
 /// <param name="Exception">Exception text (type line and stack frames) when the event carries one.</param>
@@ -31,6 +34,12 @@ public sealed record LogEvent(
 
     /// <summary>True for text that did not parse as an event (FR-F5): shown with its raw text instead of being dropped.</summary>
     public bool IsUnparsed => Level == LogLevel.Unparsed;
+
+    /// <summary>
+    /// True when the log says when this event happened. Everything that works with time (the time filter, the timeline, Go to time, merging)
+    /// checks this; an event without one is shown with no time, never with a made-up one.
+    /// </summary>
+    public bool HasTimestamp => !IsUnparsed && Timestamp != DateTimeOffset.MinValue;
 
     /// <summary>The <c>SourceContext</c> property (the logging class) as text, when the event has one.</summary>
     public string? SourceContext => Properties is { } p && p.TryGetValue(SourceContextProperty, out var value) && !value.IsNull ? value.ToString() : null;

@@ -139,7 +139,7 @@ public static class GoTo
 
     /// <summary>
     /// Index of the first event at or after <paramref name="target"/> in <paramref name="rows"/> (the last timed event when the target is later
-    /// than all of them); -1 when no event has a timestamp. Unparsed lines are skipped. A time without an offset is read in <paramref name="zone"/>.
+    /// than all of them); -1 when no event has a timestamp. Events without a timestamp are skipped. A time without an offset is read in <paramref name="zone"/>.
     /// </summary>
     public static int IndexAtOrAfter(IReadOnlyList<LogEvent> rows, TimeLiteralValue target, TimestampZone zone = TimestampZone.AsLogged)
     {
@@ -148,7 +148,7 @@ public static class GoTo
         for (var i = 0; i < rows.Count; i++)
         {
             var e = rows[i];
-            if (e.IsUnparsed)
+            if (!e.HasTimestamp)
             {
                 continue;
             }

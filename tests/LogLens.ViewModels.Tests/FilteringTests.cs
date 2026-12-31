@@ -305,6 +305,17 @@ public class LogViewModelFilterTests
 public class LogViewModelTimeTests
 {
     [Fact]
+    public void The_time_window_says_why_when_no_event_has_a_timestamp()
+    {
+        var vm = Docs.Vm("not an event");
+
+        Assert.False(vm.SetLast(TimeSpan.FromMinutes(5)));
+
+        Assert.Equal("No event in this log has a timestamp.", vm.TimeError);
+        Assert.False(vm.IsTimeFiltered);
+    }
+
+    [Fact]
     public async Task Last_N_minutes_ends_at_the_last_event_not_at_the_clock()
     {
         var vm = Docs.Vm();

@@ -3,8 +3,8 @@
 A fast, offline log viewer for Windows, Linux and macOS. LogLens lets you search and filter events,
 follow live logs and inspect exceptions without changing the files you open.
 
-Open Serilog text (default or custom templates), CLEF, classic Serilog JSON, [NLog](https://nlog-project.org), [log4net](https://logging.apache.org/log4net/)
-and custom regular-expression formats locally, on Windows shares or over SSH/SFTP.
+Open Serilog text (default or custom templates), CLEF, classic Serilog JSON, [NLog](https://nlog-project.org), [log4net](https://logging.apache.org/log4net/),
+the console logger of ASP.NET Core and worker services, and custom regular-expression formats locally, on Windows shares or over SSH/SFTP.
 
 ## Install
 

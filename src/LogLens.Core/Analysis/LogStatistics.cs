@@ -68,14 +68,17 @@ public sealed class LogStatistics
                 continue;
             }
 
-            if (first is null || e.Timestamp < first)
+            if (e.HasTimestamp)
             {
-                first = e.Timestamp;
-            }
+                if (first is null || e.Timestamp < first)
+                {
+                    first = e.Timestamp;
+                }
 
-            if (last is null || e.Timestamp > last)
-            {
-                last = e.Timestamp;
+                if (last is null || e.Timestamp > last)
+                {
+                    last = e.Timestamp;
+                }
             }
 
             Add(messages, MessageNormalizer.Normalize(e.Message), e, LogText.FirstLine(e.Message));

@@ -191,7 +191,8 @@ public sealed partial class LogView
     private void OnRowMenuOpening(object? sender, EventArgs e)
     {
         var active = EventGrid.ActiveEvent;
-        RowShowLikeItem.IsEnabled = RowHideLikeItem.IsEnabled = RowAroundItem.IsEnabled = active is { IsUnparsed: false };
+        RowShowLikeItem.IsEnabled = RowHideLikeItem.IsEnabled = active is { IsUnparsed: false };
+        RowAroundItem.IsEnabled = active is { HasTimestamp: true };
         RowOnlyLevelItem.IsEnabled = RowHideLevelItem.IsEnabled = active is not null && ViewModel.CanFilterByLevel(active.Level);
         RowBookmarkItem.Header = active is not null && ViewModel.IsBookmarked(active) ? "Remove bookmark" : "Bookmark";
     }

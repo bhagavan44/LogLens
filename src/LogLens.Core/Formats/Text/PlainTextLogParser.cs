@@ -150,7 +150,7 @@ public sealed class PlainTextLogParser
         {
             if (state.Active)
             {
-                events.Add(state.Build(text, firstId + events.Count, sourceFile, baseOffset, _exceptions));
+                events.Add(state.Build(text, firstId + events.Count, sourceFile, baseOffset, _pattern, _exceptions));
                 state.Reset();
             }
         }
@@ -211,6 +211,7 @@ public sealed class PlainTextLogParser
         private DateTimeOffset _timestamp;
         private LogLevel _level;
         private string _message;
+        private int _bodyStart;
         private int _messageContinuationStart;
         private int _exceptionStart;
         private Dictionary<string, LogValue>? _properties;
@@ -232,6 +233,7 @@ public sealed class PlainTextLogParser
             _level = fields.Level;
             _message = fields.Message;
             _firstLineException = fields.Exception;
+            _bodyStart = -1;
             _messageContinuationStart = -1;
             _exceptionStart = -1;
         }
@@ -244,6 +246,11 @@ public sealed class PlainTextLogParser
             }
 
             _end = lineEnd;
+            if (_bodyStart < 0)
+            {
+                _bodyStart = lineStart;
+            }
+
             if (_exceptionStart >= 0)
             {
                 return;
@@ -266,8 +273,15 @@ public sealed class PlainTextLogParser
             }
         }
 
-        public readonly LogEvent Build(string text, int id, string? sourceFile, long baseOffset, TextPool exceptions)
+        public readonly LogEvent Build(string text, int id, string? sourceFile, long baseOffset, LinePattern pattern, TextPool exceptions)
         {
+            if (pattern.ReadBody is { } readBody)
+            {
+                var body = readBody(_message, _bodyStart < 0 ? string.Empty : text[_bodyStart.._end], _properties);
+                var pooled = body.Exception is null ? null : exceptions.Get(body.Exception);
+                return new LogEvent(id, sourceFile, baseOffset + _start, _end - _start, _timestamp, _level, body.Message, pooled, Properties: _properties);
+            }
+
             var message = _message;
             string? exception = null;
 

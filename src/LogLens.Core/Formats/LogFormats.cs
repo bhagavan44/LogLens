@@ -1,3 +1,4 @@
+using LogLens.Core.Formats.DotNet;
 using LogLens.Core.Formats.Json;
 using LogLens.Core.Formats.Log4Net;
 using LogLens.Core.Formats.NLog;
@@ -7,9 +8,9 @@ using LogLens.Core.Formats.Text;
 namespace LogLens.Core.Formats;
 
 /// <summary>
-/// The built-in formats (SPEC §2): Serilog's plain text with the default template (F1), compact JSON / CLEF (F2), classic JSON (F3), and the
-/// text written by NLog's default layout and log4net's usual conversion pattern (F5). Custom formats (FR-F2) join them in a
-/// <see cref="FormatCatalog"/>.
+/// The built-in formats (SPEC §2): Serilog's plain text with the default template (F1), compact JSON / CLEF (F2), classic JSON (F3), the
+/// text written by NLog's default layout and log4net's usual conversion pattern (F5, F6), and the two console formatters of
+/// Microsoft.Extensions.Logging (F8). Custom formats (FR-F2) join them in a <see cref="FormatCatalog"/>.
 /// </summary>
 public static class LogFormats
 {
@@ -25,8 +26,14 @@ public static class LogFormats
     /// <summary>log4net's <c>PatternLayout</c> with the usual conversion pattern, <see cref="Log4NetPattern.DefaultText"/>.</summary>
     public static ILogFormat Log4Net { get; } = new TextLogFormat("log4net", "log4net text", Log4NetPattern.Default);
 
+    /// <summary>Microsoft.Extensions.Logging's simple console formatter, the default of ASP.NET Core and worker services.</summary>
+    public static ILogFormat DotNetConsole { get; } = new TextLogFormat("dotnet-console", ".NET console", DotNetConsoleLayout.Simple);
+
+    /// <summary>Microsoft.Extensions.Logging's JSON console formatter.</summary>
+    public static ILogFormat DotNetJson { get; } = new DotNetJsonFormat();
+
     /// <summary>The built-in formats, in the order detection prefers them when several recognise the same lines.</summary>
-    public static IReadOnlyList<ILogFormat> All { get; } = [Clef, SerilogJson, NLog, Log4Net, SerilogText];
+    public static IReadOnlyList<ILogFormat> All { get; } = [Clef, SerilogJson, DotNetJson, NLog, Log4Net, DotNetConsole, SerilogText];
 
     /// <summary>The format used when nothing else is known about a file.</summary>
     public static ILogFormat Default => SerilogText;
