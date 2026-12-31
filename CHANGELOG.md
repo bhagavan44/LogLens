@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.7.0](https://github.com/bhagavan44/LogLens/compare/v1.6.1...v1.7.0) (2026-12-31)
+
+
+### Features
+
+* search for plain text in the query bar ([#99](https://github.com/bhagavan44/LogLens/issues/99)) ([5b40704](https://github.com/bhagavan44/LogLens/commit/5b407040f05ad473590aef57cc11c401ecc99ed3))
+
+
+### Bug Fixes
+
+* follow every file of a rolling log, and only those ([#96](https://github.com/bhagavan44/LogLens/issues/96)) ([6b52628](https://github.com/bhagavan44/LogLens/commit/6b52628735cae8e20d52952e8b3c5f4b8b345d3a))
+* keep the events of a log that is rotated by renaming ([#97](https://github.com/bhagavan44/LogLens/issues/97)) ([a308526](https://github.com/bhagavan44/LogLens/commit/a308526c83d7c82110185689e37268017732af19))
+
 ## [1.6.1](https://github.com/bhagavan44/LogLens/compare/v1.6.0...v1.6.1) (2026-12-30)
 
 
