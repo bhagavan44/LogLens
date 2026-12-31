@@ -9,17 +9,61 @@ namespace LogLens.Core.Tests;
 public class RollPatternTests
 {
     [Theory]
-    [InlineData("log20261113.txt", "log*.txt")]
-    [InlineData("viewer-20261113_001.txt", "viewer-*.txt")]
-    [InlineData("api2.log", "api*.log")]
-    [InlineData("app.log", null)]
-    [InlineData("noext1", "noext*")]
-    [InlineData("live2-20261113.txt", "live2-*.txt")] // the "2" is part of the name; the date stamp is the long run
-    [InlineData("log-2026-11-13.txt", "log-*.txt")] // no 6-digit run: the first digit
-    [InlineData("app-001.log", "app-*.log")]
-    [InlineData("svc7-api-2026111309.txt", "svc7-api-*.txt")]
-    public void The_pattern_is_the_name_before_the_date_stamp_plus_the_extension(string name, string? expected)
-        => Assert.Equal(expected, RollPattern.FromFileName(name));
+    [InlineData("log20261113.txt", "log20261114.txt")]
+    [InlineData("log20261113.txt", "log20261113_001.txt")] // rolled by size on the same day
+    [InlineData("log20261113_001.txt", "log20261113_002.txt")]
+    [InlineData("log20261113_002.txt", "log20261114.txt")]
+    [InlineData("20261113.log", "20261114.log")]
+    [InlineData("log-20261113-errors.txt", "log-20261114-errors.txt")]
+    [InlineData("live2-20261113.txt", "live2-20261114.txt")] // the "2" is part of the name; the date stamp is the long run
+    [InlineData("svc7-api-2026111309.txt", "svc7-api-2026111310.txt")]
+    [InlineData("log-2026-11-13.txt", "log-2026-11-14.txt")]
+    [InlineData("log-2026-11-13.txt", "log-2026-11-13.1.txt")]
+    [InlineData("log-2026-11-13-090000.txt", "log-2026-11-14-100000.txt")]
+    [InlineData("log-2026-11-13T09.txt", "log-2026-11-14T00.txt")]
+    [InlineData("log-30-11-2026.txt", "log-01-12-2026.txt")]
+    [InlineData("log-2026-12.txt", "log-2027-01.txt")]
+    [InlineData("app-001.log", "app-002.log")]
+    [InlineData("app001.log", "app002.log")]
+    [InlineData("app-9.log", "app-10.log")]
+    [InlineData("log(1)-20261113.txt", "log(1)-20261114.txt")] // the name is text, not an expression
+    public void Files_that_differ_in_date_or_number_only_are_one_log(string name, string next)
+        => Assert.Matches(RollPattern.FromFileName(name)!, next);
+
+    [Theory]
+    [InlineData("log-20261113.txt", "log-errors-20261113.txt")]
+    [InlineData("log-errors-20261113.txt", "log-20261114.txt")]
+    [InlineData("log-20261113.txt", "log-20261113-errors.txt")]
+    [InlineData("log-20261113-errors.txt", "log-20261114.txt")]
+    [InlineData("log-2026-11-13.txt", "log-errors-2026-11-13.txt")]
+    [InlineData("live2-20261113.txt", "live3-20261113.txt")]
+    [InlineData("live2-2026-11-13.txt", "live3-2026-11-13.txt")]
+    [InlineData("app-001.log", "app-errors-001.log")]
+    [InlineData("app-001.log", "app-001.log.bak")]
+    [InlineData("log20261113.txt", "log20261114.log")]
+    public void Files_whose_other_text_differs_are_different_logs(string name, string other)
+        => Assert.DoesNotMatch(RollPattern.FromFileName(name)!, other);
+
+    [Theory]
+    [InlineData("app.log")]
+    [InlineData("server1.log")] // beside server2.log: two servers, not one log that rolled
+    [InlineData("api2.log")]
+    [InlineData("noext1")]
+    public void A_name_without_a_date_or_counter_does_not_roll(string name) => Assert.Null(RollPattern.FromFileName(name));
+
+    [Fact]
+    public void Case_matters_only_when_asked_for()
+    {
+        Assert.Matches(RollPattern.FromFileName("log20261113.txt")!, "LOG20261114.TXT");
+        Assert.DoesNotMatch(RollPattern.FromFileName("log20261113.txt", caseSensitive: true)!, "LOG20261114.TXT");
+    }
+
+    private static string? Next(string current, params RollCandidate[] candidates)
+        => RollPattern.PickSuccessor(RollPattern.FromFileName(current)!, current, T0, candidates);
+
+    // Once the tail has looked before, and these files were there or have been read.
+    private static string? NextAfter(RollCandidate[] known, string current, params RollCandidate[] candidates)
+        => RollPattern.PickSuccessor(RollPattern.FromFileName(current)!, current, T0, candidates, known.ToDictionary(k => k.Name, k => k.CreatedUtc));
 
     [Theory]
     [InlineData("log*.txt", "log20261114.txt", true)]
@@ -34,30 +78,61 @@ public class RollPatternTests
     private static readonly DateTime T0 = new(2026, 11, 13, 0, 0, 0, DateTimeKind.Utc);
 
     [Fact]
-    public void The_greatest_later_name_wins()
+    public void At_first_the_greatest_later_name_wins()
     {
-        var next = RollPattern.PickSuccessor("log*.txt", "log20261113.txt", T0,
-        [
+        var next = Next("log20261113.txt",
             new RollCandidate("log20261113.txt", T0),
             new RollCandidate("log20261112.txt", T0.AddDays(-1)),
             new RollCandidate("log20261115.txt", T0.AddDays(2)),
             new RollCandidate("log20261114.txt", T0.AddDays(1)),
-            new RollCandidate("other.txt", T0.AddDays(5)),
-        ]);
+            new RollCandidate("other.txt", T0.AddDays(5)));
 
         Assert.Equal("log20261115.txt", next);
     }
 
     [Fact]
+    public void New_files_are_taken_one_after_the_other()
+        => Assert.Equal("log20261113_001.txt", NextAfter([new RollCandidate("log20261113.txt", T0)], "log20261113.txt",
+            new RollCandidate("log20261115.txt", T0.AddDays(2)),
+            new RollCandidate("log20261113_001.txt", T0.AddHours(1)),
+            new RollCandidate("log20261114.txt", T0.AddDays(1))));
+
+    [Fact]
+    public void A_counter_that_started_again_does_not_go_back_to_files_already_read()
+    {
+        RollCandidate[] known = [new("app-002.log", T0.AddDays(-7)), new("app-009.log", T0.AddMinutes(-1))];
+        Assert.Equal("app-001.log", NextAfter(known, "app-009.log",
+            new RollCandidate("app-002.log", T0.AddMinutes(2)), new RollCandidate("app-001.log", T0.AddMinutes(1))));
+        Assert.Null(NextAfter(known, "app-001.log",
+            new RollCandidate("app-002.log", T0.AddDays(-7)), new RollCandidate("app-009.log", T0.AddMinutes(-1))));
+        Assert.Equal("app-002.log", NextAfter(known, "app-001.log", // written again
+            new RollCandidate("app-002.log", T0.AddMinutes(1)), new RollCandidate("app-009.log", T0.AddMinutes(-1))));
+    }
+
+    [Fact]
+    public void Files_of_a_copied_folder_are_not_new_whatever_order_they_were_copied_in()
+    {
+        RollCandidate[] files = [new("log20261115.txt", T0), new("log20261113.txt", T0.AddSeconds(1)), new("log20261114.txt", T0.AddSeconds(2))];
+        Assert.Null(NextAfter(files, "log20261115.txt", files));
+    }
+
+    [Fact]
     public void Size_rolled_suffixes_sort_after_their_base_name()
-        => Assert.Equal("log20261113_001.txt", RollPattern.PickSuccessor("log*.txt", "log20261113.txt", T0, [new RollCandidate("log20261113_001.txt", T0.AddHours(1))]));
+        => Assert.Equal("log20261113_001.txt", Next("log20261113.txt", new RollCandidate("log20261113_001.txt", T0.AddHours(1))));
+
+    [Fact]
+    public void Another_log_in_the_folder_is_never_the_next_file()
+        => Assert.Equal("log-20261114.txt", Next("log-20261113.txt",
+            new RollCandidate("log-errors-20261113.txt", T0.AddHours(1)),
+            new RollCandidate("log-20261114.txt", T0.AddDays(1)),
+            new RollCandidate("log-errors-20261114.txt", T0.AddDays(1))));
 
     [Fact]
     public void Without_a_later_name_a_newer_file_wins_and_otherwise_the_log_stays()
     {
-        Assert.Equal("log-a.txt", RollPattern.PickSuccessor("log*.txt", "log-b.txt", T0, [new RollCandidate("log-a.txt", T0.AddMinutes(5))]));
-        Assert.Null(RollPattern.PickSuccessor("log*.txt", "log-b.txt", T0, [new RollCandidate("log-a.txt", T0.AddMinutes(-5))]));
-        Assert.Null(RollPattern.PickSuccessor("log*.txt", "log-b.txt", T0, []));
+        Assert.Equal("app-001.log", Next("app-009.log", new RollCandidate("app-001.log", T0.AddMinutes(5)))); // the counter started again
+        Assert.Null(Next("app-009.log", new RollCandidate("app-001.log", T0.AddMinutes(-5))));
+        Assert.Null(Next("app-009.log"));
     }
 }
 
