@@ -116,8 +116,9 @@ breaking changes with `!` (`feat!: ...`) or a `BREAKING CHANGE:` footer.
 - The **PR** workflow builds the solution, runs the unit tests, and builds and starts the packages on Windows and Linux,
   on every pull request that is not a draft. The ruleset of `main` requires one check, `test / required`, which passes
   when every job that the change needs has passed.
-- To test macOS before a merge, use **Actions → PR → Run workflow** on the branch. The macOS jobs there and on a release
-  wait until a maintainer selects **Review deployments** on the workflow run and approves them.
+- To test macOS before a merge, use **Actions → macOS → Run workflow** on the branch. It starts at once, and no other
+  run waits for it. The macOS jobs on a release wait until a maintainer selects **Review deployments** on the workflow
+  run and approves them.
 - Keep pull requests small and focused; they get reviewed faster.
 - Be ready to make changes after review. Once approved, the pull request is squash-merged into
   `main`.
