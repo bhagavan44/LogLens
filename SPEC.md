@@ -66,14 +66,14 @@ statistics and export work on the common `LogEvent` model and never special-case
 | F3 | Serilog classic JSON | `{"Timestamp":"…","Level":"Information","MessageTemplate":"…","Properties":{…}}` | v1.x structured formats |
 | F4 | Custom Serilog output templates | `{Timestamp:HH:mm:ss} {Level:u3} {SourceContext} {Message}` | v1.x structured formats |
 | F5 | NLog text (default layout, or a custom layout) | `2026-11-13 08:00:04.8884\|WARN\|Shop.Payments\|Retry 2/3` | v1.x other loggers |
-| F6 | log4net text (the usual conversion pattern, or a custom one) | `2026-11-13 08:00:04,888 [12] WARN  Shop.Payments - Retry 2/3` | v1.x other loggers |
+| F6 | log4net text (the usual conversion pattern, or a custom one) and XML (`XmlLayout`, `XmlLayoutSchemaLog4J`) | `2026-11-13 08:00:04,888 [12] WARN  Shop.Payments - Retry 2/3` | v1.x other loggers |
 | F7 | Custom regular expression with named groups | `(?<timestamp>…) (?<level>\w+) (?<message>.*)` | v1.x other loggers |
 | F8 | Microsoft.Extensions.Logging console and other loggers | — | Later |
 
 ### 2.1 Detection and parsing
 
 - **FR-F1** Each file is read by one format, detected per file from its first ~50 non-empty lines
-  (the format recognising the most lines wins; on a tie JSON formats, then custom formats, then NLog, then
+  (the format recognising the most lines wins; on a tie JSON formats, then log4net XML, then custom formats, then NLog, then
   log4net, then the default Serilog template; the default template when nothing matches). The user can
   override it per tab
   (*View ▸ Format*); the choice is remembered with the tab. A live log that starts empty is detected
@@ -87,7 +87,8 @@ statistics and export work on the common `LogEvent` model and never special-case
   named group …) becomes a property of the event; the logger (`${logger}`, `%logger`, group `logger`) is
   the `SourceContext` property. Serilog's `{Properties}` is not supported.
 - **FR-F3** **Multi-line events** (messages with newlines, stack traces) attach to the preceding
-  event: any line that doesn't match the start-of-event pattern is a continuation line.
+  event: any line that doesn't match the start-of-event pattern is a continuation line. An XML event runs
+  from its `event` start tag to its end tag; one that is cut off or isn't well-formed is *Unparsed*.
 - **FR-F4** Level mapping accepts full names (`Information`) and abbreviations (`INF`, `I`),
   case-insensitive, and other loggers' names (`TRACE`, `INFO`, `WARN`, `NOTICE`, `SEVERE`, `CRITICAL`,
   `trce`, `fail` …). Unknown levels are kept verbatim and shown with a neutral colour.
@@ -538,6 +539,7 @@ which release carried each round.
 | **v1.x** – Remote hosts | Open logs over SSH / SFTP and Windows shares; remote tail | Logs on servers without RDP | 1.2.0 |
 | **v1.x** – Linux and macOS | A second front end on Avalonia beside the WinUI app, with the same features (§4.3); packages for `linux-x64`, `linux-arm64`, `osx-x64` and `osx-arm64` | LogLens on every desktop | Next release |
 | **v1.x** – One app | The Avalonia app replaces the WinUI app on Windows too | One code base for the UI | Next release |
+| **v1.x** – log4net XML | log4net's XML layouts, the log4j schema included | Logs written as XML | Next release |
 
 ## 9. Open items
 
