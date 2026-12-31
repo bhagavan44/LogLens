@@ -4,11 +4,6 @@ name: Test
 # needs one check for both: "test / required".
 on:
   workflow_call:
-    inputs:
-      macos:
-        description: Test on macOS too, after approval
-        type: boolean
-        default: false
     outputs:
       release:
         description: Whether this push to main merged a release PR
@@ -73,7 +68,7 @@ jobs:
             runtime: linux-arm64
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
-    steps: &steps
+    steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/build
       - run: dotnet test LogLens.sln -c Release --no-build --verbosity normal
@@ -81,25 +76,8 @@ jobs:
         with:
           runtime: ${{ matrix.runtime }}
 
-  macos:
-    name: macos (${{ matrix.runtime }})
-    needs: changes
-    if: inputs.macos && needs.changes.outputs.code == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: macos-15
-            runtime: osx-arm64
-          - os: macos-15-intel
-            runtime: osx-x64
-    runs-on: ${{ matrix.os }}
-    environment: macos-approval
-    timeout-minutes: 30
-    steps: *steps
-
-  # The one check the main ruleset requires. It always runs, as GitHub counts a skipped check as passed. macOS waits for
-  # approval, so it is not part of this.
+  # The one check the main ruleset requires. It always runs, as GitHub counts a skipped check as passed. macOS is
+  # tested by macos.yml, which is started by hand, so it is not part of this.
   required:
     needs: [changes, lint, desktop]
     if: always()
