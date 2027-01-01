@@ -337,7 +337,7 @@ public sealed partial class LogView : UserControl
 
     private void OnRowsChanged(object? sender, RowsChange change)
     {
-        EventGrid.RowsChanged(change.FirstRow);
+        EventGrid.RowsChanged(change.FirstRow, change.RetainedRow);
 
         // The first rows of a file that is still loading: select the first one so the detail pane has something to show.
         if (EventGrid.ActiveIndex < 0 && EventGrid.RowCount > 0 && !_autoSelected)

@@ -253,7 +253,7 @@
       </Grid>
 
       <TextBlock Grid.Row="3" Classes="caption secondary" TextWrapping="Wrap"
-                 Text="Remote files are read over the connection and can be tailed like local ones. Merging makes a snapshot that does not follow new events." />
+                 Text="Remote files are read over the connection and can be tailed like local ones. Tail and Refresh also work in merged views." />
     </Grid>
   </Panel>
 </views:AppDialog>

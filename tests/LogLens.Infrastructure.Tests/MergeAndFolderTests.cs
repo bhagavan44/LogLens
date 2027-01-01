@@ -102,13 +102,7 @@ public sealed class MergeAndFolderTests : IDisposable
         var b = Write("b.txt", Line(5, "b1"));
         await using var stream = new FileLogStreamFactory().OpenMerged([a, b, a]);
 
-        var batches = new List<StreamBatch>();
-        await foreach (var batch in stream.ReadAsync(CancellationToken.None))
-        {
-            batches.Add(batch);
-        }
-
-        var chunk = Assert.IsType<ChunkBatch>(Assert.Single(batches));
+        var chunk = Assert.IsType<ChunkBatch>(await stream.ReadAsync(CancellationToken.None).FirstAsync());
         Assert.True(chunk.InitialLoadComplete);
         Assert.Equal(["a1", "b1", "a2"], chunk.Delta.Events.Select(e => e.Message));
         Assert.Equal([a, b], chunk.MergedFiles!.Select(f => f.Path));
@@ -135,8 +129,77 @@ public sealed class MergeAndFolderTests : IDisposable
         async Task<ChunkBatch> Single(LogEncoding? encoding)
         {
             await using var stream = new FileLogStreamFactory().OpenMerged([a, b], encoding: encoding);
-            return Assert.IsType<ChunkBatch>(await stream.ReadAsync(CancellationToken.None).SingleAsync());
+            return Assert.IsType<ChunkBatch>(await stream.ReadAsync(CancellationToken.None).FirstAsync());
         }
+    }
+
+    [Fact]
+    public async Task Refresh_and_tail_merge_delayed_writes_and_replace_only_the_truncated_source()
+    {
+        var a = Write("a.txt", Line(0, "first") + Line(10, "last"));
+        var b = Write("b.txt", Line(5, "middle"));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await using var stream = new MergedLogStream([a, b]);
+        await using var reader = stream.ReadAsync(timeout.Token).GetAsyncEnumerator();
+        Assert.True((await Next(3)).InitialLoadComplete);
+
+        File.AppendAllText(b, Line(7, "late"));
+        File.AppendAllText(a, Line(15, "end"));
+        stream.Refresh();
+        var update = await Next(5);
+        Assert.False(update.InitialLoadComplete);
+        Assert.Equal(["first", "middle", "late", "last", "end"], update.Delta.Events.Select(e => e.Message));
+
+        stream.Follow = true;
+        File.AppendAllText(b, Line(10, "tie"));
+        Assert.Equal(["first", "middle", "late", "last", "tie", "end"], (await Next(6)).Delta.Events.Select(e => e.Message));
+        Write("a.txt", Line(9, "replacement"));
+        Assert.Equal(["middle", "late", "replacement", "tie"], (await Next(4)).Delta.Events.Select(e => e.Message));
+
+        async Task<ChunkBatch> Next(int count)
+        {
+            while (await reader.MoveNextAsync())
+            {
+                if (reader.Current is ChunkBatch chunk && chunk.Delta.Events.Count == count)
+                {
+                    return chunk;
+                }
+            }
+
+            throw new InvalidOperationException("Merge stopped early.");
+        }
+    }
+
+    [Fact]
+    public async Task Rolling_into_another_selected_file_does_not_duplicate_its_events()
+    {
+        var a = Write("app20261113.txt", Line(1, "first"));
+        var b = Write("app20261114.txt", Line(2, "second"));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await using var stream = new MergedLogStream([a, b], options: StreamHarness.Fast()) { Follow = true };
+        await using var reader = stream.ReadAsync(timeout.Token).GetAsyncEnumerator();
+        Assert.True(await reader.MoveNextAsync());
+        var c = Write("app20261115.txt", Line(3, "third"));
+        while (await reader.MoveNextAsync())
+        {
+            if (reader.Current is ChunkBatch chunk && chunk.Delta.Events.Any(e => e.SourceFile == c))
+            {
+                Assert.Equal([a, b, c], chunk.Delta.Events.Select(e => e.SourceFile));
+                // Either reader can discover the successor first. Text segments are in reader order, events in time order.
+                Assert.Equal(3, chunk.MergedFiles!.Count);
+                Assert.All(chunk.Delta.Events, e =>
+                {
+                    var file = chunk.MergedFiles.Last(f => f.Start <= e.Offset);
+                    Assert.Equal(e.SourceFile, file.Path);
+                    Assert.Equal(file.Start, e.Offset);
+                    Assert.Contains(e.Message, chunk.Text.Substring((int)e.Offset, e.Length));
+                });
+                Assert.Equal([a, b], chunk.MergeSources);
+                return;
+            }
+        }
+
+        Assert.Fail("Merge stopped before the next file.");
     }
 
     [Fact]

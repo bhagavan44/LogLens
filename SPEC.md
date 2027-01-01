@@ -125,7 +125,7 @@ statistics and export work on the common `LogEvent` model and never special-case
 - **FR-O3** **Open folder**: list matching files (default `*.txt;*.log;*.json;*.clef`) and pick one
   or many.
 - **FR-O4** **Merge view**: combine several files into one chronologically ordered stream with a
-  *Source* column.
+  *Source* column. Tail and Refresh read every source. Delayed events can appear above the last row.
 - **FR-O5** Files being written by another process open without error (`FileShare.ReadWrite |
   Delete`). The viewer never takes an exclusive lock, and on Linux and macOS no lock at all: .NET would
   lock every file it opens there, so logs are opened without it.

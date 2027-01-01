@@ -183,8 +183,8 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Opens <paramref name="paths"/> as one merged view (FR-O4): their events in time order in one tab, with the file of each event. It is a
-    /// snapshot and does not follow the files. One file opens on its own; the same set of files already merged just comes to the front.
+    /// Opens <paramref name="paths"/> as one merged view (FR-O4): their events in time order in one tab, with the file of each event.
+    /// One file opens on its own. The same set of files already merged just comes to the front.
     /// </summary>
     public async Task OpenMergedAsync(IReadOnlyList<string> paths)
     {
@@ -203,7 +203,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         Notice = null;
-        await OpenTabAsync(path: null, files, follow: false, LoadCancellation().Token);
+        await OpenTabAsync(path: null, files, TailByDefault, LoadCancellation().Token);
     }
 
     /// <summary>
@@ -242,7 +242,7 @@ public sealed partial class MainViewModel : ObservableObject
                 var format = _formats().Find(tab.Format); // a custom template deleted since is detected instead
                 var encoding = LogEncodings.Find(tab.Encoding); // likewise the code page of another computer
                 var log = tab.MergedFiles is { } merged
-                    ? FindMergedTab(merged) ?? await OpenTabAsync(path: null, merged, follow: false, cancellation.Token, format, encoding, unconnected)
+                    ? FindMergedTab(merged) ?? await OpenTabAsync(path: null, merged, tab.Follow, cancellation.Token, format, encoding, unconnected)
                     : FindTab(tab.Path!) ?? await OpenTabAsync(tab.Path, mergedFiles: null, tab.Follow, cancellation.Token, format, encoding, unconnected);
                 if (i == session.Selected && log is not null)
                 {
@@ -437,7 +437,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         var log = new LogViewModel(new LogDocument(path, stream.Format), _bookmarks)
         {
-            IsFollowing = follow && mergedFiles is null,
+            IsFollowing = follow,
             ChosenFormat = format,
             ChosenEncoding = encoding,
         };
@@ -715,7 +715,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         var tabs = Tabs.Select(t => t.Document.MergedFiles is { } merged
-            ? new SessionTab { MergedFiles = merged, Format = t.ChosenFormat?.Id, Encoding = t.ChosenEncoding?.Id }
+            ? new SessionTab { MergedFiles = merged, Follow = t.IsFollowing, Format = t.ChosenFormat?.Id, Encoding = t.ChosenEncoding?.Id }
             : new SessionTab { Path = t.Document.FilePath, Follow = t.IsFollowing, Format = t.ChosenFormat?.Id, Encoding = t.ChosenEncoding?.Id }).ToList();
         var front = CurrentLog is null ? null : tabs.ElementAtOrDefault(Tabs.IndexOf(CurrentLog));
 

@@ -179,9 +179,26 @@ public sealed partial class LogGrid : UserControl
     /// are kept. Oldest first the change is at <paramref name="firstRow"/>; newest first it is at the top, and every other row moved down with
     /// its event.
     /// </summary>
-    public void RowsChanged(int firstRow)
+    public void RowsChanged(int firstRow, int retainedRow = -1)
     {
         var count = RowCount;
+        if (retainedRow >= 0 && _selection.Count == 1)
+        {
+            var shift = retainedRow - _selection.Active;
+            var atLatest = IsAtEnd;
+            _selection.Reset(count);
+            _selection.SelectSingle(retainedRow);
+            _viewport.Configure(count, _viewport.VisibleRows);
+            if (!atLatest)
+            {
+                _viewport.ScrollBy(shift);
+            }
+
+            BindRows();
+            RaiseSelectionChanged();
+            return;
+        }
+
         if (NewestFirst)
         {
             // The selection moves with its events; the rows on screen stay put unless the newest event is showing, in which case the

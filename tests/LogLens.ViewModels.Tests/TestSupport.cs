@@ -263,7 +263,6 @@ internal sealed class FakeStreams : ILogStreamFactory
 
         var merged = LogMerger.Merge([.. paths.Select(p => TestSupport.Document(_texts[p], p))]);
         stream.Send(new ChunkBatch(merged.Text, new ParseDelta(0, merged.Events), merged.Text.Length, merged.Text.Length, true, paths[^1], "UTF-8", merged.Files));
-        stream.End();
         return stream;
     }
 

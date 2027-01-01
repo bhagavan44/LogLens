@@ -127,11 +127,23 @@ public sealed class LogDocument
         }
     }
 
+    internal IEnumerable<FileSegment> Segments(string fallback) => _files.Select(f => new FileSegment(f.Start, f.Path ?? fallback));
+
+    /// <summary>Replace the merged text and its file boundaries. The event delta follows immediately.</summary>
+    public void ReplaceMergedText(IReadOnlyList<FileSegment> files, IReadOnlyList<string> sources)
+    {
+        Text.Clear();
+        _files.Clear();
+        _files.Add((0, FilePath));
+        HasInvalidText = false;
+        AddMergedFiles(files, sources);
+    }
+
     /// <summary>
     /// The text that follows holds several files one after another (a merged view, FR-O4): <paramref name="files"/> say where each starts,
     /// counted from the end of the text so far. Their line numbers count from each file's start.
     /// </summary>
-    public void AddMergedFiles(IReadOnlyList<FileSegment> files)
+    public void AddMergedFiles(IReadOnlyList<FileSegment> files, IReadOnlyList<string>? sources = null)
     {
         ArgumentNullException.ThrowIfNull(files);
         if (files.Count == 0)
@@ -152,7 +164,7 @@ public sealed class LogDocument
             }
         }
 
-        MergedFiles = [.. MergedFiles ?? [], .. files.Select(f => f.Path)];
+        MergedFiles = sources ?? [.. MergedFiles ?? [], .. files.Select(f => f.Path)];
     }
 
     /// <summary>Removes every event with an id ≥ <see cref="ParseDelta.FirstId"/>, then appends the delta's events.</summary>

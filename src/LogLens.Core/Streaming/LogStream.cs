@@ -25,7 +25,7 @@ public enum StreamState
 /// <summary>One unit of work delivered by an <see cref="ILogStream"/>. Batches arrive in order and are applied on the UI thread.</summary>
 public abstract record StreamBatch;
 
-/// <summary>New text read from the file, already parsed. The text is appended to the document's text <b>before</b> the delta is applied.</summary>
+/// <summary>New text read from the file, already parsed. The text is appended before applying the delta, replacing the text for a full merge.</summary>
 /// <param name="Text">The characters just read (events refer to them by absolute offset).</param>
 /// <param name="Delta">The change to the event list.</param>
 /// <param name="BytesRead">How far into the current file the stream has read.</param>
@@ -48,7 +48,11 @@ public sealed record ChunkBatch(
     string EncodingName,
     IReadOnlyList<FileSegment>? MergedFiles = null,
     ILogFormat? Format = null,
-    bool HasInvalidText = false) : StreamBatch;
+    bool HasInvalidText = false) : StreamBatch
+{
+    /// <summary>Original source paths, independent of any additional rolled segments.</summary>
+    public IReadOnlyList<string>? MergeSources { get; init; }
+}
 
 /// <summary>The file was truncated or replaced: everything listed so far is stale, and the file is read again from the start (FR-T3).</summary>
 public sealed record ResetBatch(string Reason) : StreamBatch;
@@ -100,8 +104,8 @@ public interface ILogStreamFactory
     ILogStream Open(string path, ILogFormat? format = null, LogEncoding? encoding = null);
 
     /// <summary>
-    /// A merged view of <paramref name="paths"/> (FR-O4): every file is read, then their events are delivered in time order in one batch. It is a
-    /// snapshot and does not follow the files. A file that can't be read fails the whole stream, naming that file.
+    /// A merged view of <paramref name="paths"/> (FR-O4): every file is read, then their events are delivered in time order in one batch. Subsequent
+    /// merges replace the previous contents. A file that can't be read fails the whole stream, naming that file.
     /// </summary>
     /// <param name="paths">The files.</param>
     /// <param name="format">The format to read every file with; null detects each file's format.</param>

@@ -500,6 +500,39 @@ public sealed class RemoteStreamTests
     }
 
     [Fact]
+    public async Task A_merged_view_keeps_updating_while_one_host_reconnects()
+    {
+        const string other = "sftp://deploy@web02/var/log/b.txt";
+        var first = new FakeRemoteFileSystem();
+        var second = new FakeRemoteFileSystem();
+        first.Write(File1, Line(1));
+        second.Write(other, Line(2));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await using var stream = new MergedLogStream([File1, other], fileSystemFor: p => p == File1 ? first : second, options: Options());
+        await using var reader = stream.ReadAsync(timeout.Token).GetAsyncEnumerator();
+        Assert.True(await reader.MoveNextAsync());
+        first.Offline = true;
+        stream.Follow = true;
+        await Until(batch => batch is StatusBatch { State: StreamState.Reconnecting });
+        second.Write(other, Line(4));
+        stream.Refresh();
+        await Until(batch => batch is ChunkBatch { Delta.Events.Count: 3 });
+        first.Write(File1, Line(3));
+        first.Offline = false;
+        await Until(batch => batch is ChunkBatch { Delta.Events.Count: 4 });
+        Assert.Equal(["Event 1", "Event 2", "Event 3", "Event 4"], ((ChunkBatch)reader.Current).Delta.Events.Select(e => e.Message));
+
+        async Task Until(Func<StreamBatch, bool> matches)
+        {
+            do
+            {
+                Assert.True(await reader.MoveNextAsync());
+            }
+            while (!matches(reader.Current));
+        }
+    }
+
+    [Fact]
     public async Task Loading_and_merging_read_through_the_file_system()
     {
         var fs = new FakeRemoteFileSystem();
@@ -507,11 +540,7 @@ public sealed class RemoteStreamTests
         fs.Write("sftp://deploy@web02/var/log/b.txt", Line(2));
 
         await using var merged = new MergedLogStream([File1, "sftp://deploy@web02/var/log/b.txt"], fileSystemFor: _ => fs);
-        var events = new List<LogLens.Core.Models.LogEvent>();
-        await foreach (var batch in merged.ReadAsync(CancellationToken.None))
-        {
-            events.AddRange(((ChunkBatch)batch).Delta.Events);
-        }
+        var events = Assert.IsType<ChunkBatch>(await merged.ReadAsync(CancellationToken.None).FirstAsync()).Delta.Events;
 
         Assert.Equal(["Event 1", "Event 2", "Event 3"], events.Select(e => e.Message));
         Assert.Equal(File1, events[0].SourceFile);
@@ -527,13 +556,7 @@ public sealed class RemoteStreamTests
         fs.Write(lower, Line(2));
 
         await using var merged = new MergedLogStream([upper, lower, "SFTP://deploy@WEB01:22/var/log/App.log"], fileSystemFor: _ => fs);
-        var batches = new List<StreamBatch>();
-        await foreach (var batch in merged.ReadAsync(CancellationToken.None))
-        {
-            batches.Add(batch);
-        }
-
-        var chunk = Assert.IsType<ChunkBatch>(Assert.Single(batches));
+        var chunk = Assert.IsType<ChunkBatch>(await merged.ReadAsync(CancellationToken.None).FirstAsync());
         Assert.Equal([upper, lower], chunk.Delta.Events.Select(e => e.SourceFile));
         Assert.Equal(["Event 1", "Event 2"], chunk.Delta.Events.Select(e => e.Message));
     }

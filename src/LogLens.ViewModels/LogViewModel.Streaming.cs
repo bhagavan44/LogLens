@@ -8,7 +8,7 @@ using LogLens.Core.Streaming;
 namespace LogLens.ViewModels;
 
 /// <summary>Where the rows of the list changed after the document grew: from <see cref="FirstRow"/>, <see cref="Removed"/> rows went and <see cref="Added"/> came.</summary>
-public sealed record RowsChange(int FirstRow, int Removed, int Added);
+public sealed record RowsChange(int FirstRow, int Removed, int Added, int RetainedRow = -1);
 
 /// <summary>
 /// Progressive loading and live tail (FR-T1 … FR-T7): reads an <see cref="ILogStream"/> and applies its batches to the document and the list on
@@ -27,6 +27,7 @@ public sealed partial class LogViewModel : IDisposable
     private int _passDepth;
     private Func<LogEvent, bool>? _activePredicate;
     private bool _contextActive;
+    private string? _waitingMessage;
     private StreamState _streamState = StreamState.Loading;
     private int _queuedHighWater;
     private bool _contentArrived;
@@ -105,7 +106,7 @@ public sealed partial class LogViewModel : IDisposable
 
         if (_streamState == StreamState.WaitingForFile && !IsStopped)
         {
-            return ($"Waiting for {Document.FileName}…", TailTone.Attention);
+            return (_waitingMessage ?? $"Waiting for {Document.FileName}…", TailTone.Attention);
         }
 
         if (IsPaused)
@@ -233,6 +234,7 @@ public sealed partial class LogViewModel : IDisposable
         if (batch is StatusBatch status)
         {
             _streamState = status.State;
+            _waitingMessage = status.Message;
             OnPropertyChanged(nameof(TailStatus));
             return;
         }
@@ -242,6 +244,13 @@ public sealed partial class LogViewModel : IDisposable
         {
             if (batch is ChunkBatch chunk)
             {
+                // A merged publication includes every earlier update, even while a pass or pause holds it back.
+                if (chunk.MergeSources is not null && !IsLoading)
+                {
+                    _queue.Clear();
+                    _queuedHighWater = 0;
+                }
+
                 _queuedHighWater = Math.Max(_queuedHighWater, chunk.Delta.FirstId + chunk.Delta.Events.Count);
             }
 
@@ -396,10 +405,24 @@ public sealed partial class LogViewModel : IDisposable
         // Taken before the list changes: appending rows makes the grid report "not at the end" at once.
         var following = FollowLatest;
 
+        // Merging can move both the row and its absolute text offset. Identify it by the same key as a bookmark.
+        var selected = chunk.MergeSources is not null ? SelectedEvent : null;
+        var originalOffset = selected is null ? 0 : Document.OriginalOffset(selected);
         if (chunk.MergedFiles is { } files)
         {
-            Document.AddMergedFiles(files);
-            OnPropertyChanged(nameof(IsMerged));
+            if (chunk.MergeSources is { } sources)
+            {
+                Document.ReplaceMergedText(files, sources);
+            }
+            else
+            {
+                Document.AddMergedFiles(files);
+            }
+
+            if (wasLoading)
+            {
+                OnPropertyChanged(nameof(IsMerged));
+            }
         }
 
         UpdateFormat(chunk.Format);
@@ -408,6 +431,15 @@ public sealed partial class LogViewModel : IDisposable
         Document.FileSizeBytes = chunk.FileLength;
         var change = Document.Apply(chunk.Delta);
         var (firstRow, removed, added) = View.Sync(_activePredicate, change.FirstChangedIndex);
+        var retainedRow = -1;
+        if (selected is not null)
+        {
+            var current = Document.Events.FirstOrDefault(e => e.Timestamp == selected.Timestamp
+                && e.SourceFile == selected.SourceFile && Document.OriginalOffset(e) == originalOffset);
+            retainedRow = View.IndexOf(current);
+            SelectedEvent = current;
+        }
+
         if (FirstRowsAfter is null && Document.Events.Count > 0)
         {
             FirstRowsAfter = _loadClock.Elapsed;
@@ -423,7 +455,7 @@ public sealed partial class LogViewModel : IDisposable
         if (added > 0 || removed > 0)
         {
             UpdateMatchesAfterSync(firstRow, removed, added);
-            RowsChanged?.Invoke(this, new RowsChange(firstRow, removed, added));
+            RowsChanged?.Invoke(this, new RowsChange(firstRow, removed, added, retainedRow));
             if (_contextActive)
             {
                 QueueApply(ContextRefreshDelay); // the events after a new match are not known until they arrive: expand again
