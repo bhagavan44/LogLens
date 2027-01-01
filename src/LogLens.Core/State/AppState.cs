@@ -56,6 +56,9 @@ public sealed record SessionTab
     /// <summary>Id of the format the user chose for the tab (FR-F1); null when the format is detected.</summary>
     public string? Format { get; init; }
 
+    /// <summary>Id of the encoding the user chose for the tab (FR-F6); null when the encoding is detected.</summary>
+    public string? Encoding { get; init; }
+
     /// <summary>The entry names a file, or at least two files to merge (a hand-edited file may hold empty ones).</summary>
     public bool IsValid()
         => MergedFiles is null

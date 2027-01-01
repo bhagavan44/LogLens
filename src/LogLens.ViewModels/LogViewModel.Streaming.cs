@@ -404,7 +404,7 @@ public sealed partial class LogViewModel : IDisposable
 
         UpdateFormat(chunk.Format);
         Document.Text.Append(chunk.Text);
-        Document.EncodingName = chunk.EncodingName;
+        UpdateEncoding(chunk);
         Document.FileSizeBytes = chunk.FileLength;
         var change = Document.Apply(chunk.Delta);
         var (firstRow, removed, added) = View.Sync(_activePredicate, change.FirstChangedIndex);
@@ -463,12 +463,18 @@ public sealed partial class LogViewModel : IDisposable
             Document.LoadTime = _loadClock.Elapsed;
             LoadProgress = 1;
             IsLoading = false;
+            NoteInvalidText(); // before LoadCompleted: that nothing was parsed matters more
             ScheduleAnalysis(TimeSpan.Zero); // the statistics wait for the load to finish
             LoadCompleted?.Invoke(this, EventArgs.Empty);
             if (IsFollowing)
             {
                 JumpToLatest(); // tail was on from the start (a restored session): show the end once it is there
             }
+        }
+
+        if (!IsLoading)
+        {
+            NoteInvalidText();
         }
 
         OnPropertyChanged(nameof(StatusText));

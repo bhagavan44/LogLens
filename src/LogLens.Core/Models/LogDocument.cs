@@ -70,6 +70,9 @@ public sealed class LogDocument
     /// <summary>Name of the text encoding the file was decoded with (FR-F6), e.g. "UTF-8".</summary>
     public string EncodingName { get; set; } = string.Empty;
 
+    /// <summary>The file was taken for UTF-8 but has bytes that aren't (FR-F6): some characters are shown as U+FFFD.</summary>
+    public bool HasInvalidText { get; set; }
+
     /// <summary>Size of the current file in bytes as last read.</summary>
     public long FileSizeBytes { get; set; }
 
@@ -192,6 +195,7 @@ public sealed class LogDocument
         _files.Clear();
         _files.Add((0, current));
         LoadTime = TimeSpan.Zero;
+        HasInvalidText = false;
     }
 
     private long FileStartOf(long offset)
