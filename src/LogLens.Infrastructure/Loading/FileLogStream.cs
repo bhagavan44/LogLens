@@ -42,6 +42,9 @@ public sealed record StreamOptions
     /// <summary>Batch mode (<see cref="LogFileLoader"/>): once the existing content is read, make everything final and end the stream.</summary>
     public bool CompleteAtEndOfInitialLoad { get; init; }
 
+    // A merged source must not roll into another file already being followed in the same view.
+    internal Func<string, bool>? CanFollowFile { get; init; }
+
     /// <summary>
     /// The options for a file on an SSH host: polled every second (SFTP has no change events) and its folder listed for the next file of a rolling
     /// log at most every 10 s.
@@ -74,7 +77,7 @@ public sealed class FileLogStreamFactory(
     }
 
     public ILogStream OpenMerged(IReadOnlyList<string> paths, ILogFormat? format = null, LogEncoding? encoding = null)
-        => new MergedLogStream(paths, FormatFor(format), FileSystemFor, encoding);
+        => new MergedLogStream(paths, FormatFor(format), FileSystemFor, encoding, options);
 
     /// <summary>Local files and shares are read by the operating system; an <c>sftp://</c> file needs its host connected first.</summary>
     /// <exception cref="RemoteUnavailableException">The file's host isn't connected.</exception>
@@ -696,7 +699,7 @@ public sealed class FileLogStream : ILogStream
                 }
 
                 nextPath = _fs.Combine(directory, next);
-                return true;
+                return _options.CanFollowFile?.Invoke(nextPath) ?? true;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {

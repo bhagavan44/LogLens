@@ -17,7 +17,9 @@ the ones you want and open them in tabs, or merge them.
 A **merged view** (*Open folder ▸ Merge into one view*, or *File ▸ Merge files into one view*) puts the
 events of several files into one list ordered by time, with a *Source* column naming each event's
 file: the logs of several services, or the files of a rolling log, side by side. Files logged in
-different time zones interleave correctly. A merged view is a snapshot: it does not follow the files.
+different time zones interleave correctly. Use **Refresh** (F5) to check every file once or **Tail** to follow them
+together. A delayed event can appear above the last row. Each file follows its own rollovers. If a
+host disconnects after loading, the other files keep updating while LogLens reconnects.
 
 ## Remote hosts
 

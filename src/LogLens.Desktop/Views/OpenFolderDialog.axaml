@@ -58,7 +58,7 @@
     </Border>
 
     <TextBlock Classes="caption secondary" TextWrapping="Wrap"
-               Text="Merging puts the chosen files into one list ordered by time, with a Source column. A merged view is a snapshot: it does not follow new events." />
+               Text="Merging puts the chosen files into one list ordered by time, with a Source column. Use Tail or Refresh to read new events from every file." />
     <TextBlock x:Name="ScanErrorText" Classes="error" Text="{Binding Error}" IsVisible="{Binding HasError}" AutomationProperties.LiveSetting="Polite" />
   </StackPanel>
 </views:AppDialog>

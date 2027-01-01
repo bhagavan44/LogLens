@@ -120,6 +120,32 @@ public sealed class LogViewTests : LogViewTest
         Assert.Equal(width, Grid(view).Metrics.ContextColumnWidth);
     }
 
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Late_events_keep_the_selected_merged_event_and_its_original_text(bool newestFirst)
+    {
+        var window = ShowMainWindow();
+        var a = WriteLog("a.log", 1);
+        var b = WriteLog("b.log", 3);
+        await ViewModel.OpenMergedAsync([a, b]);
+        var log = ViewModel.CurrentLog!;
+        log.NewestFirst = newestFirst;
+        var grid = Grid(View(window));
+        grid.RevealIndex(newestFirst ? 0 : 3);
+        var raw = log.RawText;
+        Assert.Contains("Order 3", raw);
+
+        File.AppendAllText(a, "2026-11-13 10:15:02.000 +00:00 [INF] Late order\n");
+        log.Refresh();
+        await WaitFor(() => log.Events.Count == 5);
+        Assert.Equal("Late order", log.View.Chronological[2].Message);
+        Assert.Equal(b, grid.ActiveEvent!.SourceFile);
+        Assert.Equal(raw, log.RawText);
+        Assert.Equal(3, log.Document.LineNumberOf(grid.ActiveEvent));
+        Assert.Equal(2, log.Document.MergedFiles!.Count);
+    }
+
     [AvaloniaFact]
     public async Task The_source_column_of_a_merged_view_grows_to_the_left()
     {

@@ -211,7 +211,8 @@ public class MainViewModelTests
         Assert.Equal("app.txt + 1 more", MainViewModel.TabTitle(log));
         Assert.Equal($"{Path1}\n{Path2}", MainViewModel.TabToolTip(log));
         Assert.Equal([Path1, Path2], vm.OpenFiles);
-        Assert.False(log.CanFollow); // a snapshot
+        Assert.True(log.CanFollow);
+        Assert.True(log.CanRefresh);
         Assert.Equal(2, log.Document.LineNumberOf(log.Events[2])); // line numbers count per file
     });
 
@@ -479,12 +480,14 @@ public class MainViewModelTests
 
         await vm.OpenAsync([Path1]);
         await vm.OpenMergedAsync([Path2, path3]);
+        vm.Tabs[1].IsFollowing = true;
         vm.CurrentLog = vm.Tabs[0];
 
         var session = store.State.Session;
         Assert.Equal(2, session.Tabs.Count);
         Assert.Equal(Path1, session.Tabs[0].Path);
         Assert.Equal([Path2, path3], session.Tabs[1].MergedFiles);
+        Assert.True(session.Tabs[1].Follow);
         Assert.Equal(0, session.Selected);
     });
 
@@ -502,7 +505,7 @@ public class MainViewModelTests
             {
                 Session = new SessionState
                 {
-                    Tabs = [new SessionTab { MergedFiles = [Path2, path3] }, new SessionTab { Path = OsPath(@"C:\gone.txt") }, new SessionTab { Path = Path1 }],
+                    Tabs = [new SessionTab { MergedFiles = [Path2, path3], Follow = true }, new SessionTab { Path = OsPath(@"C:\gone.txt") }, new SessionTab { Path = Path1 }],
                     Selected = 0,
                 },
             },
@@ -513,6 +516,7 @@ public class MainViewModelTests
 
         Assert.Equal(2, vm.Tabs.Count); // the missing file is reported, not opened
         Assert.True(vm.Tabs[0].IsMerged);
+        Assert.True(vm.Tabs[0].IsFollowing);
         Assert.Equal(Path1, vm.Tabs[1].Document.FilePath);
         Assert.Same(vm.Tabs[0], vm.CurrentLog);
         Assert.Equal(2, store.State.Session.Tabs.Count);

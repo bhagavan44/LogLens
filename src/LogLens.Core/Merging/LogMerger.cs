@@ -27,7 +27,7 @@ public static class LogMerger
     /// directly after the event they follow. Events with the same timestamp come out in the order the files were given. Every event's
     /// <see cref="LogEvent.SourceFile"/> names the file it came from.
     /// </remarks>
-    public static MergedLog Merge(IReadOnlyList<LogDocument> sources)
+    public static MergedLog Merge(IReadOnlyList<LogDocument> sources, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(sources);
         if (sources.Count == 0)
@@ -37,11 +37,18 @@ public static class LogMerger
 
         var text = new StringBuilder(checked((int)sources.Sum(s => s.Text.Length + 1)));
         var files = new FileSegment[sources.Count];
+        var segments = new List<FileSegment>();
         var total = 0;
         for (var i = 0; i < sources.Count; i++)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var source = sources[i];
             files[i] = new FileSegment(text.Length, source.FilePath ?? $"source {i + 1}");
+            foreach (var segment in source.Segments(files[i].Path))
+            {
+                segments.Add(new FileSegment(text.Length + segment.Start, segment.Path));
+            }
+
             var length = (int)source.Text.Length;
             if (length > 0)
             {
@@ -88,12 +95,17 @@ public static class LogMerger
             var first = true;
             while (cursor[best] < list.Count && (first || !list[cursor[best]].HasTimestamp))
             {
+                if ((events.Count & 4095) == 0)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
+
                 var e = list[cursor[best]++];
-                events.Add(e with { Id = events.Count, Offset = e.Offset + files[best].Start, SourceFile = files[best].Path });
+                events.Add(e with { Id = events.Count, Offset = e.Offset + files[best].Start, SourceFile = e.SourceFile ?? files[best].Path });
                 first = false;
             }
         }
 
-        return new MergedLog(text.ToString(), events, files);
+        return new MergedLog(text.ToString(), events, segments);
     }
 }
