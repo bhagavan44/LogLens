@@ -14,7 +14,7 @@ public sealed partial class EmptyStateView : UserControl
     public EmptyStateView()
     {
         InitializeComponent();
-        Hint.Text = $"or open them with the buttons below ({Shortcuts.Current.Text(Shortcuts.Current.Open)}, {Shortcuts.Current.Text(Shortcuts.Current.OpenFolder)}, {Shortcuts.Current.Text(Shortcuts.Current.OpenRemote)} for a remote host). Each file opens in a tab, or merge several into one view. LogLens reads logs written by Serilog, NLog and log4net, and never changes them.";
+        Hint.Text = $"or open them with the buttons below ({Shortcuts.Current.Text(Shortcuts.Current.Open)}, {Shortcuts.Current.Text(Shortcuts.Current.OpenFolder)}, {Shortcuts.Current.Text(Shortcuts.Current.OpenRemote)} for a remote host). Each file opens in a tab, or merge several into one view. LogLens reads logs written by Serilog, NLog, log4net and the .NET console logger, and never changes them.";
     }
 
     public event EventHandler? OpenRequested;

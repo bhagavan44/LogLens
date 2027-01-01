@@ -310,9 +310,9 @@ public sealed class OpeningTests : LogViewTest
 
         public bool FollowRolled { get; set; }
 
-        public ILogStream Open(string path, ILogFormat? format = null) => this;
+        public ILogStream Open(string path, ILogFormat? format = null, LogEncoding? encoding = null) => this;
 
-        public ILogStream OpenMerged(IReadOnlyList<string> paths, ILogFormat? format = null) => this;
+        public ILogStream OpenMerged(IReadOnlyList<string> paths, ILogFormat? format = null, LogEncoding? encoding = null) => this;
 
         public void Refresh()
         {

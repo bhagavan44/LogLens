@@ -37,6 +37,8 @@ public sealed class FormatLoadingTests : IDisposable
     [InlineData("log4net", "log4net-20261113.log", "log4net", 11)]
     [InlineData("log4net-xml", "log4net-20261113.xml", "log4net-xml", 6)]
     [InlineData("log4net-xml", "log4j-20261113.xml", "log4net-xml", 3)]
+    [InlineData("dotnet-console", "app-20261113.log", "dotnet-console", 8)]
+    [InlineData("dotnet-console-json", "app-20261113.log", "dotnet-json", 8)]
     public async Task The_loader_detects_each_samples_format(string folder, string file, string formatId, int events)
     {
         var document = await new LogFileLoader().LoadAsync(Sample(folder, file));

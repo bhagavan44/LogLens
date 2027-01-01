@@ -29,4 +29,10 @@ With tail off, **Refresh** (F5) reads what was written since the file was last r
 | F5 | Refresh (with tail off) |
 | Ctrl+D | Hide or show the details pane |
 
-Files are read as UTF-8, or UTF-16 when they start with a byte-order mark.
+## Encodings
+
+Files are read as UTF-8, or as UTF-16 when they are written in it, with or without a byte-order mark. A
+log in another encoding, as older Windows apps write, shows `�` in place of accented letters, and a
+message says so. Pick the encoding under *View ▸ Encoding*: UTF-8, UTF-16, Windows-1252 or your computer's
+own code page. The tab is read again with it, and the choice is remembered with the tab. *Detect
+automatically* goes back.

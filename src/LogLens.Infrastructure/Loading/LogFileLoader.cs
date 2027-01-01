@@ -13,14 +13,17 @@ public sealed class LogFileLoader
 {
     private readonly ILogFormat _format;
     private readonly int _chunkBytes;
+    private readonly LogEncoding? _encoding;
 
     /// <param name="format">The format to read files with; null detects each file's format among the built-in ones (FR-F1).</param>
     /// <param name="chunkBytes">Largest read at once.</param>
-    public LogFileLoader(ILogFormat? format = null, int chunkBytes = 4 * 1024 * 1024)
+    /// <param name="encoding">The encoding to read files with; null detects it (FR-F6).</param>
+    public LogFileLoader(ILogFormat? format = null, int chunkBytes = 4 * 1024 * 1024, LogEncoding? encoding = null)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(chunkBytes, 4);
         _format = format ?? LogFormats.Detect;
         _chunkBytes = chunkBytes;
+        _encoding = encoding;
     }
 
     /// <summary>Reads and parses <paramref name="path"/> off the calling thread. <paramref name="progress"/> reports the fraction read (0 … 1).</summary>
@@ -48,6 +51,7 @@ public sealed class LogFileLoader
         await using var stream = new FileLogStream(fullPath, new StreamOptions
         {
             Format = _format,
+            Encoding = _encoding,
             ChunkBytes = _chunkBytes,
             FirstChunkBytes = _chunkBytes,
             UseWatcher = false,
@@ -65,6 +69,7 @@ public sealed class LogFileLoader
                     document.Text.Append(chunk.Text);
                     document.Apply(chunk.Delta);
                     document.EncodingName = chunk.EncodingName;
+                    document.HasInvalidText |= chunk.HasInvalidText;
                     document.FileSizeBytes = chunk.FileLength;
                     if (chunk.Format is { } detected)
                     {

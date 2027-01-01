@@ -49,7 +49,7 @@ public sealed record FilterSpec
         {
             var time = Time;
             var zone = Zone;
-            conditions.Add(new FilterCondition(FilterKind.Time, e => !e.IsUnparsed && time.Contains(TimeRange.WallClock(e.Timestamp, zone))));
+            conditions.Add(new FilterCondition(FilterKind.Time, e => e.HasTimestamp && time.Contains(TimeRange.WallClock(e.Timestamp, zone))));
         }
 
         foreach (var group in Exclude)

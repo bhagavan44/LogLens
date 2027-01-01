@@ -9,5 +9,5 @@ Section: utils
 Priority: optional
 Homepage: https://github.com/bhagavan44/LogLens
 Description: Offline, read-only log viewer
- Reads, filters and follows Serilog, CLEF, NLog, log4net and custom text logs,
- from this computer or over SSH.
+ Reads, filters and follows Serilog, CLEF, NLog, log4net, .NET console and
+ custom text logs, from this computer or over SSH.

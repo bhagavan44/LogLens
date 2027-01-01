@@ -22,7 +22,12 @@ public sealed class MergedLogStream : ILogStream
     /// <param name="paths">The files, in the order ties are broken; duplicates are ignored.</param>
     /// <param name="format">The format of every file; null detects each file's format among the built-in ones (FR-F1).</param>
     /// <param name="fileSystemFor">Where each file is read from (its SSH host for an <c>sftp://</c> file); the local file system when null.</param>
-    public MergedLogStream(IReadOnlyList<string> paths, ILogFormat? format = null, Func<string, ILogFileSystem>? fileSystemFor = null)
+    /// <param name="encoding">The encoding of every file; null detects each file's encoding (FR-F6).</param>
+    public MergedLogStream(
+        IReadOnlyList<string> paths,
+        ILogFormat? format = null,
+        Func<string, ILogFileSystem>? fileSystemFor = null,
+        LogEncoding? encoding = null)
     {
         ArgumentNullException.ThrowIfNull(paths);
         _fileSystemFor = fileSystemFor ?? (_ => LocalLogFileSystem.Instance);
@@ -33,7 +38,7 @@ public sealed class MergedLogStream : ILogStream
         }
 
         Format = format ?? LogFormats.Detect;
-        _loader = new LogFileLoader(Format);
+        _loader = new LogFileLoader(Format, encoding: encoding);
     }
 
     public ILogFormat Format { get; }
@@ -68,7 +73,8 @@ public sealed class MergedLogStream : ILogStream
             FilePath: _paths[^1],
             EncodingName: encodings,
             MergedFiles: merged.Files,
-            Format: LogFormats.Combine(documents.Select(d => d.Format)));
+            Format: LogFormats.Combine(documents.Select(d => d.Format)),
+            HasInvalidText: documents.Any(d => d.HasInvalidText));
     }
 
     private async Task<(MergedLog Merged, LogDocument[] Documents)> LoadAndMergeAsync(CancellationToken cancellationToken)

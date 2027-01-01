@@ -15,6 +15,9 @@ public sealed record StreamOptions
     /// <summary>The format the file is parsed with.</summary>
     public ILogFormat Format { get; init; } = LogFormats.Default;
 
+    /// <summary>The encoding the user chose for the file (FR-F6); null detects it.</summary>
+    public LogEncoding? Encoding { get; init; }
+
     /// <summary>Largest read at once. Reads start small, so the first rows appear quickly, and grow to this (NFR-2).</summary>
     public int ChunkBytes { get; init; } = 4 * 1024 * 1024;
 
@@ -63,14 +66,15 @@ public sealed class FileLogStreamFactory(
     Func<FormatCatalog>? formats = null,
     Func<string, ILogFileSystem?>? remoteFileSystem = null) : ILogStreamFactory
 {
-    public ILogStream Open(string path, ILogFormat? format = null)
+    public ILogStream Open(string path, ILogFormat? format = null, LogEncoding? encoding = null)
     {
         var fileSystem = FileSystemFor(path);
-        var streamOptions = (options ?? new StreamOptions()) with { Format = FormatFor(format) };
+        var streamOptions = (options ?? new StreamOptions()) with { Format = FormatFor(format), Encoding = encoding };
         return new FileLogStream(path, fileSystem is LocalLogFileSystem ? streamOptions : streamOptions.ForRemote(), fileSystem);
     }
 
-    public ILogStream OpenMerged(IReadOnlyList<string> paths, ILogFormat? format = null) => new MergedLogStream(paths, FormatFor(format), FileSystemFor);
+    public ILogStream OpenMerged(IReadOnlyList<string> paths, ILogFormat? format = null, LogEncoding? encoding = null)
+        => new MergedLogStream(paths, FormatFor(format), FileSystemFor, encoding);
 
     /// <summary>Local files and shares are read by the operating system; an <c>sftp://</c> file needs its host connected first.</summary>
     /// <exception cref="RemoteUnavailableException">The file's host isn't connected.</exception>
@@ -508,6 +512,7 @@ public sealed class FileLogStream : ILogStream
         private readonly Regex? _pattern;
         private readonly ILogFormat _format;
         private Decoder? _decoder;
+        private InvalidBytes? _invalid;
         private long _position;
         private int _nextChunk;
         private byte[] _headSignature = [];
@@ -566,9 +571,9 @@ public sealed class FileLogStream : ILogStream
             using (stream)
             {
                 var length = stream.Length;
-                if (_decoder is null)
+                if (_decoder is null || _position == 0)
                 {
-                    Initialise(stream);
+                    Initialise(stream); // again when nothing was read yet: a file that was empty says only now how it is encoded
                 }
                 else if (length < _position)
                 {
@@ -625,7 +630,8 @@ public sealed class FileLogStream : ILogStream
                     InitialDone = true;
                 }
 
-                var batch = new ChunkBatch(text, delta, _position, Math.Max(length, _position), complete, Path, EncodingName, Format: ParsedFormat);
+                var batch = new ChunkBatch(text, delta, _position, Math.Max(length, _position), complete, Path, EncodingName, Format: ParsedFormat,
+                    HasInvalidText: _invalid is { Found: true });
                 return new StepResult(StepKind.Data, batch, more);
             }
         }
@@ -712,9 +718,14 @@ public sealed class FileLogStream : ILogStream
 
         private void Initialise(Stream stream)
         {
-            var head = new byte[4];
-            var (encoding, preamble, name) = TextEncodings.Detect(head.AsSpan(0, ReadAt(stream, 0, head)));
+            var head = new byte[TextEncodings.HeadBytes];
+            var (encoding, preamble, name) = TextEncodings.For(head.AsSpan(0, ReadAt(stream, 0, head)), _options.Encoding);
             _decoder = encoding.GetDecoder();
+            if (_options.Encoding is null && encoding is UTF8Encoding)
+            {
+                _decoder.Fallback = _invalid = new InvalidBytes(); // UTF-8 is only assumed: tell when it turns out wrong
+            }
+
             EncodingName = name;
             _position = preamble;
         }
@@ -836,33 +847,5 @@ public sealed class FileLogStream : ILogStream
 
             return total;
         }
-    }
-}
-
-/// <summary>FR-F6: how a log's bytes are decoded.</summary>
-internal static class TextEncodings
-{
-    /// <summary>
-    /// UTF-8 (with or without BOM) by default, UTF-16 when its BOM says so. Invalid UTF-8 bytes decode to U+FFFD rather than failing: a damaged
-    /// byte must never stop a log from opening or a tail from following it.
-    /// </summary>
-    public static (Encoding Encoding, int PreambleLength, string Name) Detect(ReadOnlySpan<byte> head)
-    {
-        if (head.StartsWith((ReadOnlySpan<byte>)[0xEF, 0xBB, 0xBF]))
-        {
-            return (new UTF8Encoding(false), 3, "UTF-8 with BOM");
-        }
-
-        if (head.StartsWith((ReadOnlySpan<byte>)[0xFF, 0xFE]))
-        {
-            return (new UnicodeEncoding(bigEndian: false, byteOrderMark: false), 2, "UTF-16 LE");
-        }
-
-        if (head.StartsWith((ReadOnlySpan<byte>)[0xFE, 0xFF]))
-        {
-            return (new UnicodeEncoding(bigEndian: true, byteOrderMark: false), 2, "UTF-16 BE");
-        }
-
-        return (new UTF8Encoding(false), 0, "UTF-8");
     }
 }

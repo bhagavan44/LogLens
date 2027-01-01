@@ -10,8 +10,8 @@ is the source of truth for scope, requirement IDs (FR- / NFR- / UX-) and the rel
 [README.md](README.md) is the user guide and ships with releases. [CONTRIBUTING.md](CONTRIBUTING.md)
 covers the contributor workflow.
 
-LogLens reads Serilog text (default or custom template), CLEF and classic JSON, NLog, log4net (text and XML) and
-custom regular-expression formats, locally, from Windows shares and over SSH/SFTP (see the
+LogLens reads Serilog text (default or custom template), CLEF and classic JSON, NLog, log4net (text and XML), the .NET console
+logger and custom regular-expression formats, locally, from Windows shares and over SSH/SFTP (see the
 [changelog](CHANGELOG.md)). More formats are planned (SPEC.md §2, F8), so keep every format behind
 the format interface (see *Formats* below).
 

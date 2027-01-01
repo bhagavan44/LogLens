@@ -78,6 +78,16 @@ public sealed class LinePattern
     /// <summary>True when an event line must begin with a digit, which lets the parser reject most continuation lines without running the regex.</summary>
     public bool StartsWithDigit { get; }
 
+    /// <summary>True when an event line may leave the timestamp out; the event then has none (<see cref="LogEvent.HasTimestamp"/>).</summary>
+    public bool TimestampOptional { get; init; }
+
+    /// <summary>
+    /// Reads the lines below an event's first line for a format that lays them out its own way (the .NET console logger indents the message and
+    /// puts the scopes first). Takes the message of the first line, the lines below as they are in the file, and the event's properties, which
+    /// it may add to. Null for the usual rule: they extend the message, or are the exception.
+    /// </summary>
+    internal Func<string, string, Dictionary<string, LogValue>?, (string Message, string? Exception)>? ReadBody { get; init; }
+
     /// <summary>The properties the pattern reads from an event's first line, in order.</summary>
     public IReadOnlyList<string> PropertyNames { get; }
 
@@ -166,7 +176,7 @@ public sealed class LinePattern
         if (_timestampGroups.Length == 1)
         {
             var group = match.Groups[_timestampGroups[0]];
-            return group.Success && _parseTimestamp(text.AsSpan(group.Index, group.Length), out timestamp);
+            return group.Success ? _parseTimestamp(text.AsSpan(group.Index, group.Length), out timestamp) : TimestampOptional;
         }
 
         var parts = new string[_timestampGroups.Length];

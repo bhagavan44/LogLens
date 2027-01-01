@@ -17,6 +17,7 @@ public sealed record MergedLog(string Text, IReadOnlyList<LogEvent> Events, IRea
 /// <summary>
 /// Combines several loaded logs into one chronologically ordered list (merge view, FR-O4): the logs of several services, or the files of a rolling
 /// set such as <c>log20261111.txt</c>, <c>log20261112.txt</c>, ….
+/// Events without a timestamp can't be placed by time: they stay after the event they follow in their file.
 /// </summary>
 public static class LogMerger
 {
@@ -58,7 +59,7 @@ public static class LogMerger
         var cursor = new int[sources.Count];
         while (true)
         {
-            // The source whose next event is earliest; ties go to the earlier file. Text that did not parse has no time and goes first.
+            // The source whose next event is earliest; ties go to the earlier file.
             var best = -1;
             var bestTime = DateTimeOffset.MaxValue;
             for (var i = 0; i < sources.Count; i++)
@@ -69,7 +70,7 @@ public static class LogMerger
                 }
 
                 var head = sources[i].Events[cursor[i]];
-                var time = head.IsUnparsed ? DateTimeOffset.MinValue : head.Timestamp;
+                var time = head.HasTimestamp ? head.Timestamp : DateTimeOffset.MinValue;
                 if (best < 0 || time < bestTime)
                 {
                     best = i;
@@ -82,10 +83,10 @@ public static class LogMerger
                 break;
             }
 
-            // The event and the unparsed lines after it go together, so they are never separated.
+            // The event and those without a time after it (unparsed lines among them) go together, so they are never separated.
             var list = sources[best].Events;
             var first = true;
-            while (cursor[best] < list.Count && (first || list[cursor[best]].IsUnparsed))
+            while (cursor[best] < list.Count && (first || !list[cursor[best]].HasTimestamp))
             {
                 var e = list[cursor[best]++];
                 events.Add(e with { Id = events.Count, Offset = e.Offset + files[best].Start, SourceFile = files[best].Path });

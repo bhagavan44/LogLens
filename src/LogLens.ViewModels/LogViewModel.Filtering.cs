@@ -272,19 +272,26 @@ public sealed partial class LogViewModel
         return true;
     }
 
-    /// <summary>The last <paramref name="span"/> of the log: the window ends at the last event, not at the current time.</summary>
-    public void SetLast(TimeSpan span)
+    /// <summary>
+    /// The last <paramref name="span"/> of the log: the window ends at the last event, not at the current time. Returns false, with
+    /// <see cref="TimeError"/> set, when no event has a timestamp.
+    /// </summary>
+    public bool SetLast(TimeSpan span)
     {
-        if (LastTimestamp() is { } end)
+        if (LastTimestamp() is not { } end)
         {
-            SetTimeBoxes(TimeRange.Last(end, span));
+            TimeError = "No event in this log has a timestamp.";
+            return false;
         }
+
+        SetTimeBoxes(TimeRange.Last(end, span));
+        return true;
     }
 
     /// <summary>± <paramref name="radius"/> around the selected event. Returns false, with <see cref="TimeError"/> set, when nothing timed is selected.</summary>
     public bool SetAround(TimeSpan radius)
     {
-        if (SelectedEvent is not { IsUnparsed: false } e)
+        if (SelectedEvent is not { HasTimestamp: true } e)
         {
             TimeError = "Select an event with a timestamp first.";
             return false;
@@ -338,10 +345,10 @@ public sealed partial class LogViewModel
     }
 
     private DateTime? FirstTimestamp()
-        => Document.Events.FirstOrDefault(e => !e.IsUnparsed) is { } first ? TimeRange.WallClock(first.Timestamp, Zone) : null;
+        => Document.Events.FirstOrDefault(e => e.HasTimestamp) is { } first ? TimeRange.WallClock(first.Timestamp, Zone) : null;
 
     private DateTime? LastTimestamp()
-        => Document.Events.LastOrDefault(e => !e.IsUnparsed) is { } last ? TimeRange.WallClock(last.Timestamp, Zone) : null;
+        => Document.Events.LastOrDefault(e => e.HasTimestamp) is { } last ? TimeRange.WallClock(last.Timestamp, Zone) : null;
 
     private static string Short(DateTime? value) => value?.ToString("MM-dd HH:mm:ss", CultureInfo.InvariantCulture) ?? "…";
 

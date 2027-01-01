@@ -1,6 +1,7 @@
 using LogLens.Core.Filtering;
 using LogLens.Core.Formats;
 using LogLens.Core.Models;
+using LogLens.Core.Streaming;
 
 namespace LogLens.ViewModels;
 
@@ -19,11 +20,19 @@ public sealed record PropertyRow(string Name, LogValue Value)
 /// </summary>
 public sealed partial class LogViewModel
 {
+    private bool _invalidTextNoted;
+
     /// <summary>The format the log is read with (the detected one once the first lines are read).</summary>
     public ILogFormat Format => Document.Format;
 
     /// <summary>The format the user chose for this log (FR-F1); null when it is detected.</summary>
     public ILogFormat? ChosenFormat { get; init; }
+
+    /// <summary>The name of the encoding the log is read with (FR-F6), e.g. "UTF-8"; empty until the first bytes are read.</summary>
+    public string EncodingName => Document.EncodingName;
+
+    /// <summary>The encoding the user chose for this log (FR-F6); null when it is detected.</summary>
+    public LogEncoding? ChosenEncoding { get; init; }
 
     /// <summary>The format's events have properties or a message template: the Event view shows its properties section.</summary>
     public bool HasStructuredFields => (Document.Format.Fields & (LogFields.Properties | LogFields.MessageTemplate)) != 0;
@@ -65,6 +74,34 @@ public sealed partial class LogViewModel
         QueryText = QueryWriter.And(QueryText, QueryWriter.PropertyEquals(row.Name, row.Value, exclude));
         ApplyQueryNow();
     }
+
+    private void UpdateEncoding(ChunkBatch chunk)
+    {
+        Document.HasInvalidText |= chunk.HasInvalidText;
+        if (Document.EncodingName != chunk.EncodingName)
+        {
+            Document.EncodingName = chunk.EncodingName;
+            OnPropertyChanged(nameof(EncodingName));
+        }
+    }
+
+    /// <summary>Says once that the log isn't the UTF-8 it was taken for, and where to choose what it is.</summary>
+    private void NoteInvalidText()
+    {
+        if (!Document.HasInvalidText || _invalidTextNoted)
+        {
+            return;
+        }
+
+        _invalidTextNoted = true;
+        NoticeRaised?.Invoke(this, new Notice(
+            NoticeSeverity.Warning,
+            "Some characters can't be read",
+            $"{Document.FileName} is not all UTF-8 text, so some characters are shown as \uFFFD. Pick its encoding under View ▸ Encoding; older Windows apps often write {LegacyEncoding}."));
+    }
+
+    /// <summary>The likeliest encoding of a log that isn't UTF-8.</summary>
+    private static string LegacyEncoding => (LogEncodings.All.FirstOrDefault(e => e.IsSystemCodePage) ?? LogEncodings.All[^1]).DisplayName;
 
     /// <summary>Takes the format a stream batch says the text is parsed with.</summary>
     private void UpdateFormat(ILogFormat? format)

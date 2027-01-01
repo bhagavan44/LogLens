@@ -1,4 +1,5 @@
 using System.Text;
+using LogLens.Core.Formats;
 using LogLens.Core.Models;
 using LogLens.Infrastructure.Loading;
 
@@ -31,6 +32,8 @@ public sealed class LogFileLoaderTests : IDisposable
     [InlineData("utf-8", true, "UTF-8 with BOM")]
     [InlineData("utf-16", true, "UTF-16 LE")]
     [InlineData("utf-16BE", true, "UTF-16 BE")]
+    [InlineData("utf-16", false, "UTF-16 LE")]
+    [InlineData("utf-16BE", false, "UTF-16 BE")]
     public async Task Reads_the_supported_encodings(string encodingName, bool bom, string expectedName)
     {
         var encoding = Encoding.GetEncoding(encodingName);
@@ -61,6 +64,62 @@ public sealed class LogFileLoaderTests : IDisposable
 
         Assert.Equal(whole.Events, chunked.Events);
         Assert.Equal("UTF-8 with BOM", chunked.EncodingName);
+    }
+
+    [Theory]
+    [InlineData("windows-1252", "Müller zahlt 5 €", "Windows-1252")]
+    [InlineData("utf-16", "Müller — 日本語", "UTF-16 LE")]
+    [InlineData("utf-16be", "Müller — 日本語", "UTF-16 BE")]
+    [InlineData("utf-8", "Müller — 日本語", "UTF-8")]
+    public async Task A_chosen_encoding_is_used(string id, string message, string expectedName)
+    {
+        var encoding = LogEncodings.Find(id)!;
+        var path = Write(encoding.Encoding.GetBytes($"2026-11-13 08:00:00.012 +05:30 [INF] {message}\n"));
+
+        // In small pieces too: a character may be split between two reads.
+        foreach (var chunkBytes in new[] { 5, 4096 })
+        {
+            var document = await new LogFileLoader(chunkBytes: chunkBytes, encoding: encoding).LoadAsync(path);
+
+            Assert.Equal(message, Assert.Single(document.Events).Message);
+            Assert.Equal(expectedName, document.EncodingName);
+            Assert.False(document.HasInvalidText);
+        }
+    }
+
+    [Fact]
+    public async Task A_byte_order_mark_is_skipped_by_its_own_encoding_and_does_not_overrule_the_choice()
+    {
+        var path = Write([.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(Text)]);
+
+        var utf8 = await new LogFileLoader(encoding: LogEncodings.Utf8).LoadAsync(path);
+        Assert.Equal((3, 0), (utf8.Events.Count, utf8.UnparsedCount));
+
+        var western = await new LogFileLoader(encoding: LogEncodings.Find("windows-1252")).LoadAsync(path);
+        Assert.Equal("Windows-1252", western.EncodingName);
+        Assert.StartsWith("ï»¿2026", western.GetRaw(western.Events[0]), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Only_bytes_that_are_not_utf8_count_as_invalid_text()
+    {
+        const string Start = "2026-11-13 08:00:00.012 +05:30 [INF] ";
+        var western = Write(LogEncodings.Find("windows-1252")!.Encoding.GetBytes(Start + "Müller\n"), "western.txt");
+        var replaced = Write(Encoding.UTF8.GetBytes(Start + "already M\uFFFDller, 日本語\n"), "replaced.txt"); // the app that wrote it lost the letter
+
+        Assert.True((await new LogFileLoader().LoadAsync(western)).HasInvalidText);
+        Assert.False((await new LogFileLoader(chunkBytes: 5).LoadAsync(replaced)).HasInvalidText);
+        Assert.False((await new LogFileLoader(encoding: LogEncodings.Utf8).LoadAsync(western)).HasInvalidText); // the user knows
+    }
+
+    [Fact]
+    public async Task Stray_zero_bytes_do_not_make_a_utf8_log_utf16()
+    {
+        // A log that was preallocated, or damaged by a power cut, holds runs of zeros.
+        var document = await new LogFileLoader().LoadAsync(Write([.. new byte[64], .. Encoding.UTF8.GetBytes("\n" + Text)]));
+
+        Assert.Equal("UTF-8", document.EncodingName);
+        Assert.Contains("Payment failed — 日本語", document.Events.Select(e => e.Message));
     }
 
     [Fact]
