@@ -68,13 +68,14 @@ statistics and export work on the common `LogEvent` model and never special-case
 | F5 | NLog text (default layout, or a custom layout) | `2026-11-13 08:00:04.8884\|WARN\|Shop.Payments\|Retry 2/3` | v1.x other loggers |
 | F6 | log4net text (the usual conversion pattern, or a custom one) | `2026-11-13 08:00:04,888 [12] WARN  Shop.Payments - Retry 2/3` | v1.x other loggers |
 | F7 | Custom regular expression with named groups | `(?<timestamp>…) (?<level>\w+) (?<message>.*)` | v1.x other loggers |
-| F8 | Microsoft.Extensions.Logging console and other loggers | — | Later |
+| F8 | Microsoft.Extensions.Logging console (simple and JSON formatter) | `info: Shop.Orders[0]`, message on the lines below | v1.x .NET console logs |
+| F9 | Other loggers | — | Later |
 
 ### 2.1 Detection and parsing
 
 - **FR-F1** Each file is read by one format, detected per file from its first ~50 non-empty lines
   (the format recognising the most lines wins; on a tie JSON formats, then custom formats, then NLog, then
-  log4net, then the default Serilog template; the default template when nothing matches). The user can
+  log4net, then the .NET console, then the default Serilog template; the default template when nothing matches). The user can
   override it per tab
   (*View ▸ Format*); the choice is remembered with the tab. A live log that starts empty is detected
   from its first complete line; the next file of a rolling log keeps the detected format.
@@ -98,6 +99,15 @@ statistics and export work on the common `LogEvent` model and never special-case
   UTF-8, UTF-16 LE / BE, Windows-1252 or the system's code page (*View ▸ Encoding*); the choice is
   remembered with the tab and holds for the next files of a rolling log. Code pages are not guessed: bytes
   that aren't valid UTF-8 show as U+FFFD and a notice points at the choice.
+- **FR-F7** **.NET console** (F8). *Simple:* an event starts with `level: category[eventid]`, after a
+  timestamp if the app writes one; the scopes, message and exception are on the lines below, indented six
+  spaces, or on the same line. *JSON:* `Timestamp`, `EventId`, `LogLevel`, `Category`, `Message`,
+  `Exception`, `State` and `Scopes`. The category is `SourceContext`; the event id and the scopes' text are
+  the `EventId` and `Scope` properties; the values of `State` and of the scopes are properties.
+- **FR-F8** **Events without a timestamp** (the .NET console writes none by default) get no made-up one:
+  the Time column shows "—", the timeline, *Go to time* and the statistics' time span leave them out, a
+  time filter and `@t` comparisons don't match them, and a merged view keeps them after the event they
+  follow in their file (at the start when there is none).
 
 ## 3. Functional requirements
 
@@ -542,6 +552,7 @@ which release carried each round.
 | **v1.x** – Remote hosts | Open logs over SSH / SFTP and Windows shares; remote tail | Logs on servers without RDP | 1.2.0 |
 | **v1.x** – Linux and macOS | A second front end on Avalonia beside the WinUI app, with the same features (§4.3); packages for `linux-x64`, `linux-arm64`, `osx-x64` and `osx-arm64` | LogLens on every desktop | Next release |
 | **v1.x** – One app | The Avalonia app replaces the WinUI app on Windows too | One code base for the UI | Next release |
+| **v1.x** – .NET console logs | Microsoft.Extensions.Logging console, simple and JSON; events without a timestamp | Logs of ASP.NET Core and worker services | Next release |
 
 ## 9. Open items
 

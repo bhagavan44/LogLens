@@ -3,7 +3,7 @@ namespace LogLens.Core.Models;
 /// <summary>
 /// Follows whether every event of a log falls on one day in the zone shown, so the Time column can leave the date to its header (FR-G5).
 /// Kept up to date as events arrive: each update looks only at the events that changed, and at none once a second day has been seen.
-/// Unparsed lines have no time and don't count.
+/// Events without a timestamp don't count.
 /// </summary>
 public sealed class SingleDayTracker
 {
@@ -38,7 +38,7 @@ public sealed class SingleDayTracker
         for (var i = firstChanged; i < events.Count && _otherDayIndex < 0; i++)
         {
             var e = events[i];
-            if (e.IsUnparsed)
+            if (!e.HasTimestamp)
             {
                 continue;
             }

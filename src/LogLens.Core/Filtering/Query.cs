@@ -555,7 +555,7 @@ public static class QueryParser
                 case FieldKind.Template:
                     return e => e.MessageTemplate is not null;
                 case FieldKind.Time:
-                    return e => !e.IsUnparsed;
+                    return e => e.HasTimestamp;
                 case FieldKind.Level:
                     return e => LevelMask.HasSeverity(e.Level);
                 case FieldKind.Property:
@@ -606,10 +606,10 @@ public static class QueryParser
 
             if (value.Instant is { } instant)
             {
-                return Ordered(kind, e => e.IsUnparsed ? null : e.Timestamp.UtcTicks, instant.UtcTicks, op);
+                return Ordered(kind, e => e.HasTimestamp ? e.Timestamp.UtcTicks : null, instant.UtcTicks, op);
             }
 
-            return Ordered(kind, e => e.IsUnparsed ? null : TimeRange.WallClock(e.Timestamp, zone).Ticks, value.Wall.Ticks, op);
+            return Ordered(kind, e => e.HasTimestamp ? TimeRange.WallClock(e.Timestamp, zone).Ticks : null, value.Wall.Ticks, op);
         }
 
         private Func<LogEvent, bool> CompareText(FieldRef field, string kind, Literal literal, Token op)

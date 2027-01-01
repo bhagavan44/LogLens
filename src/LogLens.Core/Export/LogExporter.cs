@@ -108,7 +108,7 @@ public static class LogExporter
     // ------------------------------------------------------------------ shared
 
     // The timestamp as logged, with its own offset, in a form every tool reads.
-    private static string TimeText(LogEvent e) => e.IsUnparsed ? string.Empty : e.Timestamp.ToString(TimestampFormat, CultureInfo.InvariantCulture);
+    private static string TimeText(LogEvent e) => !e.HasTimestamp ? string.Empty : e.Timestamp.ToString(TimestampFormat, CultureInfo.InvariantCulture);
 
     private static string LevelName(LogEvent e) => e.Level switch
     {
@@ -251,7 +251,11 @@ public static class LogExporter
             }
             else
             {
-                json.WriteString("@t", TimeText(e));
+                if (e.HasTimestamp)
+                {
+                    json.WriteString("@t", TimeText(e));
+                }
+
                 json.WriteString("@l", LevelName(e));
             }
 

@@ -65,13 +65,31 @@ rows instead of being dropped.
 template, Serilog compact JSON (CLEF, as written by `CompactJsonFormatter`) and classic JSON
 (`JsonFormatter`), NLog text with its default layout
 (`${longdate}|${level:uppercase=true}|${logger}|${message:withexception=true}`), log4net text with the
-usual pattern (`%date [%thread] %-5level %logger - %message%newline`), plus any custom formats you add in
+usual pattern (`%date [%thread] %-5level %logger - %message%newline`), the simple and JSON console formatters of
+Microsoft.Extensions.Logging, plus any custom formats you add in
 [Settings](settings.md). The status bar names the format. If a file is read wrongly, pick its format under
 *View ▸ Format*; the tab is read again with it, and the choice is remembered with the tab. *Detect
 automatically* goes back to detection. Logs that name the logging class (JSON, NLog's `${logger}`,
 log4net's `%logger`, or a template with `{SourceContext}`) get a **Context** column showing it; for every
 format it is the `SourceContext` property. Level names such as `TRACE`, `INFO`, `WARN`, `NOTICE` or
 `CRITICAL` are understood, also in the query bar (`@l >= 'WARN'`).
+
+**.NET console logs.** ASP.NET Core and worker services log to the console like this by default, and
+the output often ends up in a file:
+
+```text
+info: Shop.Orders.OrderHandler[0]
+      => RequestPath:/orders/42
+      Order 42 shipped
+```
+
+The category is the **Context**, and the event id and the scopes are the `EventId` and `Scope` properties.
+With the JSON formatter, the values of the message and of the scopes are properties too.
+
+The logger writes no time unless the app sets `TimestampFormat`, preferably an ISO 8601 form such as
+`yyyy-MM-dd HH:mm:ss.fff zzz`. Events without one show "—" as their time. They are not on the timeline, a
+time filter hides them, and a merged view can't place them by time. On one line (`SingleLine`), scopes and
+an exception stay part of the message.
 
 The default [Serilog](https://serilog.net) text template is
 `{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Message:lj}{NewLine}{Exception}`.

@@ -18,11 +18,7 @@ public sealed partial class TimeFilterForm : UserControl
 
     private static TimeSpan SpanOf(object? button) => TimeSpan.FromSeconds(int.Parse((string)((Button)button!).Tag!, CultureInfo.InvariantCulture));
 
-    private void OnLastClick(object? sender, RoutedEventArgs e)
-    {
-        ViewModel.SetLast(SpanOf(sender));
-        Finish();
-    }
+    private void OnLastClick(object? sender, RoutedEventArgs e) => FinishIf(ViewModel.SetLast(SpanOf(sender)));
 
     private void OnAroundClick(object? sender, RoutedEventArgs e) => FinishIf(ViewModel.SetAround(SpanOf(sender)));
 

@@ -1,0 +1,22 @@
+2026-11-13 08:00:00 info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://localhost:5000
+2026-11-13 08:00:00 info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+2026-11-13 08:00:01 dbug: Shop.Orders.OrderHandler[1]
+      => RequestPath:/orders/42 RequestId:0HN7
+      Loading order 42
+2026-11-13 08:00:02 info: Shop.Orders.OrderHandler[0]
+      => RequestPath:/orders/42 RequestId:0HN7
+      Order 42 shipped
+2026-11-13 08:00:04 warn: Shop.Payments.Gateway[12]
+      Payment provider is slow
+      Retry 2/3 for order 43
+2026-11-13 08:00:06 fail: Shop.Orders.OrderHandler[2]
+      Order 43 failed
+      System.InvalidOperationException: Payment was declined.
+         at Shop.Payments.Gateway.Charge(Order order) in /src/Gateway.cs:line 41
+         at Shop.Orders.OrderHandler.Handle(Order order) in /src/OrderHandler.cs:line 27
+2026-11-13 08:00:07 crit: Shop.Storage[5]
+      Database is unreachable
+2026-11-13 08:00:09 trce: Shop.Health[0]
+      Health check done

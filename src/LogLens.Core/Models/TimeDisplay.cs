@@ -68,11 +68,11 @@ public sealed record TimeDisplay
     /// <summary>The wall-clock reading the grid shows for <paramref name="timestamp"/>.</summary>
     public DateTime ToWall(DateTimeOffset timestamp) => Convert(timestamp).DateTime;
 
-    /// <summary>The Time column text of <paramref name="e"/>; "—" for an unparsed line.</summary>
+    /// <summary>The Time column text of <paramref name="e"/>; "—" for an event without a timestamp.</summary>
     public string Time(LogEvent e)
     {
         ArgumentNullException.ThrowIfNull(e);
-        return e.IsUnparsed ? "—" : Time(e.Timestamp);
+        return e.HasTimestamp ? Time(e.Timestamp) : "—";
     }
 
     public string Time(DateTimeOffset timestamp) => Convert(timestamp).ToString(Format, CultureInfo.InvariantCulture);
@@ -81,7 +81,7 @@ public sealed record TimeDisplay
     public string FullTime(LogEvent e)
     {
         ArgumentNullException.ThrowIfNull(e);
-        return e.IsUnparsed ? "no timestamp" : FullTime(e.Timestamp);
+        return e.HasTimestamp ? FullTime(e.Timestamp) : "no timestamp";
     }
 
     public string FullTime(DateTimeOffset timestamp) => Convert(timestamp).ToString(FullFormat, CultureInfo.InvariantCulture);
@@ -93,7 +93,7 @@ public sealed record TimeDisplay
     public string TimeCell(LogEvent e, LogEvent? reference, TimeColumnMode mode)
     {
         ArgumentNullException.ThrowIfNull(e);
-        return mode == TimeColumnMode.Timestamp || e.IsUnparsed || reference is null || reference.IsUnparsed || ReferenceEquals(e, reference)
+        return mode == TimeColumnMode.Timestamp || !e.HasTimestamp || reference is null || !reference.HasTimestamp || ReferenceEquals(e, reference)
             ? Time(e)
             : LogText.Delta(e.Timestamp - reference.Timestamp);
     }
