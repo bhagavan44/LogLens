@@ -153,10 +153,10 @@ internal sealed class FakeStream(string path, ILogFormat? parseAs = null) : ILog
     public void Refresh() => Refreshes++;
 
     /// <summary>Delivers <paramref name="text"/> as the stream would: parsed, with the last event provisional.</summary>
-    public FakeStream Write(string text, bool initialLoadComplete = false, long? fileLength = null)
+    public FakeStream Write(string text, bool initialLoadComplete = false, long? fileLength = null, bool invalidText = false)
     {
         _bytes += text.Length;
-        _channel.Writer.TryWrite(new ChunkBatch(text, _parser.Append(text), _bytes, fileLength ?? _bytes, initialLoadComplete, Path, "UTF-8", Format: parseAs));
+        _channel.Writer.TryWrite(new ChunkBatch(text, _parser.Append(text), _bytes, fileLength ?? _bytes, initialLoadComplete, Path, "UTF-8", Format: parseAs, HasInvalidText: invalidText));
         return this;
     }
 
@@ -232,10 +232,14 @@ internal sealed class FakeStreams : ILogStreamFactory
     /// <summary>The format asked for with each <see cref="Open"/> / <see cref="OpenMerged"/>, in order (null: detect).</summary>
     public List<ILogFormat?> RequestedFormats { get; } = [];
 
-    public ILogStream Open(string path, ILogFormat? format = null)
+    /// <summary>The encoding asked for with each <see cref="Open"/> / <see cref="OpenMerged"/>, in order (null: detect).</summary>
+    public List<LogEncoding?> RequestedEncodings { get; } = [];
+
+    public ILogStream Open(string path, ILogFormat? format = null, LogEncoding? encoding = null)
     {
         Requested.Add(path);
         RequestedFormats.Add(format);
+        RequestedEncodings.Add(encoding);
         var stream = _streams.TryGetValue(path, out var make) ? make(format) : Missing(path);
         Opened.Add(stream);
         return stream;
@@ -244,10 +248,11 @@ internal sealed class FakeStreams : ILogStreamFactory
     public List<IReadOnlyList<string>> MergeRequests { get; } = [];
 
     /// <summary>A merged view of files prepared with <see cref="Returns"/>; a file that was not prepared is missing.</summary>
-    public ILogStream OpenMerged(IReadOnlyList<string> paths, ILogFormat? format = null)
+    public ILogStream OpenMerged(IReadOnlyList<string> paths, ILogFormat? format = null, LogEncoding? encoding = null)
     {
         MergeRequests.Add(paths);
         RequestedFormats.Add(format);
+        RequestedEncodings.Add(encoding);
         var stream = new FakeStream(paths[^1]);
         Opened.Add(stream);
         if (paths.FirstOrDefault(p => !_texts.ContainsKey(p)) is { } missing)

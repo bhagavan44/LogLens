@@ -87,6 +87,8 @@
           <MenuItem x:Name="FormatMenu" Header="Format">
             <MenuItem.Icon><PathIcon Data="{StaticResource FormatIcon}" /></MenuItem.Icon>
           </MenuItem>
+          <!-- FR-F6: the encoding the log in front is read with; filled in code. -->
+          <MenuItem x:Name="EncodingMenu" Header="Encoding" />
         </MenuItem>
         <MenuItem Header="_Navigate">
           <MenuItem x:Name="GoToItem" Header="Go to event or time…" Click="OnGoTo" />

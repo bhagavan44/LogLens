@@ -1,3 +1,4 @@
+using System.Text;
 using LogLens.Core.Formats;
 using LogLens.Core.Formats.SerilogText;
 using LogLens.Core.Models;
@@ -7,6 +8,32 @@ namespace LogLens.Core.Tests;
 
 public class FormatDetectionTests
 {
+    [Fact]
+    public void The_encodings_offered_include_the_code_page_of_the_system_once()
+    {
+        string[] always = ["utf-8", "utf-16", "utf-16be", "windows-1252"];
+        var none = LogEncodings.Create(null);
+        Assert.Equal(always, none.Select(e => e.Id));
+        Assert.DoesNotContain(none, e => e.IsSystemCodePage);
+
+        var western = LogEncodings.Create(CodePage(1252));
+        Assert.Equal(always, western.Select(e => e.Id));
+        Assert.Equal("Windows-1252", western.Single(e => e.IsSystemCodePage).DisplayName);
+
+        Assert.Equal(["Windows-1250"], LogEncodings.Create(CodePage(1250)).Where(e => e.IsSystemCodePage).Select(e => e.DisplayName));
+        Assert.Equal([.. always, "shift_jis"], LogEncodings.Create(CodePage(932)).Select(e => e.Id));
+
+        static Encoding CodePage(int codePage) => CodePagesEncodingProvider.Instance.GetEncoding(codePage)!;
+    }
+
+    [Fact]
+    public void An_encoding_is_found_by_its_id()
+    {
+        Assert.All(LogEncodings.All, e => Assert.Same(e, LogEncodings.Find(e.Id)));
+        Assert.Null(LogEncodings.Find(null));
+        Assert.Null(LogEncodings.Find("no-such-code-page"));
+    }
+
     private const string CustomTemplateText = "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] ({ThreadId}) {SourceContext}: {Message:lj}{NewLine}{Exception}";
 
     private static string Sample(string folder, string file)

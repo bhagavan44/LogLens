@@ -93,7 +93,11 @@ statistics and export work on the common `LogEvent` model and never special-case
   `trce`, `fail` …). Unknown levels are kept verbatim and shown with a neutral colour.
 - **FR-F5** Lines that fail to parse are never dropped silently: they are shown as an *Unparsed*
   event carrying the raw text, which can be hidden.
-- **FR-F6** Encoding: UTF-8 (with or without BOM) by default; UTF-16 detected by BOM.
+- **FR-F6** Encoding: UTF-8 (with or without BOM) by default; UTF-16 detected by its BOM or, without one,
+  by its zero bytes. A log that starts empty is detected from the first bytes written. The user can choose
+  UTF-8, UTF-16 LE / BE, Windows-1252 or the system's code page (*View ▸ Encoding*); the choice is
+  remembered with the tab and holds for the next files of a rolling log. Code pages are not guessed: bytes
+  that aren't valid UTF-8 show as U+FFFD and a notice points at the choice.
 
 ## 3. Functional requirements
 

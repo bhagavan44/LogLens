@@ -240,9 +240,10 @@ public sealed partial class MainViewModel : ObservableObject
                 }
 
                 var format = _formats().Find(tab.Format); // a custom template deleted since is detected instead
+                var encoding = LogEncodings.Find(tab.Encoding); // likewise the code page of another computer
                 var log = tab.MergedFiles is { } merged
-                    ? FindMergedTab(merged) ?? await OpenTabAsync(path: null, merged, follow: false, cancellation.Token, format, unconnected)
-                    : FindTab(tab.Path!) ?? await OpenTabAsync(tab.Path, mergedFiles: null, tab.Follow, cancellation.Token, format, unconnected);
+                    ? FindMergedTab(merged) ?? await OpenTabAsync(path: null, merged, follow: false, cancellation.Token, format, encoding, unconnected)
+                    : FindTab(tab.Path!) ?? await OpenTabAsync(tab.Path, mergedFiles: null, tab.Follow, cancellation.Token, format, encoding, unconnected);
                 if (i == session.Selected && log is not null)
                 {
                     selected = log;
@@ -270,11 +271,26 @@ public sealed partial class MainViewModel : ObservableObject
     /// Reads <paramref name="log"/> again with <paramref name="format"/> (null: detect it), in the same place in the tab strip (View ▸ Format,
     /// FR-F1). The new tab replaces the old one once it shows; tail stays as it was.
     /// </summary>
-    public async Task ReopenWithFormatAsync(LogViewModel log, ILogFormat? format)
+    public Task ReopenWithFormatAsync(LogViewModel log, ILogFormat? format)
     {
         ArgumentNullException.ThrowIfNull(log);
+        return ReopenAsync(log, format, log.ChosenEncoding);
+    }
+
+    /// <summary>
+    /// Reads <paramref name="log"/> again with <paramref name="encoding"/> (null: detect it), in the same place in the tab strip (View ▸
+    /// Encoding, FR-F6).
+    /// </summary>
+    public Task ReopenWithEncodingAsync(LogViewModel log, LogEncoding? encoding)
+    {
+        ArgumentNullException.ThrowIfNull(log);
+        return ReopenAsync(log, log.ChosenFormat, encoding);
+    }
+
+    private async Task ReopenAsync(LogViewModel log, ILogFormat? format, LogEncoding? encoding)
+    {
         var index = Tabs.IndexOf(log);
-        if (index < 0 || format?.Id == log.ChosenFormat?.Id)
+        if (index < 0 || (format?.Id == log.ChosenFormat?.Id && encoding?.Id == log.ChosenEncoding?.Id))
         {
             return;
         }
@@ -286,7 +302,8 @@ public sealed partial class MainViewModel : ObservableObject
             document.MergedFiles,
             log.IsFollowing,
             LoadCancellation().Token,
-            format);
+            format,
+            encoding);
         if (reopened is null)
         {
             return;
@@ -299,7 +316,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>
     /// Opens one tab: a file (<paramref name="path"/>) or a merged view (<paramref name="mergedFiles"/>), read with <paramref name="format"/> or,
-    /// when null, with the format detected from each file's first lines. Completes with the new log once it shows, or with null when it failed
+    /// when null, with the format detected from each file's first lines, and likewise with <paramref name="encoding"/>. Completes with the new log once it shows, or with null when it failed
     /// or was cancelled before that. The hosts of remote files are connected first, which may ask the user questions (FR-O7); one that is among
     /// <paramref name="unconnected"/> is not tried again.
     /// </summary>
@@ -309,6 +326,7 @@ public sealed partial class MainViewModel : ObservableObject
         bool follow,
         CancellationToken token,
         ILogFormat? format = null,
+        LogEncoding? encoding = null,
         UnconnectedHosts? unconnected = null)
     {
         if (!await ConnectRemoteHostsAsync(path is null ? mergedFiles! : [path], unconnected ?? new UnconnectedHosts(), token))
@@ -316,7 +334,7 @@ public sealed partial class MainViewModel : ObservableObject
             return null;
         }
 
-        return await StartTabAsync(path, mergedFiles, follow, token, format);
+        return await StartTabAsync(path, mergedFiles, follow, token, format, encoding);
     }
 
     /// <summary>
@@ -393,7 +411,13 @@ public sealed partial class MainViewModel : ObservableObject
     /// </summary>
     private sealed class UnconnectedHosts : Dictionary<string, int>;
 
-    private Task<LogViewModel?> StartTabAsync(string? path, IReadOnlyList<string>? mergedFiles, bool follow, CancellationToken token, ILogFormat? format)
+    private Task<LogViewModel?> StartTabAsync(
+        string? path,
+        IReadOnlyList<string>? mergedFiles,
+        bool follow,
+        CancellationToken token,
+        ILogFormat? format,
+        LogEncoding? encoding)
     {
         if (token.IsCancellationRequested)
         {
@@ -403,7 +427,7 @@ public sealed partial class MainViewModel : ObservableObject
         ILogStream stream;
         try
         {
-            stream = mergedFiles is null ? _streams.Open(path!, format) : _streams.OpenMerged(mergedFiles, format);
+            stream = mergedFiles is null ? _streams.Open(path!, format, encoding) : _streams.OpenMerged(mergedFiles, format, encoding);
         }
         catch (Exception ex) when (IsReadError(ex))
         {
@@ -411,7 +435,12 @@ public sealed partial class MainViewModel : ObservableObject
             return Task.FromResult<LogViewModel?>(null);
         }
 
-        var log = new LogViewModel(new LogDocument(path, stream.Format), _bookmarks) { IsFollowing = follow && mergedFiles is null, ChosenFormat = format };
+        var log = new LogViewModel(new LogDocument(path, stream.Format), _bookmarks)
+        {
+            IsFollowing = follow && mergedFiles is null,
+            ChosenFormat = format,
+            ChosenEncoding = encoding,
+        };
         var shown = new TaskCompletionSource<LogViewModel?>(TaskCreationOptions.RunContinuationsAsynchronously);
         BeginLoading(log, mergedFiles is null
             ? $"Opening {Path.GetFileName(path)}…"
@@ -686,8 +715,8 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         var tabs = Tabs.Select(t => t.Document.MergedFiles is { } merged
-            ? new SessionTab { MergedFiles = merged, Format = t.ChosenFormat?.Id }
-            : new SessionTab { Path = t.Document.FilePath, Follow = t.IsFollowing, Format = t.ChosenFormat?.Id }).ToList();
+            ? new SessionTab { MergedFiles = merged, Format = t.ChosenFormat?.Id, Encoding = t.ChosenEncoding?.Id }
+            : new SessionTab { Path = t.Document.FilePath, Follow = t.IsFollowing, Format = t.ChosenFormat?.Id, Encoding = t.ChosenEncoding?.Id }).ToList();
         var front = CurrentLog is null ? null : tabs.ElementAtOrDefault(Tabs.IndexOf(CurrentLog));
 
         // One that has been opened since is in the tabs.

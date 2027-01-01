@@ -208,6 +208,106 @@ public class FormatTests
     });
 
     [Fact]
+    public Task Choosing_an_encoding_reads_the_tab_again_and_is_remembered_beside_the_format() => UiThread.Run(async () =>
+    {
+        var store = new MemoryStateStore();
+        var streams = new FakeStreams();
+        streams.Returns(ClefPath, ClefText);
+        streams.Returns(OsPath(@"C:\logs\b.txt"));
+        var vm = TestSupport.CreateMain(streams, store);
+        await vm.OpenAsync([ClefPath, OsPath(@"C:\logs\b.txt")]);
+        var western = LogEncodings.Find("windows-1252")!;
+
+        await vm.ReopenWithFormatAsync(vm.Tabs[0], LogFormats.Clef);
+        await vm.ReopenWithEncodingAsync(vm.Tabs[0], western);
+
+        Assert.Equal((LogFormats.Clef, western), (streams.RequestedFormats[^1], streams.RequestedEncodings[^1]));
+        Assert.Equal((LogFormats.Clef, western), (vm.Tabs[0].ChosenFormat, vm.Tabs[0].ChosenEncoding));
+        Assert.Same(vm.Tabs[0], vm.CurrentLog);
+        Assert.Equal(["windows-1252", null], store.State.Session.Tabs.Select(t => t.Encoding));
+
+        await vm.ReopenWithFormatAsync(vm.Tabs[0], null); // the encoding stays
+        Assert.Same(western, vm.Tabs[0].ChosenEncoding);
+
+        var before = streams.Requested.Count;
+        await vm.ReopenWithEncodingAsync(vm.Tabs[0], western); // the same choice
+        Assert.Equal(before, streams.Requested.Count);
+
+        await vm.ReopenWithEncodingAsync(vm.Tabs[0], null);
+        Assert.Null(vm.Tabs[0].ChosenEncoding);
+        Assert.Equal([null, null], store.State.Session.Tabs.Select(t => t.Encoding));
+    });
+
+    [Fact]
+    public Task A_restored_tab_is_read_with_the_encoding_chosen_for_it() => UiThread.Run(async () =>
+    {
+        var (a, b) = (OsPath(@"C:\logs\a.txt"), OsPath(@"C:\logs\b.txt"));
+        var store = new MemoryStateStore
+        {
+            State = new AppState
+            {
+                Session = new SessionState
+                {
+                    Tabs =
+                    [
+                        new SessionTab { Path = a, Encoding = "utf-16" },
+                        new SessionTab { Path = b, Encoding = "no-such-code-page" },
+                        new SessionTab { MergedFiles = [a, b], Encoding = "windows-1252" },
+                    ],
+                },
+            },
+        };
+        var streams = new FakeStreams();
+        streams.Returns(a);
+        streams.Returns(b);
+        var vm = TestSupport.CreateMain(streams, store);
+
+        await vm.RestoreSessionAsync();
+
+        Assert.Equal([LogEncodings.Utf16LittleEndian, null, LogEncodings.Find("windows-1252")], streams.RequestedEncodings);
+        Assert.Equal(["utf-16", null, "windows-1252"], store.State.Session.Tabs.Select(t => t.Encoding));
+    });
+
+    [Fact]
+    public Task A_log_that_is_not_utf8_says_once_where_to_choose_its_encoding() => UiThread.Run(async () =>
+    {
+        const string Line = "2026-11-13 08:00:00.000 +05:30 [INF] M\uFFFDller\n";
+        var streams = new FakeStreams();
+        var stream = streams.Waits(OsPath(@"C:\logs\a.txt"));
+        var vm = TestSupport.CreateMain(streams);
+        var opening = vm.OpenAsync([OsPath(@"C:\logs\a.txt")]);
+        stream.Load("2026-11-13 08:00:00.000 +05:30 [INF] plain\n");
+        await opening;
+        Assert.Null(vm.Notice);
+
+        stream.Write(Line, invalidText: true); // while tailing
+        await Eventually.True(() => vm.Notice is not null, "the notice");
+        Assert.Contains("View ▸ Encoding", vm.Notice!.Message);
+        Assert.Contains("a.txt", vm.Notice.Message);
+
+        vm.Notice = null;
+        stream.Write(Line, invalidText: true);
+        await Eventually.True(() => vm.CurrentLog!.Document.Events.Count == 3, "the next event");
+        Assert.Null(vm.Notice);
+    });
+
+    [Fact]
+    public Task Invalid_text_in_the_first_read_is_reported_when_it_is_done() => UiThread.Run(async () =>
+    {
+        var streams = new FakeStreams();
+        var stream = streams.Waits(OsPath(@"C:\logs\a.txt"));
+        var vm = TestSupport.CreateMain(streams);
+        var opening = vm.OpenAsync([OsPath(@"C:\logs\a.txt")]);
+        stream.Write("2026-11-13 08:00:00.000 +05:30 [INF] M\uFFFDller\n", invalidText: true, fileLength: 1000);
+        await opening;
+        Assert.Null(vm.Notice);
+
+        stream.Load("2026-11-13 08:00:01.000 +05:30 [INF] done\n");
+        await Eventually.True(() => vm.Notice is not null, "the notice");
+        Assert.Equal("Some characters can't be read", vm.Notice!.Title);
+    });
+
+    [Fact]
     public void The_window_offers_every_format_of_the_catalog()
     {
         var store = new MemoryStateStore();
