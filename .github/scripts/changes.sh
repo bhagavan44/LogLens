@@ -23,7 +23,7 @@ flag() {
   if changed "$@"; then report "$name" true; else report "$name" false; fi
 }
 
-flag workflows .github/workflows .github/actions .github/scripts
+flag workflows .github/workflows .github/actions .github/scripts .github/templates
 
 # Only the release PR changes the manifest. Here a diff that cannot be computed does not count: nothing is published
 # by mistake.
@@ -37,29 +37,36 @@ report release "$release"
 
 # A pull request that only raises the version, as release-please's does, is tested on main after the merge.
 # Not so on main: a release publishes what was tested there.
-version=()
+version_only=false
 if [[ "$GITHUB_EVENT_NAME" == pull_request ]] &&
   lines=$(git diff --unified=0 "$BASE" HEAD -- Directory.Build.props | grep -E '^[-+]' | grep -vE '^(---|\+\+\+) ') &&
   ! grep -qvE '^[-+] *<Version>[0-9.]+</Version> <!-- x-release-please-version -->\s*$' <<< "$lines"
 then
-  version=(':(exclude)Directory.Build.props')
+  version_only=true
 fi
 
-# Anything not listed here counts as code. The last line has .md files that are part of the build.
-if changed . "${version[@]}" \
-  ':(exclude)*.md' \
-  ':(exclude).gitignore' \
-  ':(exclude).github/ISSUE_TEMPLATE' \
-  ':(exclude).github/CODEOWNERS' \
-  ':(exclude).github/FUNDING.yml' \
-  ':(exclude).github/dependabot.yml' \
-  ':(exclude).github/workflows/macos.yml' \
-  ':(exclude).github/workflows/release.yml' \
-  ':(exclude).github/workflows/package.yml' \
-  ':(exclude).github/workflows/store.yml' \
-  ':(exclude)release-please-config.json' \
-  ':(exclude).release-please-manifest.json' ||
-  changed THIRD-PARTY-NOTICES.md build samples
+# Code consists only of the source, tests, build tooling, sample fixtures, project configuration,
+# and CI action/script/template logic listed here. Every other path does not count as code.
+code_paths=(
+  src
+  tests
+  build
+  .github/actions
+  .github/scripts
+  .github/templates
+  LogLens.sln
+  Directory.Build.targets
+  global.json
+  dotnet-tools.json
+  .editorconfig
+)
+
+# A version-only Directory.Build.props change is not code. Otherwise, it configures the build.
+if [[ "$version_only" == false ]]; then
+  code_paths+=(Directory.Build.props)
+fi
+
+if changed "${code_paths[@]}"
 then
   report code true
 else

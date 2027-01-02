@@ -1,0 +1,11 @@
+name: Build
+description: Installs the .NET SDK and makes a Release build of the solution. Check out the source first.
+
+runs:
+  using: composite
+  steps:
+
+    - shell: pwsh
+      name: Build the solution
+      run: |
+        dotnet cake build/build.cake --target=Test

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Checks a package made by build/publish.ps1 or build/publish-desktop.ps1: what is in it, and that LogLens starts from an empty folder and
+  Checks a package made by build/publish.cake: what is in it, and that LogLens starts from an empty folder and
   opens a log.
 
 .DESCRIPTION

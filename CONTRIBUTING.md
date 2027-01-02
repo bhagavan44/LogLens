@@ -30,15 +30,15 @@ cd LogLens
 
 The same commands build everything on Windows 10 (1809 or later) or 11, Linux and macOS:
 `dotnet build LogLens.sln -c Release`, and `dotnet run --project src/LogLens.Desktop -- --data-dir <scratch folder>` to run the
-app. Visual Studio 2026, or VS Code with the C# Dev Kit, both work. Packaging for Linux and macOS also needs PowerShell
-(`pwsh`). The macOS package can only be made on a Mac, and the Debian package needs `dpkg-deb`.
+app. Visual Studio 2026, or VS Code with the C# Dev Kit, both work. Packaging uses Cake (`dotnet tool restore` once), and
+checking a package needs PowerShell (`pwsh`). The macOS package can only be made on a Mac, the Linux packages on Linux.
 
 | Command | What it does |
 |---|---|
 | `dotnet build LogLens.sln -c Release` | Builds every project |
 | `dotnet test LogLens.sln -c Release` | Runs the unit tests, as CI does |
-| `pwsh build/publish.ps1` | Produces the portable single-file exe for Windows in `artifacts/` |
-| `pwsh build/publish-desktop.ps1 -Runtime linux-x64` | Produces the packages for `linux-x64` or `linux-arm64`, or on a Mac for `osx-x64` or `osx-arm64` |
+| `dotnet cake build/publish.cake` | Produces the portable single-file exe for Windows in `artifacts/` |
+| `dotnet cake build/publish.cake --runtime=linux-x64` | Produces the packages for `linux-x64` or `linux-arm64`, or on a Mac for `osx-x64` or `osx-arm64` |
 | `pwsh build/test-package.ps1 -Package <file>` | Checks such a package and starts it (with `xvfb-run -a` in front on a Linux without a display) |
 | `pwsh build/measure-perf.ps1` | Times load, scrolling and tailing of the published exe against the budgets in SPEC.md section 4 (`-SizeMb 100` for the stress case) |
 | `python3 build/measure-perf-desktop.py <LogLens>` | The same for a published Linux build, under `xvfb-run -a -s "-screen 0 1280x800x24"` (needs `xdotool`) |
@@ -60,7 +60,7 @@ before changing code.
    ```bash
    dotnet build LogLens.sln -c Release
    dotnet test LogLens.sln -c Release
-   pwsh build/publish.ps1   # if packaging, XAML or Avalonia changed
+   dotnet cake build/publish.cake   # if packaging, XAML or Avalonia changed
    ```
 5. Commit using [Conventional Commits](https://www.conventionalcommits.org/) and open a pull
    request against `main`. The pull request template has a short checklist.

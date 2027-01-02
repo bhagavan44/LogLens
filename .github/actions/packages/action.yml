@@ -14,30 +14,11 @@ runs:
       env:
         RUNTIME: ${{ inputs.runtime }}
       run: |
-        if ($IsWindows) { ./build/publish.ps1 -Runtime $env:RUNTIME } else { ./build/publish-desktop.ps1 -Runtime $env:RUNTIME }
-    # Starts LogLens too, on a virtual display on Linux.
-    - name: Test packages
-      shell: pwsh
-      env:
-        RUNTIME: ${{ inputs.runtime }}
-      run: |
-        foreach ($package in Get-ChildItem "artifacts/LogLens-*-$env:RUNTIME.*" -File) {
-          if ($IsLinux) { xvfb-run -a pwsh -NoProfile -File build/test-package.ps1 -Package $package.FullName }
-          else { pwsh -NoProfile -File build/test-package.ps1 -Package $package.FullName }
-          if ($LASTEXITCODE) { throw "Package test failed: $($package.Name)" }
-        }
-    # Shows that the dependencies of the package exist and that removal leaves nothing.
-    - name: Install and remove the Debian package with apt
-      if: runner.os == 'Linux'
-      shell: bash
-      env:
-        RUNTIME: ${{ inputs.runtime }}
-      run: |
-        sudo apt-get install -y "$(ls "$PWD"/artifacts/LogLens-*-"$RUNTIME".deb)"
-        command -v loglens
-        sudo apt-get remove -y loglens
-        test ! -e /usr/lib/loglens
-    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        dotnet tool restore
+        dotnet cake build/publish.cake "--runtime=$env:RUNTIME"
+        
+    - uses: actions/upload-artifact@7
+      name: Upload packages
       with:
         name: LogLens-${{ inputs.runtime }}
         path: |

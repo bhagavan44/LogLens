@@ -525,7 +525,7 @@ did last. On Wayland this goes through XWayland. The window manager may still on
   of the entry in the dock; *Remove* takes LogLens out of the menu.
 
 - **Manual checks on Windows**, which the package tests don't cover:
-  - `build/publish.ps1`, the published exe started from an empty folder, and `build/measure-perf.ps1`.
+  - `build/publish.cake`, the published exe started from an empty folder, and `build/measure-perf.ps1`.
   - Narrator on the rows and the Time column header; Copy and Copy original lines; export, also of a selection
     while a log is tailed; bookmarks with notes; the Open folder dialog; *Open with* register and remove.
   - A second launch hands its file to the running one, which comes to the front; the session reopens, also with

@@ -35,7 +35,7 @@ if (-not $Exe) {
     $Exe = Get-ChildItem (Join-Path $root 'artifacts') -Filter 'LogLens-*-win-x64.exe' |
         Sort-Object { [version]($_.Name -replace '^LogLens-(.+)-win-x64\.exe$', '$1') } | Select-Object -Last 1 -ExpandProperty FullName
 }
-if (-not $Exe -or -not (Test-Path $Exe)) { throw 'No exe found. Run build/publish.ps1 or pass -Exe.' }
+if (-not $Exe -or -not (Test-Path $Exe)) { throw 'No exe found. Run dotnet cake build/publish.cake or pass -Exe.' }
 
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 Add-Type -TypeDefinition @'

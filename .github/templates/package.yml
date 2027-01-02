@@ -8,14 +8,15 @@ on:
         description: The release, such as v1.5.1
         type: string
         required: true
-      targets:
-        description: 'JSON list of { "os", "runtime" }'
+      os:
+        description: The operating system, such as ubuntu-latest
         type: string
         required: true
-      tested:
-        description: Whether the tests passed on the commit
-        type: boolean
+      runtime:
+        description: The target, such as win-x64
+        type: string
         required: true
+
     # Optional: with these the app is signed with a Developer ID certificate and notarized by Apple. Without, the
     # signature is ad hoc and macOS blocks the first launch.
     secrets:
@@ -35,13 +36,8 @@ permissions:
 
 jobs:
   package:
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(inputs.targets) }}
-    name: ${{ matrix.runtime }}
-    runs-on: ${{ matrix.os }}
-    environment: ${{ startsWith(matrix.os, 'macos') && 'macos-approval' || '' }}
+    name: ${{ inputs.runtime }}
+    runs-on: ${{ inputs.os }}
     timeout-minutes: 45
     permissions:
       contents: write
@@ -50,36 +46,21 @@ jobs:
       artifact-metadata: write
     env:
       TAG: ${{ inputs.tag }}
-      RUNTIME: ${{ matrix.runtime }}
+      RUNTIME: ${{ inputs.runtime }}
     defaults:
       run:
         shell: pwsh
     # The source is that of the tag, which can be too old to have the actions in .github/actions.
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@7
         with:
           ref: refs/tags/${{ inputs.tag }}
           persist-credentials: false
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: global.json
-
-      # What LogLens needs of a desktop (README), and a virtual display to start it on.
-      - name: Install desktop libraries
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libfontconfig1 libice6 libsm6 libx11-6 xauth xvfb
 
       - name: Check the tag
         run: |
           $version = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
           if ("v$version" -cne $env:TAG) { throw "Version $version does not match $env:TAG" }
-
-      - name: Run the tests that main did not
-        if: ${{ !inputs.tested }}
-        run: dotnet test LogLens.sln -c Release
 
       - name: Set up signing
         if: runner.os == 'macOS'
@@ -115,12 +96,13 @@ jobs:
             echo "APPLE_API_KEY_FILE=$RUNNER_TEMP/notary-key.p8" >> "$GITHUB_ENV"
           fi
 
+      - uses: ./.github/actions/build
+        name: Build the app
+
       - name: Build the packages
-        env:
-          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
-          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-        run: |
-          if ($IsWindows) { ./build/publish.ps1 -Runtime $env:RUNTIME } else { ./build/publish-desktop.ps1 -Runtime $env:RUNTIME }
+        uses: ./.github/actions/packages
+        with:
+          runtime: ${{ inputs.runtime }}
 
       # Starts LogLens too, on a virtual display on Linux.
       - name: Test the packages
@@ -134,9 +116,9 @@ jobs:
           }
 
       - name: Record where the packages were built
-        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        uses: actions/attest@4
         with:
-          subject-path: artifacts/LogLens-*-${{ matrix.runtime }}*.*
+          subject-path: artifacts/LogLens-*-${{ inputs.runtime }}*.*
 
       # A published file is never replaced, as winget and others pin its checksum. Running this again adds what is missing.
       - name: Attach the packages and their SHA-256 checksums

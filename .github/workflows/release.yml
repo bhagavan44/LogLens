@@ -40,104 +40,113 @@ jobs:
           passed=$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$commit/check-runs?filter=latest&app_id=15368&per_page=100" \
             --jq '.check_runs[] | select(.conclusion == "success") | .name')
           tested=false
-          if grep -qxF 'test / required' <<< "$passed" && grep -qxF 'test / desktop (linux-x64)' <<< "$passed"; then
+          if grep -qxF 'test / required' <<< "$passed" && grep -qxF 'test / (linux-x64)' <<< "$passed"; then
             tested=true
           fi
           printf '%s\n' "tag=$TAG" "tested=$tested" | tee -a "$GITHUB_OUTPUT"
 
   # One job for each system, so that what is waiting for a Mac holds up nothing else.
   windows:
+    name: windows (${{ matrix.runtime }})
     needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            runtime: win-x64
+          - os: windows-11-arm
+            runtime: win-arm64
+    runs-on: ${{ matrix.os }}
     permissions: &write
       contents: write
       id-token: write
       attestations: write
       artifact-metadata: write
-    uses: ./.github/workflows/package.yml
-    with:
-      tag: ${{ needs.prepare.outputs.tag }}
-      tested: ${{ needs.prepare.outputs.tested == 'true' }}
-      targets: >-
-        [{ "os": "windows-latest", "runtime": "win-x64" },
-         { "os": "windows-11-arm", "runtime": "win-arm64" }]
+    timeout-minutes: 30
+    steps:
+      - uses: ./.github/templates/test.yml
+        if: needs.prepare.outputs.tested != 'true'
+      - uses: ./.github/templates/package.yml
+        with:
+          runtime: ${{ matrix.runtime }}
+          os: ${{ matrix.os }}
+          tag: ${{ needs.prepare.outputs.tag }}
 
   linux:
+    name: linux (${{ matrix.runtime }})
     needs: prepare
-    permissions: *write
-    uses: ./.github/workflows/package.yml
-    with:
-      tag: ${{ needs.prepare.outputs.tag }}
-      tested: ${{ needs.prepare.outputs.tested == 'true' }}
-      targets: >-
-        [{ "os": "ubuntu-latest", "runtime": "linux-x64" },
-         { "os": "ubuntu-24.04-arm", "runtime": "linux-arm64" }]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            runtime: linux-x64
+          - os: ubuntu-24.04-arm
+            runtime: linux-arm64
+    runs-on: ${{ matrix.os }}
+    permissions: &write
+      contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    timeout-minutes: 30
+    steps:
+      - uses: ./.github/templates/test.yml
+        if: needs.prepare.outputs.tested != 'true'
+      - uses: ./.github/templates/package.yml
+        with:
+          runtime: ${{ matrix.runtime }}
+          os: ${{ matrix.os }}
+          tag: ${{ needs.prepare.outputs.tag }}
 
-  # Main does not test on macOS, so these jobs run every test themselves.
   macos:
+    name: macos (${{ matrix.runtime }})
     needs: prepare
-    permissions: *write
-    uses: ./.github/workflows/package.yml
-    with:
-      tag: ${{ needs.prepare.outputs.tag }}
-      tested: false
-      targets: >-
-        [{ "os": "macos-15", "runtime": "osx-arm64" },
-         { "os": "macos-15-intel", "runtime": "osx-x64" }]
-    # All optional: package.yml says what they are.
-    secrets:
-      MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
-      MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
-      APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
-      APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
-      APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            runtime: osx-arm64
+          - os: macos-15-intel
+            runtime: osx-x64
+    runs-on: ${{ matrix.os }}
+    permissions: &write
+      contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    timeout-minutes: 30
+    steps:
+      - uses: ./.github/templates/test.yml
+        if: needs.prepare.outputs.tested != 'true'
+      - uses: ./.github/templates/package.yml
+        with:
+          runtime: ${{ matrix.runtime }}
+          os: ${{ matrix.os }}
+          tag: ${{ needs.prepare.outputs.tag }}
 
   store:
     # The windows jobs test a commit that has not passed on main, so nothing untested is submitted.
     needs: [prepare, windows]
     if: github.event_name == 'release'
+    environment: microsoft-store
     permissions:
       contents: read
       actions: read
-    uses: ./.github/workflows/store.yml
-    # They exist only in the microsoft-store environment, so they have no value until its job is approved.
+    uses: ./.github/templates/store.yml
     secrets:
       AZURE_AD_TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
       SELLER_ID: ${{ secrets.SELLER_ID }}
       AZURE_AD_APPLICATION_CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
       AZURE_AD_APPLICATION_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
 
-  # Opens a pull request on microsoft/winget-pkgs for the new version. Needs a WINGET_TOKEN secret: a
-  # personal access token with public_repo scope (GITHUB_TOKEN can't open PRs on another repo).
-  # The package must already exist in winget-pkgs; the first version was submitted by hand.
   # It waits for approval of the winget environment: leave it unapproved while the package is not in winget-pkgs.
   winget:
     needs: [prepare, windows]
     if: github.event_name == 'release'
     runs-on: windows-latest
     timeout-minutes: 10
-    permissions: {}
     environment: winget
-    steps:
-      - name: Submit to winget
-        shell: pwsh
-        env:
-          TAG: ${{ needs.prepare.outputs.tag }}
-          # The name wingetcreate reads. As an argument, the token could be logged.
-          WINGET_CREATE_GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
-          # wingetcreate gets the token, so it is a fixed release. Update both together.
-          WINGETCREATE_VERSION: 1.28.1.0
-          WINGETCREATE_SHA256: 63d980ba79e97042395bd6eb5992c2db9e01e9e7a8a22958a95c288f27310413
-        run: |
-          if (-not $env:WINGET_CREATE_GITHUB_TOKEN) {
-            Write-Host '::warning::WINGET_TOKEN is not set; skipping the winget submission.'
-            exit 0
-          }
-          $version = $env:TAG.TrimStart('v')
-          $base = "https://github.com/bhagavan44/LogLens/releases/download/$env:TAG"
-          Invoke-WebRequest "https://github.com/microsoft/winget-create/releases/download/v$env:WINGETCREATE_VERSION/wingetcreate.exe" `
-            -OutFile wingetcreate.exe
-          if ((Get-FileHash wingetcreate.exe -Algorithm SHA256).Hash -ne $env:WINGETCREATE_SHA256) { throw 'wingetcreate checksum mismatch' }
-          ./wingetcreate.exe update bhagavan44.LogLens --version $version `
-            --urls "$base/LogLens-$version-win-x64.exe|x64" "$base/LogLens-$version-win-arm64.exe|arm64" `
-            --submit
-          if ($LASTEXITCODE -ne 0) { throw "wingetcreate failed ($LASTEXITCODE)" }
+    uses: ./.github/templates/winget.yml
