@@ -22,7 +22,7 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: googleapis/release-please-action@5
+      - uses: googleapis/release-please-action@v5.0.4
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json

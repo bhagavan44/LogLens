@@ -4,7 +4,7 @@ description: Installs the .NET SDK and makes a Release build of the solution. Ch
 runs:
   using: composite
   steps:
-    - uses: actions/setup-dotnet@6
+    - uses: actions/setup-dotnet@v6.1.0
       with:
         global-json-file: global.json
         

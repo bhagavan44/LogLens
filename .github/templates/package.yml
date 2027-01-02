@@ -52,7 +52,7 @@ jobs:
         shell: pwsh
     # The source is that of the tag, which can be too old to have the actions in .github/actions.
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           ref: refs/tags/${{ inputs.tag }}
           persist-credentials: false
@@ -116,7 +116,7 @@ jobs:
           }
 
       - name: Record where the packages were built
-        uses: actions/attest@4
+        uses: actions/attest@v4.2.2
         with:
           subject-path: artifacts/LogLens-*-${{ inputs.runtime }}*.*
 

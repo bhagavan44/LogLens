@@ -17,7 +17,7 @@ runs:
         dotnet tool restore
         dotnet cake build/publish.cake "--runtime=$env:RUNTIME"
         
-    - uses: actions/upload-artifact@7
+    - uses: actions/upload-artifact@v7.0.2
       name: Upload packages
       with:
         name: LogLens-${{ inputs.runtime }}
