@@ -119,7 +119,7 @@ jobs:
 
   # The one check the main ruleset requires. It always runs, as GitHub counts a skipped check as passed.
   required:
-    needs: [changes, lint, windows, linux, macos]
+    needs: [changes, lint, windows, linux]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -140,5 +140,4 @@ jobs:
           check lint "$WORKFLOWS" '${{ needs.lint.result }}'
           check windows "$CODE" '${{ needs.windows.result }}'
           check linux "$CODE" '${{ needs.linux.result }}'
-          check macos "$CODE" '${{ needs.macos.result }}'
           exit "$failed"

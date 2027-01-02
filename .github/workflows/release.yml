@@ -25,7 +25,9 @@ jobs:
       checks: read
     outputs:
       tag: ${{ steps.release.outputs.tag }}
-      tested: ${{ steps.release.outputs.tested }}
+      windows_tested: ${{ steps.release.outputs.windows_tested }}
+      linux_tested: ${{ steps.release.outputs.linux_tested }}
+      macos_tested: ${{ steps.release.outputs.macos_tested }}
     steps:
       - id: release
         env:
@@ -35,16 +37,25 @@ jobs:
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Not a release tag: $TAG"; exit 1; }
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY"
           commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
-          # The packages skip the tests that passed on main. A commit without them, such as that of an older tag or a
-          # release published by hand, is tested here. The Linux and macOS checks show that the tests were not skipped.
+          # The packages of a system skip the tests that passed for it on this commit. A system without them, such as
+          # macOS when its jobs on main were not approved, runs them first.
           passed=$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$commit/check-runs?filter=latest&app_id=15368&per_page=100" \
             --jq '.check_runs[] | select(.conclusion == "success") | .name')
-          tested=false
-          if grep -qxF 'test / required' <<< "$passed" && grep -qxF 'test / linux (linux-x64)' <<< "$passed" &&
-            grep -qxF 'test / macos (osx-arm64)' <<< "$passed"; then
-            tested=true
-          fi
-          printf '%s\n' "tag=$TAG" "tested=$tested" | tee -a "$GITHUB_OUTPUT"
+          # Passed means on both architectures. A job that was skipped did not pass.
+          tested() {
+            local system=$1 runtime result=true
+            shift
+            for runtime in "$@"; do
+              grep -qxF "test / $system ($runtime)" <<< "$passed" || result=false
+            done
+            echo "${system}_tested=$result"
+          }
+          {
+            echo "tag=$TAG"
+            tested windows win-x64 win-arm64
+            tested linux linux-x64 linux-arm64
+            tested macos osx-arm64 osx-x64
+          } | tee -a "$GITHUB_OUTPUT"
 
   # One job for each system, so that what is waiting for a Mac holds up nothing else.
   windows:
@@ -68,7 +79,7 @@ jobs:
       tag: ${{ needs.prepare.outputs.tag }}
       os: ${{ matrix.os }}
       runtime: ${{ matrix.runtime }}
-      tested: ${{ needs.prepare.outputs.tested == 'true' }}
+      tested: ${{ needs.prepare.outputs.windows_tested == 'true' }}
 
   linux:
     name: linux (${{ matrix.runtime }})
@@ -87,7 +98,7 @@ jobs:
       tag: ${{ needs.prepare.outputs.tag }}
       os: ${{ matrix.os }}
       runtime: ${{ matrix.runtime }}
-      tested: ${{ needs.prepare.outputs.tested == 'true' }}
+      tested: ${{ needs.prepare.outputs.linux_tested == 'true' }}
 
   macos:
     name: macos (${{ matrix.runtime }})
@@ -106,7 +117,7 @@ jobs:
       tag: ${{ needs.prepare.outputs.tag }}
       os: ${{ matrix.os }}
       runtime: ${{ matrix.runtime }}
-      tested: ${{ needs.prepare.outputs.tested == 'true' }}
+      tested: ${{ needs.prepare.outputs.macos_tested == 'true' }}
     # All optional: package.yml says what they are.
     secrets:
       MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
