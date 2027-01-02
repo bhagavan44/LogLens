@@ -65,7 +65,7 @@ rows instead of being dropped.
 template, Serilog compact JSON (CLEF, as written by `CompactJsonFormatter`) and classic JSON
 (`JsonFormatter`), NLog text with its default layout
 (`${longdate}|${level:uppercase=true}|${logger}|${message:withexception=true}`), log4net text with the
-usual pattern (`%date [%thread] %-5level %logger - %message%newline`), the simple and JSON console formatters of
+usual pattern (`%date [%thread] %-5level %logger - %message%newline`), log4net XML, the simple and JSON console formatters of
 Microsoft.Extensions.Logging, other JSON-lines logs, plus any custom formats you add in
 [Settings](settings.md). The status bar names the format. If a file is read wrongly, pick its format under
 *View ▸ Format*; the tab is read again with it, and the choice is remembered with the tab. *Detect
@@ -73,6 +73,12 @@ automatically* goes back to detection. Logs that name the logging class (JSON, N
 log4net's `%logger`, or a template with `{SourceContext}`) get a **Context** column showing it; for every
 format it is the `SourceContext` property. Level names such as `TRACE`, `INFO`, `WARN`, `NOTICE` or
 `CRITICAL` are understood, also in the query bar (`@l >= 'WARN'`).
+
+**log4net XML.** LogLens reads what `XmlLayout` and `XmlLayoutSchemaLog4J` write, and so NLog's
+`${log4jxmlevent}`. The logger is the **Context**; the thread, the domain, the user name, the event's own
+properties and the location are properties. *Raw text* shows the event's XML. Two options of `XmlLayout`
+are not read: with `Base64EncodeMessage` the text stays encoded, and with another `Prefix` the file is not
+recognised.
 
 **.NET console logs.** ASP.NET Core and worker services log to the console like this by default, and
 the output often ends up in a file:

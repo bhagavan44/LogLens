@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Checks a package made by build/publish.ps1 or build/publish-desktop.ps1: what is in it, and that LogLens starts from an empty folder and
+  Checks a package made by build/publish.cake: what is in it, and that LogLens starts from an empty folder and
   opens a log.
 
 .DESCRIPTION
@@ -140,5 +140,13 @@ finally {
         Get-ChildItem $profileFolder -Recurse -Filter 'instance*.socket' -ErrorAction Ignore | Get-Content | Remove-Item -ErrorAction Ignore # what it had no time to delete
     }
 
-    Remove-Item $scratch -Recurse -Force
+    # Windows can hold the exe for a moment after its process has ended.
+    $deadline = [DateTime]::UtcNow.AddSeconds(30)
+    while (Test-Path $scratch) {
+        try { Remove-Item $scratch -Recurse -Force }
+        catch {
+            if ([DateTime]::UtcNow -ge $deadline) { throw }
+            Start-Sleep -Milliseconds 200
+        }
+    }
 }

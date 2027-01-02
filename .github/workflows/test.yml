@@ -14,14 +14,14 @@ permissions:
 
 jobs:
   changes:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       code: ${{ steps.changes.outputs.code }}
       workflows: ${{ steps.changes.outputs.workflows }}
       release: ${{ steps.changes.outputs.release }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
       - id: changes
@@ -34,10 +34,10 @@ jobs:
   lint:
     needs: changes
     if: needs.changes.outputs.workflows == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
       - env:
           VERSION: 1.7.12
           SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
@@ -50,8 +50,8 @@ jobs:
           "$RUNNER_TEMP/actionlint" -color
           shellcheck .github/scripts/*.sh
 
-  desktop:
-    name: desktop (${{ matrix.runtime }})
+  windows:
+    name: windows (${{ matrix.runtime }})
     needs: changes
     if: needs.changes.outputs.code == 'true'
     strategy:
@@ -62,6 +62,24 @@ jobs:
             runtime: win-x64
           - os: windows-11-arm
             runtime: win-arm64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/build
+      - uses: ./.github/actions/test
+      - uses: ./.github/actions/packages
+        with:
+          runtime: ${{ matrix.runtime }}
+  
+  linux:
+    name: linux (${{ matrix.runtime }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
           - os: ubuntu-latest
             runtime: linux-x64
           - os: ubuntu-24.04-arm
@@ -69,19 +87,41 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
       - uses: ./.github/actions/build
-      - run: dotnet test LogLens.sln -c Release --no-build --verbosity normal
+      - uses: ./.github/actions/test
       - uses: ./.github/actions/packages
         with:
           runtime: ${{ matrix.runtime }}
 
-  # The one check the main ruleset requires. It always runs, as GitHub counts a skipped check as passed. macOS is
-  # tested by macos.yml, which is started by hand, so it is not part of this.
+  macos:
+    name: macos (${{ matrix.runtime }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    environment: macos-approval
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            runtime: osx-arm64
+          - os: macos-15-intel
+            runtime: osx-x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/build
+      - uses: ./.github/actions/test
+      - uses: ./.github/actions/packages
+        with:
+          runtime: ${{ matrix.runtime }}
+
+  # The one check the main ruleset requires. It always runs, as GitHub counts a skipped check as passed.
   required:
-    needs: [changes, lint, desktop]
+    needs: [changes, lint, windows, linux]
     if: always()
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
       CODE: ${{ needs.changes.outputs.code }}
@@ -98,5 +138,6 @@ jobs:
           }
           check changes true '${{ needs.changes.result }}'
           check lint "$WORKFLOWS" '${{ needs.lint.result }}'
-          check desktop "$CODE" '${{ needs.desktop.result }}'
+          check windows "$CODE" '${{ needs.windows.result }}'
+          check linux "$CODE" '${{ needs.linux.result }}'
           exit "$failed"

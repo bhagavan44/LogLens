@@ -1,0 +1,9 @@
+name: Test
+description: Runs the unit tests of the Release build. Build first.
+
+runs:
+  using: composite
+  steps:
+    - shell: pwsh
+      name: Run the tests
+      run: dotnet cake build/build.cake --target=Test

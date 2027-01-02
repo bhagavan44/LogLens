@@ -61,11 +61,11 @@ public sealed class FormatCatalog
             }
         }
 
-        // Detection prefers the stricter formats: the JSON of .NET loggers first, then the custom templates (a custom template usually also
+        // Detection prefers the stricter formats: the JSON of .NET loggers and log4net XML first, then the custom templates (a custom template usually also
         // matches lines a built-in format would), then other JSON, NLog, log4net and the .NET console, and Serilog's default template last.
         All =
         [
-            LogFormats.Clef, LogFormats.SerilogJson, LogFormats.DotNetJson, .. custom,
+            LogFormats.Clef, LogFormats.SerilogJson, LogFormats.DotNetJson, LogFormats.Log4NetXml, .. custom,
             LogFormats.Json, LogFormats.NLog, LogFormats.Log4Net, LogFormats.DotNetConsole, LogFormats.SerilogText,
         ];
         Custom = custom;

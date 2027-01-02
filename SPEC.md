@@ -66,7 +66,7 @@ statistics and export work on the common `LogEvent` model and never special-case
 | F3 | Serilog classic JSON | `{"Timestamp":"…","Level":"Information","MessageTemplate":"…","Properties":{…}}` | v1.x structured formats |
 | F4 | Custom Serilog output templates | `{Timestamp:HH:mm:ss} {Level:u3} {SourceContext} {Message}` | v1.x structured formats |
 | F5 | NLog text (default layout, or a custom layout) | `2026-11-13 08:00:04.8884\|WARN\|Shop.Payments\|Retry 2/3` | v1.x other loggers |
-| F6 | log4net text (the usual conversion pattern, or a custom one) | `2026-11-13 08:00:04,888 [12] WARN  Shop.Payments - Retry 2/3` | v1.x other loggers |
+| F6 | log4net text (the usual conversion pattern, or a custom one) and XML (`XmlLayout`, `XmlLayoutSchemaLog4J`) | `2026-11-13 08:00:04,888 [12] WARN  Shop.Payments - Retry 2/3` | v1.x other loggers |
 | F7 | Custom regular expression with named groups | `(?<timestamp>…) (?<level>\w+) (?<message>.*)` | v1.x other loggers |
 | F8 | Microsoft.Extensions.Logging console (simple and JSON formatter) | `info: Shop.Orders[0]`, message on the lines below | v1.x .NET console logs |
 | F9 | JSON lines of other loggers (pino, bunyan, winston, Logstash, ECS), or with named fields | `{"level":50,"time":1794542400000,"msg":"Order 42 failed"}` | v1.x JSON logs |
@@ -75,7 +75,7 @@ statistics and export work on the common `LogEvent` model and never special-case
 ### 2.1 Detection and parsing
 
 - **FR-F1** Each file is read by one format, detected per file from its first ~50 non-empty lines
-  (the format recognising the most lines wins; on a tie the JSON of .NET loggers, then custom formats, then other
+  (the format recognising the most lines wins; on a tie the JSON of .NET loggers, then log4net XML, then custom formats, then other
   JSON, then NLog, then log4net, then the .NET console, then the default Serilog template; the default template when nothing matches). The user can
   override it per tab
   (*View ▸ Format*); the choice is remembered with the tab. A live log that starts empty is detected
@@ -89,7 +89,8 @@ statistics and export work on the common `LogEvent` model and never special-case
   named group …) becomes a property of the event; the logger (`${logger}`, `%logger`, group `logger`) is
   the `SourceContext` property. Serilog's `{Properties}` is not supported.
 - **FR-F3** **Multi-line events** (messages with newlines, stack traces) attach to the preceding
-  event: any line that doesn't match the start-of-event pattern is a continuation line.
+  event: any line that doesn't match the start-of-event pattern is a continuation line. An XML event runs
+  from its `event` start tag to its end tag; one that is cut off or isn't well-formed is *Unparsed*.
 - **FR-F4** Level mapping accepts full names (`Information`) and abbreviations (`INF`, `I`),
   case-insensitive, and other loggers' names (`TRACE`, `INFO`, `WARN`, `NOTICE`, `SEVERE`, `CRITICAL`,
   `trce`, `fail` …). Unknown levels are kept verbatim and shown with a neutral colour.
@@ -532,7 +533,7 @@ did last. On Wayland this goes through XWayland. The window manager may still on
   of the entry in the dock; *Remove* takes LogLens out of the menu.
 
 - **Manual checks on Windows**, which the package tests don't cover:
-  - `build/publish.ps1`, the published exe started from an empty folder, and `build/measure-perf.ps1`.
+  - `build/publish.cake`, the published exe started from an empty folder, and `build/measure-perf.ps1`.
   - Narrator on the rows and the Time column header; Copy and Copy original lines; export, also of a selection
     while a log is tailed; bookmarks with notes; the Open folder dialog; *Open with* register and remove.
   - A second launch hands its file to the running one, which comes to the front; the session reopens, also with
@@ -560,6 +561,7 @@ which release carried each round.
 | **v1.x** – Linux and macOS | A second front end on Avalonia beside the WinUI app, with the same features (§4.3); packages for `linux-x64`, `linux-arm64`, `osx-x64` and `osx-arm64` | LogLens on every desktop | Next release |
 | **v1.x** – One app | The Avalonia app replaces the WinUI app on Windows too | One code base for the UI | Next release |
 | **v1.x** – .NET console logs | Microsoft.Extensions.Logging console, simple and JSON; events without a timestamp | Logs of ASP.NET Core and worker services | Next release |
+| **v1.x** – log4net XML | log4net's XML layouts, the log4j schema included | Logs written as XML | Next release |
 | **v1.x** – JSON logs | JSON lines with the usual field names, and custom formats that name the fields | Logs of Node.js, Java and other JSON loggers | Next release |
 
 ## 9. Open items

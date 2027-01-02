@@ -30,15 +30,15 @@ cd LogLens
 
 The same commands build everything on Windows 10 (1809 or later) or 11, Linux and macOS:
 `dotnet build LogLens.sln -c Release`, and `dotnet run --project src/LogLens.Desktop -- --data-dir <scratch folder>` to run the
-app. Visual Studio 2026, or VS Code with the C# Dev Kit, both work. Packaging for Linux and macOS also needs PowerShell
-(`pwsh`). The macOS package can only be made on a Mac, and the Debian package needs `dpkg-deb`.
+app. Visual Studio 2026, or VS Code with the C# Dev Kit, both work. Packaging uses Cake (`dotnet tool restore` once), and
+checking a package needs PowerShell (`pwsh`). The macOS package can only be made on a Mac, the Linux packages on Linux.
 
 | Command | What it does |
 |---|---|
 | `dotnet build LogLens.sln -c Release` | Builds every project |
 | `dotnet test LogLens.sln -c Release` | Runs the unit tests, as CI does |
-| `pwsh build/publish.ps1` | Produces the portable single-file exe for Windows in `artifacts/` |
-| `pwsh build/publish-desktop.ps1 -Runtime linux-x64` | Produces the packages for `linux-x64` or `linux-arm64`, or on a Mac for `osx-x64` or `osx-arm64` |
+| `dotnet cake build/publish.cake` | Produces the portable single-file exe for Windows in `artifacts/` |
+| `dotnet cake build/publish.cake --runtime=linux-x64` | Produces the packages for `linux-x64` or `linux-arm64`, or on a Mac for `osx-x64` or `osx-arm64` |
 | `pwsh build/test-package.ps1 -Package <file>` | Checks such a package and starts it (with `xvfb-run -a` in front on a Linux without a display) |
 | `pwsh build/measure-perf.ps1` | Times load, scrolling and tailing of the published exe against the budgets in SPEC.md section 4 (`-SizeMb 100` for the stress case) |
 | `python3 build/measure-perf-desktop.py <LogLens>` | The same for a published Linux build, under `xvfb-run -a -s "-screen 0 1280x800x24"` (needs `xdotool`) |
@@ -60,7 +60,7 @@ before changing code.
    ```bash
    dotnet build LogLens.sln -c Release
    dotnet test LogLens.sln -c Release
-   pwsh build/publish.ps1   # if packaging, XAML or Avalonia changed
+   dotnet cake build/publish.cake   # if packaging, XAML or Avalonia changed
    ```
 5. Commit using [Conventional Commits](https://www.conventionalcommits.org/) and open a pull
    request against `main`. The pull request template has a short checklist.
@@ -113,12 +113,11 @@ breaking changes with `!` (`feat!: ...`) or a `BREAKING CHANGE:` footer.
 
 ## Pull request review
 
-- The **PR** workflow builds the solution, runs the unit tests, and builds and starts the packages on Windows and Linux,
-  on every pull request that is not a draft. The ruleset of `main` requires one check, `test / required`, which passes
-  when every job that the change needs has passed.
-- To test macOS before a merge, use **Actions → macOS → Run workflow** on the branch. It starts at once, and no other
-  run waits for it. The macOS jobs on a release wait until a maintainer selects **Review deployments** on the workflow
-  run and approves them.
+- The **PR** workflow builds the solution, runs the unit tests, and builds and starts the packages on Windows, Linux and
+  macOS, on every pull request that is not a draft. The ruleset of `main` requires one check, `test / required`, which
+  passes when every job that the change needs has passed.
+- The macOS jobs wait until a maintainer selects **Review deployments** on the workflow run and approves them, here and
+  on a push to `main`. Packaging a release does not wait.
 - Keep pull requests small and focused; they get reviewed faster.
 - Be ready to make changes after review. Once approved, the pull request is squash-merged into
   `main`.
@@ -144,11 +143,11 @@ of the release pull request as its tag and the fix as its target, and change the
 `autorelease: pending` to `autorelease: tagged`.
 
 The Release workflow builds the packages and attaches them with a SHA-256 checksum for each and a record of where they
-were built. It skips the tests that passed on `main`, which does not test on macOS, so the macOS jobs run the tests first.
-Approve them on the workflow run. Windows, Linux and macOS publish independently.
+were built. It skips the tests if they passed on `main`, and otherwise each package job runs them first. Windows, Linux and
+macOS publish independently.
 
 To add missing packages to an existing release, use **Actions → Release → Run workflow** on `main` and enter its tag, for
-example `v1.5.1`. A published file is never replaced.
+example `v1.9.0`. A published file is never replaced.
 
 The winget submission waits until the owner approves the `winget` environment on the workflow run. That environment has to
 allow deployments from `v*` tags, as `microsoft-store` does.

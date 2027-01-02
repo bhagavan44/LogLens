@@ -1,6 +1,6 @@
 name: PR
 
-# Tests a pull request to main. It can also be started by hand on a branch. macos.yml tests macOS.
+# Tests a pull request to main. It can also be started by hand on a branch.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]

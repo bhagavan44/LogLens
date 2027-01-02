@@ -23,7 +23,7 @@ jobs:
       issues: write
       pull-requests: write
     steps:
-      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+      - uses: googleapis/release-please-action@v5.0.4
         with:
           # With the token of the workflow itself, the tests would not start on the release PR.
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
@@ -47,7 +47,7 @@ jobs:
             echo '::error::RELEASE_PLEASE_TOKEN is not set. A release published without it does not start release.yml.'
             exit 1
           }
-      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+      - uses: googleapis/release-please-action@v5.0.4
         id: release
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
