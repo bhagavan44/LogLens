@@ -1,0 +1,2 @@
+{"@timestamp":"2026-11-13T02:30:00.012Z","log.level":"INFO","message":"Started Application in 2.4 seconds","log":{"logger":"com.shop.Application"},"process":{"pid":7}}
+{"@timestamp":"2026-11-13T02:30:05.301Z","log":{"level":"ERROR","logger":"com.shop.OrderHandler"},"message":"Order 42 failed","error":{"type":"java.lang.IllegalStateException","message":"No stock","stack_trace":"java.lang.IllegalStateException: No stock\n\tat com.shop.OrderHandler.place(OrderHandler.java:42)"}}

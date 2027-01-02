@@ -1,3 +1,4 @@
+using LogLens.Core.Formats.Json;
 using LogLens.Core.Formats.Log4Net;
 using LogLens.Core.Formats.NLog;
 using LogLens.Core.Formats.SerilogText;
@@ -19,11 +20,14 @@ public enum TemplateKind
 
     /// <summary>A .NET regular expression with named groups for the timestamp, level, message and properties.</summary>
     Regex = 3,
+
+    /// <summary>The field names of a JSON log, one object per line, e.g. <c>time=ts, level=severity, message=text</c>.</summary>
+    Json = 4,
 }
 
 /// <summary>
 /// A custom format from the settings (FR-F2, F5): a name the user gave it, and the text that describes its event lines — a Serilog output
-/// template, an NLog layout, a log4net conversion pattern or a regular expression, as <paramref name="Kind"/> says.
+/// template, an NLog layout, a log4net conversion pattern, a regular expression or the field names of a JSON log, as <paramref name="Kind"/> says.
 /// </summary>
 public sealed record CustomTemplate(string Name, string Template, TemplateKind Kind = TemplateKind.Serilog);
 
@@ -51,26 +55,18 @@ public sealed class FormatCatalog
                 continue;
             }
 
-            var name = template.Name.Trim();
-            if (template.Kind == TemplateKind.Serilog)
+            if (TryCreate(template.Kind, template.Template, template.Name.Trim(), out var format, out _))
             {
-                if (TryCompile(template.Template, out var compiled, out _))
-                {
-                    custom.Add(new SerilogTextFormat(compiled, name));
-                }
-            }
-            else if (TryCompile(template.Kind, template.Template, out var pattern, out _))
-            {
-                custom.Add(new TextLogFormat(SerilogTextFormat.CustomIdPrefix + name, name, pattern!));
+                custom.Add(format!);
             }
         }
 
-        // Detection prefers the stricter formats: JSON and XML first, then the custom templates (a custom template usually also matches lines a
-        // built-in text format would), then NLog, log4net and the .NET console, and Serilog's default template last.
+        // Detection prefers the stricter formats: the JSON of .NET loggers and log4net XML first, then the custom templates (a custom template usually also
+        // matches lines a built-in format would), then other JSON, NLog, log4net and the .NET console, and Serilog's default template last.
         All =
         [
             LogFormats.Clef, LogFormats.SerilogJson, LogFormats.DotNetJson, LogFormats.Log4NetXml, .. custom,
-            LogFormats.NLog, LogFormats.Log4Net, LogFormats.DotNetConsole, LogFormats.SerilogText,
+            LogFormats.Json, LogFormats.NLog, LogFormats.Log4Net, LogFormats.DotNetConsole, LogFormats.SerilogText,
         ];
         Custom = custom;
     }
@@ -137,7 +133,7 @@ public sealed class FormatCatalog
             return $"There is already a format called '{trimmed}'.";
         }
 
-        return TryCompile(kind, template, out _, out var error) ? null : error;
+        return TryCreate(kind, template, trimmed, out _, out var error) ? null : error;
     }
 
     /// <summary>
@@ -146,7 +142,7 @@ public sealed class FormatCatalog
     /// </summary>
     public static string TestLine(string? template, string? line, TemplateKind kind = TemplateKind.Serilog)
     {
-        if (!TryCompile(kind, template, out var pattern, out var error))
+        if (!TryCreate(kind, template, "test", out var format, out var error))
         {
             return error!;
         }
@@ -156,17 +152,19 @@ public sealed class FormatCatalog
             return "Paste the first line of an event to see what the template reads from it.";
         }
 
-        var parser = new TextLogParser(pattern);
+        var parser = format!.CreateParser(null);
         var events = parser.Append(line.TrimEnd('\r', '\n') + "\n").Events.Concat(parser.Complete().Events).ToList();
         var e = events.LastOrDefault();
         if (e is null || e.IsUnparsed)
         {
-            return "The line doesn't match the template.";
+            return kind == TemplateKind.Json
+                ? "The line isn't a JSON object with a time, level or message of these names."
+                : "The line doesn't match the template.";
         }
 
         var parts = new List<string>
         {
-            "Time " + e.Timestamp.ToString("yyyy-MM-dd HH:mm:ss.fff zzz", System.Globalization.CultureInfo.InvariantCulture),
+            e.HasTimestamp ? "Time " + e.Timestamp.ToString("yyyy-MM-dd HH:mm:ss.fff zzz", System.Globalization.CultureInfo.InvariantCulture) : "No time",
             "level " + e.Level,
             $"message \"{e.Message}\"",
         };
@@ -189,6 +187,7 @@ public sealed class FormatCatalog
         TemplateKind.NLog => "NLog layout",
         TemplateKind.Log4Net => "log4net pattern",
         TemplateKind.Regex => "Regular expression",
+        TemplateKind.Json => "JSON field names",
         _ => "Serilog output template",
     };
 
@@ -198,10 +197,45 @@ public sealed class FormatCatalog
         TemplateKind.NLog => NLogLayout.DefaultText,
         TemplateKind.Log4Net => Log4NetPattern.DefaultText,
         TemplateKind.Regex => RegexLinePattern.Example,
+        TemplateKind.Json => JsonFieldMap.Example,
         _ => OutputTemplate.DefaultText,
     };
 
-    /// <summary>Compiles a custom template of any kind into the event lines it describes, or says what is wrong with it.</summary>
+    /// <summary>The format a custom template of any kind describes, or what is wrong with it.</summary>
+    private static bool TryCreate(TemplateKind kind, string? template, string name, out ILogFormat? format, out string? error)
+    {
+        format = null;
+        if (kind == TemplateKind.Serilog)
+        {
+            if (TryCompile(template, out var compiled, out error))
+            {
+                format = new SerilogTextFormat(compiled!, name);
+            }
+        }
+        else if (kind == TemplateKind.Json)
+        {
+            try
+            {
+                format = new JsonFieldsFormat(SerilogTextFormat.CustomIdPrefix + name, name, JsonFieldMap.Parse(template ?? string.Empty));
+                error = null;
+            }
+            catch (FormatException ex)
+            {
+                error = ex.Message;
+            }
+        }
+        else if (TryCompile(kind, template, out var pattern, out error))
+        {
+            format = new TextLogFormat(SerilogTextFormat.CustomIdPrefix + name, name, pattern!);
+        }
+
+        return format is not null;
+    }
+
+    /// <summary>
+    /// Compiles a custom template into the event lines it describes, or says what is wrong with it. Not for <see cref="TemplateKind.Json"/>,
+    /// which describes fields instead of lines.
+    /// </summary>
     public static bool TryCompile(TemplateKind kind, string? template, out LinePattern? pattern, out string? error)
     {
         pattern = null;

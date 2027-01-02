@@ -9,8 +9,8 @@ namespace LogLens.Core.Formats;
 
 /// <summary>
 /// The built-in formats (SPEC §2): Serilog's plain text with the default template (F1), compact JSON / CLEF (F2), classic JSON (F3), the
-/// text written by NLog's default layout and log4net's usual conversion pattern and XML layouts (F5, F6), and the two console formatters of
-/// Microsoft.Extensions.Logging (F8). Custom formats (FR-F2) join them in a <see cref="FormatCatalog"/>.
+/// text written by NLog's default layout and log4net's usual conversion pattern and XML layouts (F5, F6), the two console formatters of
+/// Microsoft.Extensions.Logging (F8), and JSON lines with the usual field names (F9). Custom formats (FR-F2) join them in a <see cref="FormatCatalog"/>.
 /// </summary>
 public static class LogFormats
 {
@@ -35,8 +35,11 @@ public static class LogFormats
     /// <summary>Microsoft.Extensions.Logging's JSON console formatter.</summary>
     public static ILogFormat DotNetJson { get; } = new DotNetJsonFormat();
 
+    /// <summary>JSON lines of other loggers, with the usual field names (pino, bunyan, winston, Logstash, ECS …).</summary>
+    public static ILogFormat Json { get; } = new JsonFieldsFormat(JsonFieldsFormat.FormatId, "JSON lines", JsonFieldMap.Usual);
+
     /// <summary>The built-in formats, in the order detection prefers them when several recognise the same lines.</summary>
-    public static IReadOnlyList<ILogFormat> All { get; } = [Clef, SerilogJson, DotNetJson, Log4NetXml, NLog, Log4Net, DotNetConsole, SerilogText];
+    public static IReadOnlyList<ILogFormat> All { get; } = [Clef, SerilogJson, DotNetJson, Log4NetXml, Json, NLog, Log4Net, DotNetConsole, SerilogText];
 
     /// <summary>The format used when nothing else is known about a file.</summary>
     public static ILogFormat Default => SerilogText;
