@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.8.0](https://github.com/bhagavan44/LogLens/compare/v1.7.0...v1.8.0) (2027-01-02)
+
+
+### Features
+
+* choose the encoding of a log and detect UTF-16 without a BOM ([#98](https://github.com/bhagavan44/LogLens/issues/98)) ([0d7ba4b](https://github.com/bhagavan44/LogLens/commit/0d7ba4b5a7ad22edc23ef2c85eecd791ae9a4084))
+* read log4net XML logs ([#106](https://github.com/bhagavan44/LogLens/issues/106)) ([6f40d21](https://github.com/bhagavan44/LogLens/commit/6f40d21a5e5a0729d48d02d457cc62ce855f1f4b))
+* read Microsoft.Extensions.Logging console logs ([#105](https://github.com/bhagavan44/LogLens/issues/105)) ([90d8abe](https://github.com/bhagavan44/LogLens/commit/90d8abe7db9f583c409a062f77936b49643521fc)), refs [#84](https://github.com/bhagavan44/LogLens/issues/84)
+
 ## [1.7.0](https://github.com/bhagavan44/LogLens/compare/v1.6.1...v1.7.0) (2026-12-31)
 
 
