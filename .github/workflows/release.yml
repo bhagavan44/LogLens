@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing release with missing packages (e.g. v1.5.1)
+        description: Existing release with missing packages (e.g. v1.9.0)
         type: string
         required: true
 
@@ -25,7 +25,9 @@ jobs:
       checks: read
     outputs:
       tag: ${{ steps.release.outputs.tag }}
-      tested: ${{ steps.release.outputs.tested }}
+      windows_tested: ${{ steps.release.outputs.windows_tested }}
+      linux_tested: ${{ steps.release.outputs.linux_tested }}
+      macos_tested: ${{ steps.release.outputs.macos_tested }}
     steps:
       - id: release
         env:
@@ -35,19 +37,38 @@ jobs:
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Not a release tag: $TAG"; exit 1; }
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY"
           commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
-          # The packages skip the tests that passed on main. A commit without them, such as that of an older tag or a
-          # release published by hand, is tested here. The Linux check shows that the tests were not skipped.
+          # The packages of a system skip the tests that passed for it on this commit. A system without them, such as
+          # macOS when its jobs on main were not approved, runs them first.
           passed=$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$commit/check-runs?filter=latest&app_id=15368&per_page=100" \
             --jq '.check_runs[] | select(.conclusion == "success") | .name')
-          tested=false
-          if grep -qxF 'test / required' <<< "$passed" && grep -qxF 'test / desktop (linux-x64)' <<< "$passed"; then
-            tested=true
-          fi
-          printf '%s\n' "tag=$TAG" "tested=$tested" | tee -a "$GITHUB_OUTPUT"
+          # Passed means on both architectures. A job that was skipped did not pass.
+          tested() {
+            local system=$1 runtime result=true
+            shift
+            for runtime in "$@"; do
+              grep -qxF "test / $system ($runtime)" <<< "$passed" || result=false
+            done
+            echo "${system}_tested=$result"
+          }
+          {
+            echo "tag=$TAG"
+            tested windows win-x64 win-arm64
+            tested linux linux-x64 linux-arm64
+            tested macos osx-arm64 osx-x64
+          } | tee -a "$GITHUB_OUTPUT"
 
   # One job for each system, so that what is waiting for a Mac holds up nothing else.
   windows:
+    name: windows (${{ matrix.runtime }})
     needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            runtime: win-x64
+          - os: windows-11-arm
+            runtime: win-arm64
     permissions: &write
       contents: write
       id-token: write
@@ -56,33 +77,47 @@ jobs:
     uses: ./.github/workflows/package.yml
     with:
       tag: ${{ needs.prepare.outputs.tag }}
-      tested: ${{ needs.prepare.outputs.tested == 'true' }}
-      targets: >-
-        [{ "os": "windows-latest", "runtime": "win-x64" },
-         { "os": "windows-11-arm", "runtime": "win-arm64" }]
+      os: ${{ matrix.os }}
+      runtime: ${{ matrix.runtime }}
+      tested: ${{ needs.prepare.outputs.windows_tested == 'true' }}
 
   linux:
+    name: linux (${{ matrix.runtime }})
     needs: prepare
-    permissions: *write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            runtime: linux-x64
+          - os: ubuntu-24.04-arm
+            runtime: linux-arm64
+    permissions: *write # reused from windows
     uses: ./.github/workflows/package.yml
     with:
       tag: ${{ needs.prepare.outputs.tag }}
-      tested: ${{ needs.prepare.outputs.tested == 'true' }}
-      targets: >-
-        [{ "os": "ubuntu-latest", "runtime": "linux-x64" },
-         { "os": "ubuntu-24.04-arm", "runtime": "linux-arm64" }]
+      os: ${{ matrix.os }}
+      runtime: ${{ matrix.runtime }}
+      tested: ${{ needs.prepare.outputs.linux_tested == 'true' }}
 
-  # Main does not test on macOS, so these jobs run every test themselves.
   macos:
+    name: macos (${{ matrix.runtime }})
     needs: prepare
-    permissions: *write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            runtime: osx-arm64
+          - os: macos-15-intel
+            runtime: osx-x64
+    permissions: *write # reused from windows
     uses: ./.github/workflows/package.yml
     with:
       tag: ${{ needs.prepare.outputs.tag }}
-      tested: false
-      targets: >-
-        [{ "os": "macos-15", "runtime": "osx-arm64" },
-         { "os": "macos-15-intel", "runtime": "osx-x64" }]
+      os: ${{ matrix.os }}
+      runtime: ${{ matrix.runtime }}
+      tested: ${{ needs.prepare.outputs.macos_tested == 'true' }}
     # All optional: package.yml says what they are.
     secrets:
       MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
@@ -106,38 +141,13 @@ jobs:
       AZURE_AD_APPLICATION_CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
       AZURE_AD_APPLICATION_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
 
-  # Opens a pull request on microsoft/winget-pkgs for the new version. Needs a WINGET_TOKEN secret: a
-  # personal access token with public_repo scope (GITHUB_TOKEN can't open PRs on another repo).
-  # The package must already exist in winget-pkgs; the first version was submitted by hand.
   # It waits for approval of the winget environment: leave it unapproved while the package is not in winget-pkgs.
   winget:
     needs: [prepare, windows]
     if: github.event_name == 'release'
-    runs-on: windows-latest
-    timeout-minutes: 10
     permissions: {}
-    environment: winget
-    steps:
-      - name: Submit to winget
-        shell: pwsh
-        env:
-          TAG: ${{ needs.prepare.outputs.tag }}
-          # The name wingetcreate reads. As an argument, the token could be logged.
-          WINGET_CREATE_GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
-          # wingetcreate gets the token, so it is a fixed release. Update both together.
-          WINGETCREATE_VERSION: 1.28.1.0
-          WINGETCREATE_SHA256: 63d980ba79e97042395bd6eb5992c2db9e01e9e7a8a22958a95c288f27310413
-        run: |
-          if (-not $env:WINGET_CREATE_GITHUB_TOKEN) {
-            Write-Host '::warning::WINGET_TOKEN is not set; skipping the winget submission.'
-            exit 0
-          }
-          $version = $env:TAG.TrimStart('v')
-          $base = "https://github.com/bhagavan44/LogLens/releases/download/$env:TAG"
-          Invoke-WebRequest "https://github.com/microsoft/winget-create/releases/download/v$env:WINGETCREATE_VERSION/wingetcreate.exe" `
-            -OutFile wingetcreate.exe
-          if ((Get-FileHash wingetcreate.exe -Algorithm SHA256).Hash -ne $env:WINGETCREATE_SHA256) { throw 'wingetcreate checksum mismatch' }
-          ./wingetcreate.exe update bhagavan44.LogLens --version $version `
-            --urls "$base/LogLens-$version-win-x64.exe|x64" "$base/LogLens-$version-win-arm64.exe|arm64" `
-            --submit
-          if ($LASTEXITCODE -ne 0) { throw "wingetcreate failed ($LASTEXITCODE)" }
+    uses: ./.github/workflows/winget.yml
+    with:
+      tag: ${{ needs.prepare.outputs.tag }}
+    secrets:
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}

@@ -25,6 +25,6 @@ Closes #
 - [ ] The pull request title follows [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:` …)
 - [ ] Unit tests pass (`dotnet test LogLens.sln -c Release`), with new or updated tests for every change to Core, Infrastructure or ViewModels
 - [ ] The Release build succeeds (`dotnet build`, same solution)
-- [ ] The published exe starts (`pwsh build/publish.ps1`), if packaging, XAML or Avalonia changed
+- [ ] The published exe starts (`dotnet cake build/publish.cake`), if packaging, XAML or Avalonia changed
 - [ ] The README is updated (if a feature, shortcut or limit changed)
 - [ ] Log files are only read, never changed, and nothing is sent over the network

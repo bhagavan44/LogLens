@@ -5,7 +5,7 @@ The app is started with --data-dir in an empty scratch folder on synthetic Seril
 any log of yours is touched. It needs an X display (a window manager is not needed) and libX11 and libXtst; the script drives the window with
 the keyboard and pointer of that display and reads its pixels, so give it a display of its own:
 
-    pwsh build/publish-desktop.ps1 -Runtime linux-x64
+    dotnet cake build/publish.cake --runtime=linux-x64
     xvfb-run -a -s "-screen 0 1280x800x24" python3 build/measure-perf-desktop.py artifacts/publish-desktop-linux-x64/LogLens
 
 Load time is the app's own, from its diagnostics log. The times of a filter, a page and a new event are from the input (or the write) to the
