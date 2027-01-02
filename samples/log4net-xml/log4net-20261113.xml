@@ -1,0 +1,9 @@
+<log4net:event logger="Shop.Program" timestamp="2026-11-13T08:00:00.0120000+05:30" level="INFO" thread="1" domain="Shop.exe" username="SHOP\service" xmlns:log4net="log4net"><log4net:message>Application starting up</log4net:message><log4net:properties><log4net:data name="log4net:HostName" value="SHOP-01" /></log4net:properties></log4net:event>
+<log4net:event logger="Shop.Orders.OrderHandler" timestamp="2026-11-13T08:00:04.6340000+05:30" level="DEBUG" thread="12" xmlns:log4net="log4net"><log4net:message>Loading order 42</log4net:message><log4net:properties><log4net:data name="OrderId" value="42" /></log4net:properties></log4net:event>
+<log4net:event logger="Shop.Orders.OrderHandler" timestamp="2026-11-13T08:00:04.7500000+05:30" level="INFO" thread="12" xmlns:log4net="log4net"><log4net:message>Order 42 shipped</log4net:message><log4net:locationInfo class="Shop.Orders.OrderHandler" method="Handle" file="C:\src\OrderHandler.cs" line="27" /></log4net:event>
+<log4net:event logger="Shop.Payments.Gateway" timestamp="2026-11-13T08:00:05.1000000+05:30" level="WARN" thread="7">
+  <log4net:message><![CDATA[Payment provider answered <retry after="2"/>
+Retry 2/3 for order 43]]></log4net:message>
+</log4net:event>
+<log4net:event logger="Shop.Orders.OrderHandler" timestamp="2026-11-13T08:00:06.3010000+05:30" level="ERROR" thread="7" xmlns:log4net="log4net"><log4net:message>Order 43 failed</log4net:message><log4net:exception>System.InvalidOperationException: Payment was declined.&#xD;&#xA;   at Shop.Payments.Gateway.Charge(Order order) in C:\src\Gateway.cs:line 41&#xD;&#xA;   at Shop.Orders.OrderHandler.Handle(Order order) in C:\src\OrderHandler.cs:line 27</log4net:exception></log4net:event>
+<log4net:event logger="Shop.Storage" timestamp="2026-11-13T08:00:07.0000000+05:30" level="FATAL" thread="1" xmlns:log4net="log4net"><log4net:message>Database is unreachable</log4net:message></log4net:event>

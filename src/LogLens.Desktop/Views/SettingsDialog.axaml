@@ -114,7 +114,7 @@
                     IsVisible="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static settings:SettingsSection.Formats}}">
           <TextBlock Classes="bodyStrong" Text="Formats" AutomationProperties.HeadingLevel="2" />
           <TextBlock Classes="caption secondary" TextWrapping="Wrap"
-                     Text="LogLens recognises Serilog text (the default template), compact JSON (CLEF), classic JSON, NLog's default layout, log4net's usual pattern and the .NET console logger by itself. If your app writes text logs another way, add its Serilog output template, NLog layout or log4net conversion pattern here, or a regular expression with named groups (timestamp, level, message; any other group becomes a property). Custom formats are tried when a file opens and offered under View ▸ Format. Properties such as {SourceContext}, ${threadid} or %thread can be filtered on." />
+                     Text="LogLens recognises Serilog text (the default template), compact JSON (CLEF), classic JSON, NLog's default layout, log4net's usual pattern and XML layouts, and the .NET console logger by itself. If your app writes text logs another way, add its Serilog output template, NLog layout or log4net conversion pattern here, or a regular expression with named groups (timestamp, level, message; any other group becomes a property). Custom formats are tried when a file opens and offered under View ▸ Format. Properties such as {SourceContext}, ${threadid} or %thread can be filtered on." />
           <ItemsControl x:Name="FormatRows" ItemsSource="{Binding Formats}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate><StackPanel Spacing="12" /></ItemsPanelTemplate>
