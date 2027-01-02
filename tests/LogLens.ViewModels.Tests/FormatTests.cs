@@ -314,8 +314,8 @@ public class FormatTests
         var catalog = new FormatCatalog([new CustomTemplate("Shop", "{Timestamp:HH:mm:ss} {Level:u3} {Message}")]);
         var vm = new MainViewModel(new FakeStreams(), new RecentFilesService(store), new SessionService(store), new BookmarkService(store), () => catalog);
 
-        Assert.Equal(["clef", "serilog-json", "dotnet-json", "template:Shop", "nlog", "log4net", "dotnet-console", "serilog-text"], vm.AvailableFormats.Select(f => f.Id));
-        Assert.Equal(["clef", "serilog-json", "dotnet-json", "nlog", "log4net", "dotnet-console", "serilog-text"], TestSupport.CreateMain(new FakeStreams()).AvailableFormats.Select(f => f.Id));
+        Assert.Equal(["clef", "serilog-json", "dotnet-json", "log4net-xml", "template:Shop", "nlog", "log4net", "dotnet-console", "serilog-text"], vm.AvailableFormats.Select(f => f.Id));
+        Assert.Equal(["clef", "serilog-json", "dotnet-json", "log4net-xml", "nlog", "log4net", "dotnet-console", "serilog-text"], TestSupport.CreateMain(new FakeStreams()).AvailableFormats.Select(f => f.Id));
     }
 
     [Fact]

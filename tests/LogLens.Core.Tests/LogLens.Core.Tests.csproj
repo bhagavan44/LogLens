@@ -27,6 +27,7 @@
     <None Include="..\..\samples\serilog-json\*.json" LinkBase="samples\serilog-json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\samples\nlog\*.log" LinkBase="samples\nlog" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\samples\log4net\*.log" LinkBase="samples\log4net" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\samples\log4net-xml\*.xml" LinkBase="samples\log4net-xml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\samples\regex\*.log" LinkBase="samples\regex" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\samples\dotnet-console\*.log" LinkBase="samples\dotnet-console" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\samples\dotnet-console-json\*.log" LinkBase="samples\dotnet-console-json" CopyToOutputDirectory="PreserveNewest" />
