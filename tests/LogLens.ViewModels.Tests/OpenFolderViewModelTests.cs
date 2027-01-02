@@ -12,8 +12,17 @@ public sealed class OpenFolderViewModelTests
     [Fact]
     public async Task Lists_the_files_and_counts_the_chosen_ones()
     {
+        // Held until the first check: a scan that ends at once would be over before it.
+        using var held = new ManualResetEventSlim();
+        var files = _files;
+        _files = patterns =>
+        {
+            held.Wait(TimeSpan.FromSeconds(10));
+            return files(patterns);
+        };
         using var vm = Create();
         Assert.Equal("Looking for files…", vm.Summary);
+        held.Set();
         await vm.WhenScannedAsync();
 
         Assert.Equal(["b.log", "a.log", "C.log"], vm.Files.Select(f => f.Name));
