@@ -113,12 +113,11 @@ breaking changes with `!` (`feat!: ...`) or a `BREAKING CHANGE:` footer.
 
 ## Pull request review
 
-- The **PR** workflow builds the solution, runs the unit tests, and builds and starts the packages on Windows and Linux,
-  on every pull request that is not a draft. The ruleset of `main` requires one check, `test / required`, which passes
-  when every job that the change needs has passed.
-- To test macOS before a merge, use **Actions → macOS → Run workflow** on the branch. It starts at once, and no other
-  run waits for it. The macOS jobs on a release wait until a maintainer selects **Review deployments** on the workflow
-  run and approves them.
+- The **PR** workflow builds the solution, runs the unit tests, and builds and starts the packages on Windows, Linux and
+  macOS, on every pull request that is not a draft. The ruleset of `main` requires one check, `test / required`, which
+  passes when every job that the change needs has passed.
+- The macOS jobs wait until a maintainer selects **Review deployments** on the workflow run and approves them, here and
+  on a push to `main`. Packaging a release does not wait.
 - Keep pull requests small and focused; they get reviewed faster.
 - Be ready to make changes after review. Once approved, the pull request is squash-merged into
   `main`.
@@ -144,11 +143,11 @@ of the release pull request as its tag and the fix as its target, and change the
 `autorelease: pending` to `autorelease: tagged`.
 
 The Release workflow builds the packages and attaches them with a SHA-256 checksum for each and a record of where they
-were built. It skips the tests that passed on `main`, which does not test on macOS, so the macOS jobs run the tests first.
-Approve them on the workflow run. Windows, Linux and macOS publish independently.
+were built. It skips the tests if they passed on `main`, and otherwise each package job runs them first. Windows, Linux and
+macOS publish independently.
 
 To add missing packages to an existing release, use **Actions → Release → Run workflow** on `main` and enter its tag, for
-example `v1.5.1`. A published file is never replaced.
+example `v1.9.0`. A published file is never replaced.
 
 The winget submission waits until the owner approves the `winget` environment on the workflow run. That environment has to
 allow deployments from `v*` tags, as `microsoft-store` does.

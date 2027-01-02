@@ -17,4 +17,4 @@ concurrency:
 jobs:
   test:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    uses: ./.github/templates/test.yml
+    uses: ./.github/workflows/test.yml

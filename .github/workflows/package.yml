@@ -16,7 +16,10 @@ on:
         description: The target, such as win-x64
         type: string
         required: true
-
+      tested:
+        description: Whether the tests passed on the commit
+        type: boolean
+        required: true
     # Optional: with these the app is signed with a Developer ID certificate and notarized by Apple. Without, the
     # signature is ad hoc and macOS blocks the first launch.
     secrets:
@@ -50,17 +53,21 @@ jobs:
     defaults:
       run:
         shell: pwsh
-    # The source is that of the tag, which can be too old to have the actions in .github/actions.
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           ref: refs/tags/${{ inputs.tag }}
           persist-credentials: false
+      - uses: ./.github/actions/build
 
       - name: Check the tag
         run: |
           $version = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
           if ("v$version" -cne $env:TAG) { throw "Version $version does not match $env:TAG" }
+
+      - name: Run the tests that main did not
+        if: ${{ !inputs.tested }}
+        uses: ./.github/actions/test
 
       - name: Set up signing
         if: runner.os == 'macOS'
@@ -96,24 +103,13 @@ jobs:
             echo "APPLE_API_KEY_FILE=$RUNNER_TEMP/notary-key.p8" >> "$GITHUB_ENV"
           fi
 
-      - uses: ./.github/actions/build
-        name: Build the app
-
-      - name: Build the packages
-        uses: ./.github/actions/packages
+      # Starts the packages too.
+      - uses: ./.github/actions/packages
+        env:
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
         with:
           runtime: ${{ inputs.runtime }}
-
-      # Starts LogLens too, on a virtual display on Linux.
-      - name: Test the packages
-        run: |
-          # The test of a backfilled tag up to v1.5.1 does not know the exe.
-          if ($IsWindows -and !(Select-String 'win-x64' build/test-package.ps1 -SimpleMatch -Quiet)) { return }
-          foreach ($package in Get-ChildItem "artifacts/LogLens-*-$env:RUNTIME.*" -File) {
-            if ($IsLinux) { xvfb-run -a pwsh -NoProfile -File build/test-package.ps1 -Package $package.FullName }
-            else { pwsh -NoProfile -File build/test-package.ps1 -Package $package.FullName }
-            if ($LASTEXITCODE) { throw "Package test failed: $($package.Name)" }
-          }
 
       - name: Record where the packages were built
         uses: actions/attest@v4.2.2

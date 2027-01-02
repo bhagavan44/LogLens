@@ -22,20 +22,14 @@ renew it before it expires. There is no manual dispatch or push fallback.
   a different identity must publish the GitHub release so the owner can approve.
 - Keep `AZURE_AD_TENANT_ID`, `SELLER_ID`, `AZURE_AD_APPLICATION_CLIENT_ID` and
   `AZURE_AD_APPLICATION_SECRET` exclusively in that environment. Never put them in the
-  build job. The workflow needs read access to environment rules and deployment reviews.
+  build job.
 
 ## For each release
 
-1. Review the release commit, bundle, SHA-256 and run attempt in the Actions summary.
+1. Review the release commit, bundle and SHA-256 in the Actions summary.
    Check for pending submissions in Partner Center. Reject the deployment if the update is
    already pending, or if you only wanted the bundle (the run then shows as failed).
-2. In **Review deployments**, select **microsoft-store**, copy the exact confirmation
-   from the summary into the review comment and approve. For example,
-   `Submit v1.3.0 attempt 1`. This authorizes the Store upload.
-   Missing rules, a bypass without a matching owner review, an API error or a different
-   comment blocks submission before Store authentication.
+2. In **Review deployments**, select **microsoft-store** and approve. This authorizes the Store upload.
 3. Before uploading, the workflow reads the published package version from the Store and
    stops unless the release is strictly newer. There is no version to set by hand.
-4. For a retry, check Partner Center first, rerun the **store / package** job of the **Release** run, which also
-   runs the submission again, and approve the new attempt.
-   A submission-only rerun cannot reuse an earlier preparation or approval.
+4. For a retry, check Partner Center first, rerun the failed **store** job of the **Release** run, and approve it again.

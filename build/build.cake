@@ -14,12 +14,19 @@ Task("Clean")
     });
 });
 
+Task("Restore")
+    .Does(() =>
+{
+    DotNetRestore(solution);
+});
+
 Task("Build")
     .Does(() =>
 {
     DotNetBuild(solution, new DotNetBuildSettings
     {
         Configuration = configuration,
+        NoRestore = true,
     });
 });
 

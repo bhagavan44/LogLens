@@ -23,7 +23,7 @@ flag() {
   if changed "$@"; then report "$name" true; else report "$name" false; fi
 }
 
-flag workflows .github/workflows .github/actions .github/scripts .github/templates
+flag workflows .github/workflows .github/actions .github/scripts
 
 # Only the release PR changes the manifest. Here a diff that cannot be computed does not count: nothing is published
 # by mistake.
@@ -46,14 +46,15 @@ then
 fi
 
 # Code consists only of the source, tests, build tooling, sample fixtures, project configuration,
-# and CI action/script/template logic listed here. Every other path does not count as code.
+# and the CI actions, scripts and test workflow listed here. Every other path does not count as code.
 code_paths=(
   src
   tests
   build
+  THIRD-PARTY-NOTICES.md
   .github/actions
   .github/scripts
-  .github/templates
+  .github/workflows/test.yml
   LogLens.sln
   Directory.Build.targets
   global.json

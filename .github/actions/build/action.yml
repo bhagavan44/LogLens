@@ -7,7 +7,6 @@ runs:
     - uses: actions/setup-dotnet@v6.1.0
       with:
         global-json-file: global.json
-        
     # What LogLens needs of a desktop (README), and a virtual display to start it on.
     - name: Install desktop libraries
       if: runner.os == 'Linux'
@@ -17,7 +16,7 @@ runs:
         sudo apt-get install -y --no-install-recommends libfontconfig1 libice6 libsm6 libx11-6 xauth xvfb
 
     - shell: pwsh
-      name: Restore NuGet packages and build the solution
+      name: Restore the tools and NuGet packages
       run: |
         dotnet tool restore
         dotnet cake build/build.cake --target=Restore

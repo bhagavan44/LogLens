@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing release with missing packages (e.g. v1.5.1)
+        description: Existing release with missing packages (e.g. v1.9.0)
         type: string
         required: true
 
@@ -36,11 +36,12 @@ jobs:
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY"
           commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
           # The packages skip the tests that passed on main. A commit without them, such as that of an older tag or a
-          # release published by hand, is tested here. The Linux check shows that the tests were not skipped.
+          # release published by hand, is tested here. The Linux and macOS checks show that the tests were not skipped.
           passed=$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$commit/check-runs?filter=latest&app_id=15368&per_page=100" \
             --jq '.check_runs[] | select(.conclusion == "success") | .name')
           tested=false
-          if grep -qxF 'test / required' <<< "$passed" && grep -qxF 'test / (linux-x64)' <<< "$passed"; then
+          if grep -qxF 'test / required' <<< "$passed" && grep -qxF 'test / linux (linux-x64)' <<< "$passed" &&
+            grep -qxF 'test / macos (osx-arm64)' <<< "$passed"; then
             tested=true
           fi
           printf '%s\n' "tag=$TAG" "tested=$tested" | tee -a "$GITHUB_OUTPUT"
@@ -57,21 +58,17 @@ jobs:
             runtime: win-x64
           - os: windows-11-arm
             runtime: win-arm64
-    runs-on: ${{ matrix.os }}
     permissions: &write
       contents: write
       id-token: write
       attestations: write
       artifact-metadata: write
-    timeout-minutes: 30
-    steps:
-      - uses: ./.github/templates/test.yml
-        if: needs.prepare.outputs.tested != 'true'
-      - uses: ./.github/templates/package.yml
-        with:
-          runtime: ${{ matrix.runtime }}
-          os: ${{ matrix.os }}
-          tag: ${{ needs.prepare.outputs.tag }}
+    uses: ./.github/workflows/package.yml
+    with:
+      tag: ${{ needs.prepare.outputs.tag }}
+      os: ${{ matrix.os }}
+      runtime: ${{ matrix.runtime }}
+      tested: ${{ needs.prepare.outputs.tested == 'true' }}
 
   linux:
     name: linux (${{ matrix.runtime }})
@@ -84,21 +81,13 @@ jobs:
             runtime: linux-x64
           - os: ubuntu-24.04-arm
             runtime: linux-arm64
-    runs-on: ${{ matrix.os }}
-    permissions: &write
-      contents: write
-      id-token: write
-      attestations: write
-      artifact-metadata: write
-    timeout-minutes: 30
-    steps:
-      - uses: ./.github/templates/test.yml
-        if: needs.prepare.outputs.tested != 'true'
-      - uses: ./.github/templates/package.yml
-        with:
-          runtime: ${{ matrix.runtime }}
-          os: ${{ matrix.os }}
-          tag: ${{ needs.prepare.outputs.tag }}
+    permissions: *write # reused from windows
+    uses: ./.github/workflows/package.yml
+    with:
+      tag: ${{ needs.prepare.outputs.tag }}
+      os: ${{ matrix.os }}
+      runtime: ${{ matrix.runtime }}
+      tested: ${{ needs.prepare.outputs.tested == 'true' }}
 
   macos:
     name: macos (${{ matrix.runtime }})
@@ -111,31 +100,30 @@ jobs:
             runtime: osx-arm64
           - os: macos-15-intel
             runtime: osx-x64
-    runs-on: ${{ matrix.os }}
-    permissions: &write
-      contents: write
-      id-token: write
-      attestations: write
-      artifact-metadata: write
-    timeout-minutes: 30
-    steps:
-      - uses: ./.github/templates/test.yml
-        if: needs.prepare.outputs.tested != 'true'
-      - uses: ./.github/templates/package.yml
-        with:
-          runtime: ${{ matrix.runtime }}
-          os: ${{ matrix.os }}
-          tag: ${{ needs.prepare.outputs.tag }}
+    permissions: *write # reused from windows
+    uses: ./.github/workflows/package.yml
+    with:
+      tag: ${{ needs.prepare.outputs.tag }}
+      os: ${{ matrix.os }}
+      runtime: ${{ matrix.runtime }}
+      tested: ${{ needs.prepare.outputs.tested == 'true' }}
+    # All optional: package.yml says what they are.
+    secrets:
+      MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+      MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+      APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+      APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+      APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
 
   store:
     # The windows jobs test a commit that has not passed on main, so nothing untested is submitted.
     needs: [prepare, windows]
     if: github.event_name == 'release'
-    environment: microsoft-store
     permissions:
       contents: read
       actions: read
-    uses: ./.github/templates/store.yml
+    uses: ./.github/workflows/store.yml
+    # They exist only in the microsoft-store environment, so they have no value until its job is approved.
     secrets:
       AZURE_AD_TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
       SELLER_ID: ${{ secrets.SELLER_ID }}
@@ -146,7 +134,9 @@ jobs:
   winget:
     needs: [prepare, windows]
     if: github.event_name == 'release'
-    runs-on: windows-latest
-    timeout-minutes: 10
-    environment: winget
-    uses: ./.github/templates/winget.yml
+    permissions: {}
+    uses: ./.github/workflows/winget.yml
+    with:
+      tag: ${{ needs.prepare.outputs.tag }}
+    secrets:
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
