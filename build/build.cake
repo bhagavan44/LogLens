@@ -1,5 +1,3 @@
-#load publish.cake
-
 var target = Argument("target", "Test");
 var configuration = Argument("configuration", "Release");
 var solution = Argument("solution", "../LogLens.sln");

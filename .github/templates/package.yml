@@ -52,7 +52,7 @@ jobs:
         shell: pwsh
     # The source is that of the tag, which can be too old to have the actions in .github/actions.
     steps:
-      - uses: actions/checkout@7
+      - uses: actions/checkout@v7
         with:
           ref: refs/tags/${{ inputs.tag }}
           persist-credentials: false

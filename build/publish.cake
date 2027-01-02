@@ -12,9 +12,10 @@ using System.Text.RegularExpressions;
 // File and Directory are also Cake aliases.
 using IOFile = System.IO.File;
 using IODirectory = System.IO.Directory;
+using Path = System.IO.Path;
 
 var runtime = Argument("runtime", "win-x64");
-
+var target = Argument("target", "Default");
 // Cake runs a script from the folder it is in.
 var root = Path.GetFullPath("..");
 var desktop = Combine(root, "src/LogLens.Desktop");
@@ -241,3 +242,5 @@ Task("Default")
     .IsDependentOn("Windows")
     .IsDependentOn("Linux")
     .IsDependentOn("Mac");
+
+RunTarget(target);

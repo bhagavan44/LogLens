@@ -21,7 +21,7 @@ jobs:
       workflows: ${{ steps.changes.outputs.workflows }}
       release: ${{ steps.changes.outputs.release }}
     steps:
-      - uses: actions/checkout@7
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - id: changes
@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@7
+      - uses: actions/checkout@v7
       - env:
           VERSION: 1.7.12
           SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
@@ -65,7 +65,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@7
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/build
       - uses: ./.github/actions/test
       - uses: ./.github/actions/packages
@@ -87,7 +87,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@7
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/build
       - uses: ./.github/actions/test
       - uses: ./.github/actions/packages
@@ -110,7 +110,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@7
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/build
       - uses: ./.github/actions/test
       - uses: ./.github/actions/packages
