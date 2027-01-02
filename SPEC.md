@@ -69,13 +69,14 @@ statistics and export work on the common `LogEvent` model and never special-case
 | F6 | log4net text (the usual conversion pattern, or a custom one) | `2026-11-13 08:00:04,888 [12] WARN  Shop.Payments - Retry 2/3` | v1.x other loggers |
 | F7 | Custom regular expression with named groups | `(?<timestamp>…) (?<level>\w+) (?<message>.*)` | v1.x other loggers |
 | F8 | Microsoft.Extensions.Logging console (simple and JSON formatter) | `info: Shop.Orders[0]`, message on the lines below | v1.x .NET console logs |
-| F9 | Other loggers | — | Later |
+| F9 | JSON lines of other loggers (pino, bunyan, winston, Logstash, ECS), or with named fields | `{"level":50,"time":1794542400000,"msg":"Order 42 failed"}` | v1.x JSON logs |
+| F10 | Other loggers | — | Later |
 
 ### 2.1 Detection and parsing
 
 - **FR-F1** Each file is read by one format, detected per file from its first ~50 non-empty lines
-  (the format recognising the most lines wins; on a tie JSON formats, then custom formats, then NLog, then
-  log4net, then the .NET console, then the default Serilog template; the default template when nothing matches). The user can
+  (the format recognising the most lines wins; on a tie the JSON of .NET loggers, then custom formats, then other
+  JSON, then NLog, then log4net, then the .NET console, then the default Serilog template; the default template when nothing matches). The user can
   override it per tab
   (*View ▸ Format*); the choice is remembered with the tab. A live log that starts empty is detected
   from its first complete line; the next file of a rolling log keeps the detected format.
@@ -108,6 +109,12 @@ statistics and export work on the common `LogEvent` model and never special-case
   the Time column shows "—", the timeline, *Go to time* and the statistics' time span leave them out, a
   time filter and `@t` comparisons don't match them, and a merged view keeps them after the event they
   follow in their file (at the start when there is none).
+- **FR-F9** **Other JSON logs** (F9): one object per line. Time (`time`, `timestamp`, `ts`,
+  `@timestamp`), level (`level`, `severity`, `log.level`), message (`msg`, `message`), exception and logger
+  are read from the usual names, or from the names a custom *JSON* format gives; every other field is a
+  property. A time is ISO 8601 or Unix seconds or milliseconds; a level is a name or a pino / bunyan number.
+  A time or level that can't be read stays a property and is not guessed. Detected when a line has two of
+  time, level and message.
 
 ## 3. Functional requirements
 
@@ -553,6 +560,7 @@ which release carried each round.
 | **v1.x** – Linux and macOS | A second front end on Avalonia beside the WinUI app, with the same features (§4.3); packages for `linux-x64`, `linux-arm64`, `osx-x64` and `osx-arm64` | LogLens on every desktop | Next release |
 | **v1.x** – One app | The Avalonia app replaces the WinUI app on Windows too | One code base for the UI | Next release |
 | **v1.x** – .NET console logs | Microsoft.Extensions.Logging console, simple and JSON; events without a timestamp | Logs of ASP.NET Core and worker services | Next release |
+| **v1.x** – JSON logs | JSON lines with the usual field names, and custom formats that name the fields | Logs of Node.js, Java and other JSON loggers | Next release |
 
 ## 9. Open items
 

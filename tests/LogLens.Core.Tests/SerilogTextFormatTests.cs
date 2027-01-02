@@ -22,8 +22,8 @@ public class SerilogTextFormatTests
     [Fact]
     public void Registry_offers_the_built_in_formats_with_serilog_text_as_the_default()
     {
-        Assert.Equal([LogFormats.Clef, LogFormats.SerilogJson, LogFormats.DotNetJson, LogFormats.NLog, LogFormats.Log4Net, LogFormats.DotNetConsole, LogFormats.SerilogText], LogFormats.All);
-        Assert.Equal(["clef", "serilog-json", "dotnet-json", "nlog", "log4net", "dotnet-console", "serilog-text"], LogFormats.All.Select(f => f.Id));
+        Assert.Equal([LogFormats.Clef, LogFormats.SerilogJson, LogFormats.DotNetJson, LogFormats.Json, LogFormats.NLog, LogFormats.Log4Net, LogFormats.DotNetConsole, LogFormats.SerilogText], LogFormats.All);
+        Assert.Equal(["clef", "serilog-json", "dotnet-json", "json", "nlog", "log4net", "dotnet-console", "serilog-text"], LogFormats.All.Select(f => f.Id));
 
         var format = LogFormats.Default;
         Assert.Same(LogFormats.SerilogText, format);

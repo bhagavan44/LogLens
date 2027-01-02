@@ -1,0 +1,6 @@
+{"level":30,"time":1794542400012,"pid":4120,"hostname":"SHOP-01","msg":"Server listening on port 3000"}
+{"level":20,"time":1794542400420,"pid":4120,"hostname":"SHOP-01","reqId":"req-1","msg":"Loading basket 42"}
+{"level":30,"time":1794542401008,"pid":4120,"hostname":"SHOP-01","reqId":"req-1","req":{"method":"POST","url":"/orders"},"msg":"Order 42 received"}
+{"level":40,"time":1794542404888,"pid":4120,"hostname":"SHOP-01","reqId":"req-1","attempt":2,"msg":"Payment gateway slow, retrying"}
+{"level":50,"time":1794542405301,"pid":4120,"hostname":"SHOP-01","reqId":"req-1","err":{"type":"Error","message":"connect ETIMEDOUT","stack":"Error: connect ETIMEDOUT\n    at PaymentClient.charge (/app/payments.js:18:11)\n    at async OrderHandler.place (/app/orders.js:42:5)"},"msg":"Order 42 failed"}
+{"level":60,"time":1794542409950,"pid":4120,"hostname":"SHOP-01","msg":"Out of database connections, shutting down"}

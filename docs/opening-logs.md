@@ -66,7 +66,7 @@ template, Serilog compact JSON (CLEF, as written by `CompactJsonFormatter`) and 
 (`JsonFormatter`), NLog text with its default layout
 (`${longdate}|${level:uppercase=true}|${logger}|${message:withexception=true}`), log4net text with the
 usual pattern (`%date [%thread] %-5level %logger - %message%newline`), the simple and JSON console formatters of
-Microsoft.Extensions.Logging, plus any custom formats you add in
+Microsoft.Extensions.Logging, other JSON-lines logs, plus any custom formats you add in
 [Settings](settings.md). The status bar names the format. If a file is read wrongly, pick its format under
 *View ▸ Format*; the tab is read again with it, and the choice is remembered with the tab. *Detect
 automatically* goes back to detection. Logs that name the logging class (JSON, NLog's `${logger}`,
@@ -90,6 +90,24 @@ The logger writes no time unless the app sets `TimestampFormat`, preferably an I
 `yyyy-MM-dd HH:mm:ss.fff zzz`. Events without one show "—" as their time. They are not on the timeline, a
 time filter hides them, and a merged view can't place them by time. On one line (`SingleLine`), scopes and
 an exception stay part of the message.
+
+**Other JSON logs.** A log with one JSON object per line, as pino, bunyan, winston, Logstash or ECS write
+it, is read when its lines have two of these:
+
+| | Field names |
+|---|---|
+| Time | `time`, `timestamp`, `ts`, `@timestamp` |
+| Level | `level`, `severity`, `log.level` |
+| Message | `msg`, `message` |
+
+The exception is taken from `exception`, `err`, `error.stack_trace`, `error.stack`, `stack_trace`,
+`exc_info` or `stack`, and the **Context** from `SourceContext`, `logger`, `logger_name`, `log.logger`,
+`category` or `context`. Names are matched ignoring case, a name with dots also reaches into objects, and
+every other field is a property.
+
+A time is ISO 8601 text, or Unix seconds or milliseconds, which are shown in local time. A level is a name,
+or a number as pino and bunyan write it (`50` is an error). A time or level that can't be read stays a
+property. If your log uses other names, [add a JSON format](settings.md).
 
 The default [Serilog](https://serilog.net) text template is
 `{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Message:lj}{NewLine}{Exception}`.

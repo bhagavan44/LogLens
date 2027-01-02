@@ -11,7 +11,7 @@ namespace LogLens.Desktop.Views;
 /// <summary>Opening logs (FR-O1 … FR-O4) and choosing where to save: the pickers of the desktop, the files of a folder, and what is dropped on the window.</summary>
 public sealed partial class MainWindow
 {
-    private static readonly FilePickerFileType LogFiles = new("Log files") { Patterns = ["*.log", "*.txt", "*.clef", "*.json"] };
+    private static readonly FilePickerFileType LogFiles = new("Log files") { Patterns = ["*.log", "*.txt", "*.clef", "*.json", "*.jsonl", "*.ndjson"] };
     private static readonly FilePickerFileType SettingsFiles = new("Settings (JSON)") { Patterns = ["*.json"] };
     private static readonly FilePickerFileType AllFiles = new("All files") { Patterns = ["*"] };
 

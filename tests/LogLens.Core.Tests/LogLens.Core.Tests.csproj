@@ -30,6 +30,7 @@
     <None Include="..\..\samples\regex\*.log" LinkBase="samples\regex" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\samples\dotnet-console\*.log" LinkBase="samples\dotnet-console" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\samples\dotnet-console-json\*.log" LinkBase="samples\dotnet-console-json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\samples\json-lines\*.log" LinkBase="samples\json-lines" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

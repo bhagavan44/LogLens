@@ -14,7 +14,7 @@ something is wrong, it opens that section and puts you in the field to fix.
   The detail pane always adds the offset.
 - **Opening and following**: reopen last time's tabs at start-up (on by default), and start every file
   you open with tail on.
-- **Formats**: add the format your app writes its text logs in, under a name, and say what it is written
+- **Formats**: add the format your app writes its logs in, under a name, and say what it is written
   as. Paste a line from the log to check what the format reads from it. Custom formats are tried when a
   file opens and offered under *View ▸ Format*.
   - A **Serilog output template**, for example
@@ -35,8 +35,13 @@ something is wrong, it opens that section and puts you in the field to fix.
     any other group becomes a property, for example
     `^\[(?<timestamp>[^\]]+)\] (?<level>\w+)\s+(?<logger>\S+) :: (?<message>.*)$`. The time can be written in
     any common way.
+  - **JSON field names**, for a log with one JSON object per line and other names than the usual ones, for
+    example `time=when, level=lvl, message=event.text, exception=trace, context=module`. Name only what
+    differs: the rest keep the [usual names](opening-logs.md#event-list-and-formats). A dot reaches into an
+    object. Such a format is detected when a line has two of the time, the level and the message; otherwise
+    pick it under *View ▸ Format*.
 
-  In every format, lines that don't start an event (stack traces, wrapped messages) belong to the event
+  In every text format, lines that don't start an event (stack traces, wrapped messages) belong to the event
   above them.
 - **Hide rules**: add, name, switch off or delete them. A rule with a mistake is marked and has to be
   fixed (or switched off) before saving.

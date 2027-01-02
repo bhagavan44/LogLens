@@ -92,7 +92,7 @@ public class FormatDetectionTests
             new CustomTemplate(" ", CustomTemplateText),            // no name: left out
         ]);
 
-        Assert.Equal(["clef", "serilog-json", "dotnet-json", "template:Shop", "nlog", "log4net", "dotnet-console", "serilog-text"], catalog.All.Select(f => f.Id));
+        Assert.Equal(["clef", "serilog-json", "dotnet-json", "template:Shop", "json", "nlog", "log4net", "dotnet-console", "serilog-text"], catalog.All.Select(f => f.Id));
         var custom = Assert.Single(catalog.Custom);
         Assert.Equal("Shop", custom.DisplayName);
         Assert.Same(custom, catalog.Find("template:Shop"));

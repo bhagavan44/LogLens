@@ -1,0 +1,4 @@
+{"level":"info","message":"Worker started","logger":"shop.worker","timestamp":"2026-11-13T08:00:00.012+05:30"}
+{"level":"debug","message":"Polling queue orders","logger":"shop.worker","timestamp":"2026-11-13T08:00:00.420+05:30","queue":"orders"}
+{"level":"warn","message":"Queue orders is 80% full","logger":"shop.worker","timestamp":"2026-11-13T08:00:04.888+05:30","queue":"orders","length":800}
+{"level":"error","message":"Job 42 failed","logger":"shop.jobs","timestamp":"2026-11-13T08:00:05.301+05:30","jobId":42,"stack":"Error: card declined\n    at charge (/app/jobs.js:12:9)"}

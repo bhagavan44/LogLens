@@ -114,7 +114,7 @@
                     IsVisible="{Binding Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static settings:SettingsSection.Formats}}">
           <TextBlock Classes="bodyStrong" Text="Formats" AutomationProperties.HeadingLevel="2" />
           <TextBlock Classes="caption secondary" TextWrapping="Wrap"
-                     Text="LogLens recognises Serilog text (the default template), compact JSON (CLEF), classic JSON, NLog's default layout, log4net's usual pattern and the .NET console logger by itself. If your app writes text logs another way, add its Serilog output template, NLog layout or log4net conversion pattern here, or a regular expression with named groups (timestamp, level, message; any other group becomes a property). Custom formats are tried when a file opens and offered under View ▸ Format. Properties such as {SourceContext}, ${threadid} or %thread can be filtered on." />
+                     Text="LogLens recognises Serilog text (the default template), compact JSON (CLEF), classic JSON, NLog's default layout, log4net's usual pattern, the .NET console logger and JSON lines with the usual field names by itself. If your app writes its logs another way, add its Serilog output template, NLog layout or log4net conversion pattern here, or a regular expression with named groups (timestamp, level, message; any other group becomes a property). For JSON with other field names, write them as time=ts, level=severity, message=text, exception=trace, context=module. Custom formats are tried when a file opens and offered under View ▸ Format. Properties such as {SourceContext}, ${threadid} or %thread can be filtered on." />
           <ItemsControl x:Name="FormatRows" ItemsSource="{Binding Formats}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate><StackPanel Spacing="12" /></ItemsPanelTemplate>
@@ -126,7 +126,7 @@
                     <TextBox x:Name="FormatName" Text="{Binding Name}" PlaceholderText="Name, e.g. Shop API" AutomationProperties.Name="Format name" />
                     <ComboBox x:Name="FormatKind" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{x:Static vm:CustomFormatRow.Kinds}" SelectedValue="{Binding Kind}"
                               SelectedValueBinding="{Binding Value}" AutomationProperties.Name="Written as"
-                              ToolTip.Tip="What the format is written in: a Serilog output template, an NLog layout, a log4net conversion pattern or a regular expression" />
+                              ToolTip.Tip="What the format is written in: a Serilog output template, an NLog layout, a log4net conversion pattern, a regular expression or the field names of a JSON log" />
                     <Button x:Name="FormatDelete" Grid.Column="2" Padding="8" VerticalAlignment="Stretch" Click="OnRemoveFormatClick" ToolTip.Tip="Delete this format"
                             AutomationProperties.Name="Delete format">
                       <PathIcon Data="{StaticResource DeleteIcon}" Width="14" Height="14" />
